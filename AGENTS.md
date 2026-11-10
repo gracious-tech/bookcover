@@ -442,7 +442,12 @@ required fonts changes (tracked by `active_fonts` cache key). Renderer is init'd
   WidgetMessage (window `error`/`unhandledrejection`, Vue's `errorHandler`, plus explicit
   `report_error()` calls). A `catch` that logs an UNEXPECTED failure should call
   `report_error()` beside its `console.error`; expected user-facing ones (a bad font upload, a
-  Zod validation error) shouldn't, since the host files every report it receives
+  Zod validation error) shouldn't, since the host files every report it receives. paper.bible's
+  error triage (`paper_bible/.bin/audit_errors`) fixes them here unattended, committing as
+  `Fix reported error <id>` or `Add diagnostics for reported error <id>` but never pushing
+  (pushing deploys the widget to paper.bible's users), so review those commits before a push.
+  It tells whether a later report includes a fix from its `build` field, so keep that the
+  commit hash (`__GIT_HASH__`)
 
 ### 3D renderer (`3d/src/`)
 
