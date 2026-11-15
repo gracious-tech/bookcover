@@ -57,6 +57,8 @@ div(class="flex flex-col gap-1")
 
     //- Why Paste found nothing (no clipboard access, or no image on it)
     p(v-if="paste_error" class="text-xs ms-1 mt-1 text-red-600 dark:text-red-400" role="status") {{ paste_error }}
+    //- Why the image just added was turned away (this browser can't decode it)
+    p(v-if="bg_image_error" class="text-xs ms-1 mt-1 text-red-600 dark:text-red-400" role="status") {{ bg_image_error }}
 
     //- Inline resolution warning — short label, click opens the full-detail dialog
     button(
@@ -239,6 +241,7 @@ div(class="flex flex-col gap-1")
             UButton(v-if="can_paste" type="button" color="neutral" variant="outline" size="sm" @click="on_paste_click") {{ t('background.paste_button') }}
             //- The dialog covers the sidebar's own copy of this message
             span(v-if="paste_error" class="text-xs ms-1 text-red-600 dark:text-red-400" role="status") {{ paste_error }}
+            span(v-if="bg_image_error" class="text-xs ms-1 text-red-600 dark:text-red-400" role="status") {{ bg_image_error }}
 
 
 //- Background image coverage — hidden for vector backgrounds (always full-wrap, forced by the generator)
@@ -831,7 +834,21 @@ watch(() => [form.bg_image, form.bg_image_builtin] as const, async ([file, built
         bg_image_px.value = null
         return
     }
-    const size = await decode_image_size(file)
+    let size:{width:number, height:number}
+    try {
+        size = await decode_image_size(file)
+    } catch (error) {
+        // A file the user just added that this browser can't decode (corrupt, or a format it
+        // lacks, e.g. HEIC/AVIF on some devices) can never render — turn it away with a message
+        // rather than keep an image every preview would fail on. Anything else is still a bug
+        if (!check_dialog || !(error instanceof DOMException && error.name === 'InvalidStateError'))
+            throw error
+        if (form.bg_image === file) {
+            adopt_bg_image(form, null)
+            bg_image_error.value = t('background.suggestion_failed')
+        }
+        return
+    }
     // Bail if the image changed again while decoding
     if (form.bg_image !== file)
         return
@@ -1032,8 +1049,16 @@ const can_paste = clipboard_read_possible()
 // Why the last Paste button click found nothing to paste, shown beside both Paste buttons
 const paste_error = ref<string | null>(null)
 
-// Any new background (from either Paste, Ctrl+V, an upload or the picker) clears the message
-watch(() => [form.bg_image, form.bg_image_builtin, form.bg_vector_id], () => { paste_error.value = null })
+// Why the last image the user added was turned away (this browser couldn't decode it)
+const bg_image_error = ref<string | null>(null)
+
+// Any new background (from either Paste, Ctrl+V, an upload or the picker) clears the messages —
+// the undecodable-image one only once something replaces it, as rejecting the image empties the slot
+watch(() => [form.bg_image, form.bg_image_builtin, form.bg_vector_id], () => {
+    paste_error.value = null
+    if (form.bg_image || form.bg_image_builtin || form.bg_vector_id)
+        bg_image_error.value = null
+})
 
 /** Paste button: read image from clipboard API. The read is refused when the user (or the
  *  browser, or an embedding host's iframe permissions) denies clipboard access, and isn't
