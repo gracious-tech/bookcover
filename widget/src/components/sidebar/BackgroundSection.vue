@@ -380,19 +380,26 @@ div(class="flex flex-col gap-1")
                 )
             span(class="text-sm text-muted ps-2") {{ t('background.choose_pattern_placeholder') }}
 
-        //- Picker dialog: grid of all patterns
+        //- Picker dialog: grid of all patterns. A border alone gets lost against a busy pattern,
+        //- so the selected tile also gets an offset ring and a check badge in its corner
         SidebarPickerDialog(v-model:open="pattern_picker_open" :title="t('background.pattern_dialog_title')")
-            div(class="grid gap-1.5" style="grid-template-columns: repeat(3, 1fr)")
+            div(class="grid gap-2" style="grid-template-columns: repeat(3, 1fr)")
                 button(
                     v-for="pat in PATTERNS"
                     :key="pat.id"
                     type="button"
-                    class="w-full aspect-square cursor-pointer rounded border-2 hover:bg-accented"
-                    :class="form.pattern_id === pat.id ? 'border-(--ui-text)' : 'border-default'"
+                    class="relative w-full aspect-square cursor-pointer rounded border-2"
+                    :class="form.pattern_id === pat.id ? 'border-(--ui-text) outline-2 outline-solid outline-offset-2 outline-(--ui-text)' : 'border-default'"
+                    :aria-pressed="form.pattern_id === pat.id"
                     :title="pat.name"
                     :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(pat, pattern_preview_fill), backgroundSize: get_preview_size(pat)}"
                     @click="select_pattern(pat.id)"
                 )
+                    span(
+                        v-if="form.pattern_id === pat.id"
+                        class="absolute top-1 end-1 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white shadow-md ring-2 ring-white"
+                    )
+                        UIcon(name="material-symbols:check-rounded" class="w-4 h-4")
 
             //- Pinned under the title, stays in view while the grid above scrolls — hidden on
             //- mobile since it duplicates the always-visible slider/swatch below the trigger

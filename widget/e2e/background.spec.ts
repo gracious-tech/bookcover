@@ -51,7 +51,11 @@ test('patterns can be removed and chosen from the picker', async ({page}) => {
     svg = await wait_for_new_cover(page, svg)
 
     await page.getByRole('button', {name: 'Choose a pattern'}).click()
-    await page.getByRole('button', {name: 'Anchors Away', exact: true}).click()
+    const tile = page.getByRole('button', {name: 'Anchors Away', exact: true})
+    await expect(tile).toHaveAttribute('aria-pressed', 'false')
+    await tile.click()
+    // The picked tile is marked selected, so it stands out in the grid
+    await expect(tile).toHaveAttribute('aria-pressed', 'true')
     await close_picker(page)
     svg = await wait_for_new_cover(page, svg)
     await expect(page.getByRole('button', {name: 'Remove pattern'})).toBeVisible()
