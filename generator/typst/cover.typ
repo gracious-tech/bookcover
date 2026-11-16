@@ -357,13 +357,14 @@
 #let fs_subtitle = face_height * 0.025 * subtitle_size
 #let fs_author = face_height * 0.035 * author_size
 
-// Render a single title line with its per-title styling, shrunk to fit if too wide
+// Render a single title line with its per-title styling, shrunk to fit if too wide. Aligned
+// outside the shrink so a scaled-down line (narrower than the box) still sits where it should
 #let render_title(txt, font_family, size_mod, weight, is_italic, color, txt_dir) = {
     if txt != "" {
         box(
             width: front_content_w,
-            shrink-to-width(
-                align(title_alignment, text(
+            align(title_alignment, shrink-to-width(
+                text(
                     dir: txt_dir,
                     font: font_family,
                     size: fs_title_base * size_mod,
@@ -371,8 +372,8 @@
                     weight: weight,
                     style: if is_italic { "italic" } else { "normal" },
                     txt,
-                )),
-            ),
+                ),
+            )),
         )
     }
 }
@@ -398,7 +399,8 @@
     fill: color_front_subtitle,
     box(
         width: front_content_w,
-        shrink-to-width(
+        // Aligned outside the shrink too, so a scaled-down block sits where its lines do
+        align(subtitle_alignment, shrink-to-width(
             stack(
                 dir: ttb,
                 spacing: face_height * subtitle_spacing / 100,
@@ -406,15 +408,15 @@
                     subtitle_alignment, text(dir: line_dir, line),
                 )),
             )
-        ),
+        )),
     ),
 )
 
-// Author styled text — single line, shrunk to fit width
+// Author styled text — single line, shrunk to fit width and aligned outside the shrink
 #let author_rendered = box(
     width: front_content_w,
-    shrink-to-width(
-        align(author_alignment, text(
+    align(author_alignment, shrink-to-width(
+        text(
             dir: author_dir,
             font: font_author_family,
             size: fs_author,
@@ -422,8 +424,8 @@
             weight: author_weight,
             style: if author_italic { "italic" } else { "normal" },
             author,
-        )),
-    ),
+        ),
+    )),
 )
 
 // Title group: stacked title lines

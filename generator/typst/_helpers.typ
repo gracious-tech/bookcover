@@ -18,7 +18,11 @@
             let ratio = calc.min(size.width / contentsize.width, size.height / contentsize.height)
             let clamped = calc.max(calc.min(ratio, max-ratio), min-ratio)
             if clamped != 1.0 {
-                scale(x: clamped * 100%, y: clamped * 100%, reflow: true, it)
+                // Lay the content out at its own measured width before scaling, so it can never
+                // wrap: reflow would otherwise re-lay it in the available width. The scaled
+                // block is narrower than the container, so callers align it from outside
+                scale(x: clamped * 100%, y: clamped * 100%, reflow: true,
+                    box(width: contentsize.width, it))
             } else {
                 it
             }
@@ -26,8 +30,9 @@
     })
 }
 
-// Variant that only shrinks (never grows beyond current text size)
-#let shrink-to-width(min-text-size: auto, it) = context {
+// Variant that only shrinks (never grows beyond current text size), with no floor by default so
+// the content always fits rather than overflowing its container
+#let shrink-to-width(min-text-size: 0pt, it) = context {
     fit-to-width(max-text-size: text.size, min-text-size: min-text-size, it)
 }
 
