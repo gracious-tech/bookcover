@@ -74,42 +74,37 @@
                 fit: if image_is_vector { "stretch" } else { "cover" },
             ),
         )
-    } else if image_coverage == "painted" {
-        // Painted: image inset on front cover — 15mm margin horizontally and from bottom, 50% trim height
-        let painted_w = face_width - 30mm
-        let painted_h = face_height * 0.5 // sync: index.ts painted_h = face_height * 0.5
-        place(
-            top + left,
-            dx: front_x + 15mm,
-            dy: bleed + face_height * (1/3),
-            image(
-                image_filename,
-                width: painted_w,
-                height: painted_h,
-                fit: "stretch",  // Should be exact but just in case, ensures full frame visible
-            ),
-        )
-    } else if image_coverage == "feature" {
-        // Feature: same size and position as painted but with rounded corners via box clip
-        let painted_w = face_width - 30mm
-        let painted_h = face_height * 0.5
-        place(
-            top + left,
-            dx: front_x + 15mm,
-            dy: bleed + face_height * (1/3),
-            box(
-                width: painted_w,
-                height: painted_h,
-                radius: 6mm,
-                clip: true,
-                image(
-                    image_filename,
-                    width: painted_w,
-                    height: painted_h,
-                    fit: "cover",
-                ),
-            ),
-        )
+    } else if image_coverage == "painted" or image_coverage == "feature" {
+        // Painted/feature: image inset on the front cover at its own aspect ratio, as large as
+        // fits in a box with 15mm side margins, starting a third of the way down and half the
+        // face's height tall, centred in that box (sync: index.ts and dpi.ts inset box)
+        let box_w = face_width - 30mm
+        let box_h = face_height * 0.5
+        context {
+            // Fit the image's natural aspect ratio inside the box (like object-fit: contain)
+            let natural = measure(image(image_filename))
+            let ratio = natural.width / natural.height
+            let (w, h) = if ratio > box_w / box_h {
+                (box_w, box_w / ratio)
+            } else {
+                (box_h * ratio, box_h)
+            }
+            let inset = if image_coverage == "feature" {
+                // Feature: rounded corners via box clip, the radius 4% of the image's shorter side
+                // so it looks the same at any size (~6mm on an A4 cover)
+                box(width: w, height: h, radius: calc.min(w, h) * 0.04, clip: true,
+                    image(image_filename, width: w, height: h, fit: "stretch"))
+            } else {
+                // Painted: the frame was already composited at this aspect ratio by frame_fn
+                image(image_filename, width: w, height: h, fit: "stretch")
+            }
+            place(
+                top + left,
+                dx: front_x + 15mm + (box_w - w) / 2,
+                dy: bleed + face_height * (1/3) + (box_h - h) / 2,
+                inset,
+            )
+        }
     } else if image_coverage == "front_partial" {
         // Lower 2/3: image covers the full front face width, bottom 2/3 of height, flush to the bottom trim edge
         let w = face_width

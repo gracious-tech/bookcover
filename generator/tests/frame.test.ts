@@ -3,7 +3,7 @@
 
 import {describe, it, expect, vi, afterEach} from 'vitest'
 
-import {frame_image, frame_asset_path, FRAME_FILES} from '../src/frame.js'
+import {frame_image, frame_asset_path, contain_size, FRAME_FILES} from '../src/frame.js'
 
 /** One recorded canvas call, with the composite op in force when it was made */
 interface DrawCall {
@@ -93,16 +93,34 @@ describe('frame_asset_path', () => {
 })
 
 
+describe('contain_size', () => {
+
+    it('fits the image\'s aspect ratio inside the max box, limited by the tighter axis', () => {
+        // Wide image: width-limited
+        expect(contain_size(200, 100, 100, 100)).toEqual({width: 100, height: 50})
+        // Tall image: height-limited
+        expect(contain_size(100, 300, 120, 90)).toEqual({width: 30, height: 90})
+        // Upscales a small image to fill the box
+        expect(contain_size(10, 10, 40, 30)).toEqual({width: 30, height: 30})
+    })
+
+    it('rounds to whole pixels and never returns zero', () => {
+        expect(contain_size(3, 1, 10, 10)).toEqual({width: 10, height: 3})
+        expect(contain_size(10000, 1, 10, 10)).toEqual({width: 10, height: 1})
+    })
+})
+
+
 describe('frame_image', () => {
 
-    it('fills the background, then draws the image cropped to cover the canvas', async () => {
+    it('fills the background, then draws the whole image at its own aspect ratio', async () => {
         stub_worker_canvas()
-        // A 2:1 image into a square canvas keeps its full height and crops the sides evenly
+        // A 2:1 image into a square max box gets a 2:1 canvas, so nothing is cropped
         await frame_image(sized(200, 100), sized(100, 100), '#abcdef', 100, 100)
         const [ctx] = contexts
         expect(ctx.of('fillRect')).toEqual([
-            {op: 'fillRect', args: ['#abcdef', 0, 0, 100, 100], composite: 'source-over'}])
-        expect(ctx.of('drawImage')[0].args.slice(1)).toEqual([50, 0, 100, 100, 0, 0, 100, 100])
+            {op: 'fillRect', args: ['#abcdef', 0, 0, 100, 50], composite: 'source-over'}])
+        expect(ctx.of('drawImage')[0].args.slice(1)).toEqual([0, 0, 200, 100, 0, 0, 100, 50])
         // The fill comes before any drawing
         expect(ctx.calls[0].op).toBe('fillRect')
     })
@@ -140,13 +158,14 @@ describe('frame_image', () => {
             expect(ctx.of('drawImage')[1].args.slice(1)).toEqual([-75, -50, 150, 100])
         })
 
-    it('closes both decoded bitmaps and exports a PNG of the canvas size', async () => {
+    it('closes both decoded bitmaps and exports a PNG fitted within the max size', async () => {
         stub_worker_canvas()
+        // A square image into a 30x20 max box comes out 20x20
         const out = await frame_image(sized(10, 10), sized(10, 10), '#fff', 30, 20)
         expect(bitmaps).toHaveLength(2)
         expect(bitmaps.every(bitmap => bitmap.closed)).toBe(true)
         expect(out.type).toBe('image/png')
-        expect(await out.text()).toBe('30x20')
+        expect(await out.text()).toBe('20x20')
     })
 
     it('uses a DOM canvas on the main thread, exporting through toBlob', async () => {
@@ -167,7 +186,7 @@ describe('frame_image', () => {
         vi.stubGlobal('document', {createElement: create_element})
         const out = await frame_image(sized(10, 10), sized(10, 10), '#fff', 40, 30)
         expect(create_element).toHaveBeenCalledWith('canvas')
-        expect([canvas.width, canvas.height]).toEqual([40, 30])
+        expect([canvas.width, canvas.height]).toEqual([30, 30])
         expect(out.type).toBe('image/png')
         expect(await out.text()).toBe('dom')
     })

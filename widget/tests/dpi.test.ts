@@ -12,8 +12,10 @@ function make_form(overrides:Partial<FormState> = {}):FormState {
     return {...make_blank_form_values(), ...overrides}
 }
 
-/** The box (mm) each coverage places the image in, mirrored from cover.typ independently of dpi.ts */
-function target_mm(form:FormState):{width:number, height:number} {
+/** The box (mm) each coverage places the image in, mirrored from cover.typ independently of
+ *  dpi.ts. Painted/feature fit the image's own shape (`image`, in px) inside their inset box;
+ *  without one, the image is assumed to be the inset box's shape. */
+function target_mm(form:FormState, image?:[number, number]):{width:number, height:number} {
     const dims = compute_cover_dims(form)
     const face_w = dims.cover_face_width.toNumber()
     const face_h = dims.cover_face_height.toNumber()
@@ -24,8 +26,13 @@ function target_mm(form:FormState):{width:number, height:number} {
             return {width: face_w + dims.cover_bleed.toNumber(), height: dims.cover_total_height.toNumber()}
         case 'front_partial':
             return {width: face_w, height: face_h * 2 / 3}
-        default:
-            return {width: face_w - 30, height: face_h * 0.5}
+        default: {
+            const box = {width: face_w - 30, height: face_h * 0.5}
+            if (!image)
+                return box
+            const scale = Math.min(box.width / image[0], box.height / image[1])
+            return {width: image[0] * scale, height: image[1] * scale}
+        }
     }
 }
 
@@ -35,9 +42,9 @@ function px_at(form:FormState, dpi:number):[number, number] {
     return [Math.ceil(box.width / 25.4 * dpi), Math.ceil(box.height / 25.4 * dpi)]
 }
 
-/** Pixel size formatted the way the warning shows it */
-function px_label(form:FormState, dpi:number):string {
-    const box = target_mm(form)
+/** Pixel size formatted the way the warning shows it, for an image of the given size (px) */
+function px_label(form:FormState, dpi:number, image?:[number, number]):string {
+    const box = target_mm(form, image)
     return `${Math.round(box.width / 25.4 * dpi)}×${Math.round(box.height / 25.4 * dpi)}px`
 }
 
@@ -70,8 +77,8 @@ describe('check_bg_image_dpi', () => {
         const warning = check_bg_image_dpi(form, 10, 10)
         expect(warning?.level).toBe('very_low')
         expect(warning?.title).toBe(en.dpi_warning.title_very_low)
-        expect(warning?.acceptable_size).toBe(px_label(form, 150))
-        expect(warning?.recommended_size).toBe(px_label(form, 300))
+        expect(warning?.acceptable_size).toBe(px_label(form, 150, [10, 10]))
+        expect(warning?.recommended_size).toBe(px_label(form, 300, [10, 10]))
     })
 
     it.each(COVERAGES)('accepts an image exactly the recommended size it shows (%s)', coverage => {
@@ -114,6 +121,21 @@ describe('check_bg_image_dpi', () => {
         const warning = check_bg_image_dpi(make_form({bg_image_coverage: 'front_partial'}), w, h)
         expect(warning?.body).not.toContain(en.dpi_warning.body_front_suffix)
     })
+
+    it.each(['painted', 'feature'] as const)(
+        'checks an inset at the image\'s own aspect ratio, not the full box (%s)', coverage => {
+            const form = make_form({bg_image_coverage: coverage})
+            const [box_w, box_h] = px_at(form, 300)
+            // A wide strip and a narrow column, each filling the box on only one axis — far
+            // fewer pixels than the box needs on the other, yet still 300dpi as placed
+            expect(check_bg_image_dpi(form, box_w, Math.ceil(box_h / 4))).toBeNull()
+            expect(check_bg_image_dpi(form, Math.ceil(box_w / 4), box_h)).toBeNull()
+            // Recommended sizes follow the image's shape too
+            const image:[number, number] = [Math.ceil(box_w / 2), Math.ceil(box_h / 8)]
+            const warning = check_bg_image_dpi(form, ...image)
+            expect(warning?.level).toBe('low')
+            expect(warning?.recommended_size).toBe(px_label(form, 300, image))
+        })
 
     it('scales with the trim size', () => {
         // The same pixels print fine on a small book and poorly on a large one

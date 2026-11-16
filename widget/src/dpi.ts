@@ -40,23 +40,25 @@ function front_partial_target_mm(dims:CoverDims):TargetMm {
     }
 }
 
-/** Inset box on the front panel, i.e. the 'painted'/'feature' bg_image_coverage placement
- *  (sync: cover.typ's painted_w/painted_h) */
-function feature_target_mm(dims:CoverDims):TargetMm {
-    return {
-        width: dims.cover_face_width.toNumber() - 30,
-        height: dims.cover_face_height.toNumber() * 0.5,
-    }
+/** Inset on the front panel, i.e. the 'painted'/'feature' bg_image_coverage placement: the
+ *  image's own aspect ratio fitted inside the inset box (sync: cover.typ's box_w/box_h) */
+function feature_target_mm(dims:CoverDims, px_w:number, px_h:number):TargetMm {
+    const box_w = dims.cover_face_width.toNumber() - 30
+    const box_h = dims.cover_face_height.toNumber() * 0.5
+    const scale = Math.min(box_w / px_w, box_h / px_h)
+    return {width: px_w * scale, height: px_h * scale}
 }
 
-/** Target box (mm) for a given bg_image_coverage value */
-function position_target_mm(dims:CoverDims, coverage:FormState['bg_image_coverage']):TargetMm {
+/** Target box (mm) for a given bg_image_coverage value and image pixel size */
+function position_target_mm(
+    dims:CoverDims, coverage:FormState['bg_image_coverage'], px_w:number, px_h:number,
+):TargetMm {
     if (coverage === 'full')
         return full_target_mm(dims)
     if (coverage === 'front_partial')
         return front_partial_target_mm(dims)
     if (coverage === 'painted' || coverage === 'feature')
-        return feature_target_mm(dims)
+        return feature_target_mm(dims, px_w, px_h)
     return front_target_mm(dims)
 }
 
@@ -70,7 +72,7 @@ function required_px(target_mm:TargetMm, dpi:number):{width:number, height:numbe
 }
 
 /** Whether pixel size (px_w, px_h) reaches a DPI across a target box — on both axes, since
- *  "cover" fit stretches the thinner axis most */
+ *  "cover" fit stretches the thinner axis most (a fitted inset scales both axes alike) */
 function meets_dpi(px_w:number, px_h:number, target_mm:TargetMm, dpi:number):boolean {
     const required = required_px(target_mm, dpi)
     return px_w >= required.width && px_h >= required.height
@@ -114,7 +116,7 @@ export interface BgImageDpiWarning {
 export function check_bg_image_dpi(form:FormState, px_w:number, px_h:number):BgImageDpiWarning | null {
     const dims = compute_cover_dims(form)
     const coverage = form.bg_image_coverage
-    const target_mm = position_target_mm(dims, coverage)
+    const target_mm = position_target_mm(dims, coverage, px_w, px_h)
     const level = dpi_level(px_w, px_h, target_mm)
     if (level === 'ok')
         return null
@@ -123,7 +125,7 @@ export function check_bg_image_dpi(form:FormState, px_w:number, px_h:number):BgI
     let body = level === 'very_low' ? t('dpi_warning.body_very_low') : t('dpi_warning.body_low')
 
     if (level === 'very_low' && (coverage === 'full' || coverage === 'front')) {
-        if (meets_dpi(px_w, px_h, feature_target_mm(dims), VERY_LOW_DPI))
+        if (meets_dpi(px_w, px_h, feature_target_mm(dims, px_w, px_h), VERY_LOW_DPI))
             body += t('dpi_warning.body_front_suffix')
     }
 

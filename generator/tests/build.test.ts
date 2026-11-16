@@ -332,7 +332,7 @@ describe('build background processing', () => {
         expect(new Uint8Array(await src.arrayBuffer())).toEqual(JPEG.data)
         expect(frame).toBe(FRAME_DATA)
         expect(bg).toBe(resolve_colors(schema, undefined).front_background)
-        // 15mm margins either side, and half the face's height (see cover.typ painted_h)
+        // The max size: 15mm margins either side, and half the face's height (see cover.typ box_h)
         const dims = make_dims()
         expect(width).toBe(Math.round((dims.cover_face_width.toNumber() - 30) / 25.4 * 300))
         expect(height).toBe(Math.round(dims.cover_face_height.toNumber() * 0.5 / 25.4 * 300))

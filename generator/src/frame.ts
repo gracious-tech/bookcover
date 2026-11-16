@@ -1,8 +1,11 @@
 
 // Apply a decorative PNG frame mask to an image using the Canvas API
 
-// Platform-injectable frame processing function — generator-web passes frame_image, generator-node may supply a sharp-based alternative
-export type FrameImageFn = (image:Blob, frame_data:Blob, bg:string, width:number, height:number) => Promise<Blob>
+// Platform-injectable frame processing function — generator-web passes frame_image, generator-node
+// may supply a sharp-based alternative. The output keeps the image's own aspect ratio, as large as
+// fits within max_width x max_height pixels.
+export type FrameImageFn = (
+    image:Blob, frame_data:Blob, bg:string, max_width:number, max_height:number) => Promise<Blob>
 
 import {asset_path, FRAMES_DIR} from './assets.js'
 
@@ -58,8 +61,23 @@ function cover_crop(
     return {sx, sy, sw, sh}
 }
 
+/** Largest whole-pixel size at the image's aspect ratio that fits within the max box
+ *  (like CSS object-fit: contain) */
+export function contain_size(
+    iw:number, ih:number, max_w:number, max_h:number,
+):{width:number, height:number} {
+    const scale = Math.min(max_w / iw, max_h / ih)
+    return {
+        width: Math.max(1, Math.round(iw * scale)),
+        height: Math.max(1, Math.round(ih * scale)),
+    }
+}
+
 /**
  * Apply a decorative frame to an image.
+ *
+ * The output canvas takes the image's own aspect ratio, as large as fits within
+ * max_width x max_height, so the image is never cropped or stretched.
  *
  * The frame PNG has a white (opaque) border and transparent center.
  * The opaque border is used to cut away the image edges (destination-out blend),
@@ -73,17 +91,21 @@ function cover_crop(
  * @param image      - Source image as a Blob
  * @param frame_data - Frame PNG as a Blob (loaded by the platform wrapper from assets)
  * @param bg         - CSS background color drawn under the image (e.g. '#ffffff')
- * @param width      - Output canvas width in pixels
- * @param height     - Output canvas height in pixels
+ * @param max_width  - Largest output canvas width in pixels
+ * @param max_height - Largest output canvas height in pixels
  * @returns PNG Blob with frame applied
  */
 export async function frame_image(
     image:Blob,
     frame_data:Blob,
     bg:string,
-    width:number,
-    height:number,
+    max_width:number,
+    max_height:number,
 ):Promise<Blob> {
+
+    // Size the output canvas to the image's aspect ratio within the max box
+    const img_bitmap = await createImageBitmap(image)
+    const {width, height} = contain_size(img_bitmap.width, img_bitmap.height, max_width, max_height)
 
     // Create output canvas (worker-safe)
     const canvas = make_canvas(width, height)
@@ -93,8 +115,7 @@ export async function frame_image(
     ctx.fillStyle = bg
     ctx.fillRect(0, 0, width, height)
 
-    // Draw image covering canvas (centered, no distortion)
-    const img_bitmap = await createImageBitmap(image)
+    // Draw image covering canvas (only trims the rounding of contain_size, no distortion)
     const {sx, sy, sw, sh} = cover_crop(img_bitmap.width, img_bitmap.height, width, height)
     ctx.drawImage(img_bitmap, sx, sy, sw, sh, 0, 0, width, height)
     img_bitmap.close()

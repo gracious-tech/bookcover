@@ -267,12 +267,13 @@ export async function build(
     }
 
     // Pre-process image with frame effect when bg_image_coverage is 'painted' and a frame_fn was
-    // injected — never applies to a generated vector background (canvas framing needs a photo)
+    // injected — never applies to a generated vector background (canvas framing needs a photo).
+    // The painted box is the most the frame may fill; frame_fn keeps the image's aspect ratio.
     let processed_image = image ?? vector_image
     if (image && schema_resolved.bg_image_coverage === 'painted' && frame_fn) {
         const margin_mm = 15
         const painted_w = dims.cover_face_width.toNumber() - 2 * margin_mm
-        const painted_h = dims.cover_face_height.toNumber() * 0.5 // sync: cover.typ painted_h = face_height * 0.5
+        const painted_h = dims.cover_face_height.toNumber() * 0.5 // sync: cover.typ box_h = face_height * 0.5
         const width_px = Math.round(painted_w / 25.4 * 300)
         const height_px = Math.round(painted_h / 25.4 * 300)
         const mime = image.ext === '.png' ? 'image/png' : 'image/jpeg'

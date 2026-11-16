@@ -347,7 +347,46 @@ describe.skipIf(!have_typst || !have_fonts)('rendering a background image', () =
         const result = await render('with_image.svg', {format: 'svg', input_path})
         expect(await fs.readFile(result.output_path, 'utf8')).toContain('data:image/png;base64,')
     })
+
+    // Painted/feature insets keep the image's own aspect ratio inside their box
+    for (const coverage of ['painted', 'feature'] as const) {
+        for (const [shape, img_w, img_h] of [['wide', 300, 100], ['tall', 100, 300]] as const) {
+            it(`keeps a ${shape} image's aspect ratio in a ${coverage} inset`,
+                {timeout: RENDER_TIMEOUT}, async () => {
+                    const input_path = path.join(work_dir, `input_${shape}`)
+                    await fs.mkdir(input_path, {recursive: true})
+                    const png = await sharp({create: {width: img_w, height: img_h, channels: 3,
+                        background: {r: 255, g: 0, b: 0}}}).png().toBuffer()
+                    await fs.writeFile(path.join(input_path, 'background.png'), png)
+                    const result = await render(`${coverage}_${shape}.png`, {format: 'png',
+                        ppi: 100, input_path, schema: {...SCHEMA, bg_image_coverage: coverage}})
+                    const box = await red_bbox(result.output_path)
+                    // Within a pixel or two of the source's 3:1 or 1:3 (feature's corners
+                    // are rounded but its bounding box is not)
+                    expect(box.width / box.height).toBeCloseTo(img_w / img_h, 1)
+                })
+        }
+    }
 })
+
+
+/** Bounding box of the pure-red pixels in a rendered PNG */
+async function red_bbox(file:string):Promise<{width:number, height:number}> {
+    const {data, info} = await sharp(file).removeAlpha().raw().toBuffer({resolveWithObject: true})
+    let [min_x, min_y, max_x, max_y] = [Infinity, Infinity, -1, -1]
+    for (let y = 0; y < info.height; y++) {
+        for (let x = 0; x < info.width; x++) {
+            const i = (y * info.width + x) * 3
+            if (data[i] > 240 && data[i + 1] < 15 && data[i + 2] < 15) {
+                min_x = Math.min(min_x, x)
+                min_y = Math.min(min_y, y)
+                max_x = Math.max(max_x, x)
+                max_y = Math.max(max_y, y)
+            }
+        }
+    }
+    return {width: max_x - min_x + 1, height: max_y - min_y + 1}
+}
 
 
 describe.skipIf(!have_typst || !have_fonts)('failure handling', () => {
