@@ -17,4 +17,6 @@ export const BORDER_REACH:Record<string, {x:number, y:number}> = {
     logic_squares: {x: 0.01, y: 0.128},
     scroll: {x: 0.098, y: 0.216},
     deco: {x: 0.1, y: 0.156},
+    fret: {x: 0.014, y: 0.098},
+    flowers: {x: 0.138, y: 0.114},
 }

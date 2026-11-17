@@ -128,13 +128,14 @@
 // A single line round the whole area, with an existing corner pattern set in a little from it
 // in each corner. `size` scales the pattern relative to its old size (its square drawn at a
 // third of the shorter side); the line and gap stay the same whatever the size. `weight`
-// multiplies the line's thickness, the gap staying the same from its inner edge
-#let ruled_corner_border(name, size: 1, weight: 1, color: black, scale: 1) = place(top + left,
-        layout(area => block(width: area.width, height: area.height, {
+// multiplies the line's thickness, the gap staying the same from its inner edge. `aspect` is the
+// pattern's height over its width, for one that isn't square (its width is then the size)
+#let ruled_corner_border(name, size: 1, weight: 1, aspect: 1, color: black, scale: 1) = place(
+        top + left, layout(area => block(width: area.width, height: area.height, {
     let w = area.width
     let h = area.height
     let base = calc.min(w, h) * scale / 3  // The scale everything is measured against
-    let s = base * size  // Pattern's square size
+    let s = base * size  // Pattern's width
     let t = base * 0.01 * weight  // Line weight
     let g = base * 0.06  // Gap between the line and the pattern
 
@@ -142,8 +143,9 @@
     place(top + left, dx: t / 2, dy: t / 2,
         rect(width: w - t, height: h - t, stroke: t + color))
 
-    // Pattern corners, inset from the line
-    four_corners(pad(t + g, image(recoloured_svg(name, color), width: s, height: s)))
+    // Pattern corners, inset from the line. Both dimensions given, so the pattern is never
+    // squeezed into a box of another shape
+    four_corners(pad(t + g, image(recoloured_svg(name, color), width: s, height: s * aspect)))
 })))
 
 
@@ -686,6 +688,57 @@
 })))
 
 
+// Fret: a double line all the way round, winding at each corner through a knot of three square
+// frets. Every line is a third of a grid square thick, on a grid of 96 squares to the shorter
+// side; the corner spans 10 grid lines
+#let border_fret(color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let w = area.width
+    let h = area.height
+    let g = calc.min(w, h) * scale / 96  // The spacing between neighbouring grid lines
+    let t = g / 3                        // Line weight
+
+    // A grid line's centre, `k` lines in from the area's edge (0 the outermost)
+    let p(k) = k * g + t / 2
+
+    // Bars along grid row `r` from column `c0` to `c1`, and down column `c` from row `r0` to
+    // `r1`, inclusive, overlapping by a line's width where they meet
+    let hbar(r, c0, c1) = bar(p(c0) - t / 2, p(r) - t / 2, p(c1) - p(c0) + t, t, color)
+    let vbar(c, r0, r1) = bar(p(c) - t / 2, p(r0) - t / 2, t, p(r1) - p(r0) + t, color)
+
+    // The corner's knot, drawn for the top-left
+    let corner = box(width: p(9) + t / 2, height: p(9) + t / 2, {
+        for (r, c0, c1) in ((0, 0, 3), (0, 4, 7), (1, 1, 2), (1, 5, 6), (2, 1, 2), (2, 3, 6),
+                (3, 0, 2), (3, 3, 7), (4, 0, 4), (4, 5, 8), (5, 1, 4), (5, 5, 9), (6, 1, 2),
+                (7, 0, 3), (8, 0, 4), (9, 1, 5)) {
+            hbar(r, c0, c1)
+        }
+        for (c, r0, r1) in ((0, 0, 3), (0, 4, 7), (1, 1, 2), (1, 5, 6), (2, 1, 4), (2, 5, 6),
+                (3, 0, 4), (3, 5, 7), (4, 0, 2), (4, 3, 8), (5, 1, 2), (5, 3, 9), (6, 1, 2),
+                (7, 0, 3), (8, 0, 4), (9, 1, 5)) {
+            vbar(c, r0, r1)
+        }
+    })
+    four_corners(corner)
+
+    // The double line between the corners: the outer one leaving each knot at line 8, the
+    // inner one at line 9
+    for (k, from) in ((0, 8), (1, 9)) {
+        let start = p(from) - t / 2
+        bar(start, p(k) - t / 2, w - 2 * start, t, color)
+        bar(start, h - p(k) - t / 2, w - 2 * start, t, color)
+        bar(p(k) - t / 2, start, t, h - 2 * start, color)
+        bar(w - p(k) - t / 2, start, t, h - 2 * start, color)
+    }
+})))
+
+
+// Flowers: flowering vines curling out of each corner along both edges, inside a line all the
+// way round. The artwork (from Openclipart, public domain) is taller than it is wide
+#let border_flowers(color: black, scale: 1) = ruled_corner_border("flowers", size: 0.95,
+    aspect: 404.82 / 344.33, color: color, scale: scale)
+
+
 // Every border by id, in the order they're offered
 #let borders = (
     subtle: border_subtle,
@@ -701,6 +754,8 @@
     logic_squares: border_logic_squares,
     scroll: border_scroll,
     deco: border_deco,
+    fret: border_fret,
+    flowers: border_flowers,
 )
 
 
