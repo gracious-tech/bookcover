@@ -12,7 +12,7 @@
 // color for something that isn't currently part of the cover.
 
 import {ref, watch} from 'vue'
-import {resolve_colors, cover_schema, hex_override_to_hsl, darken_hsl,
+import {resolve_colors, cover_schema, hex_override_to_hsl, darken_hsl, auto_pattern_color,
     synthesize_fill, all_image_regions, generate_palette} from 'bookcover-web'
 import type {ResolvedColors} from 'bookcover-web'
 import type {FormState} from './form_state'
@@ -145,9 +145,12 @@ export function init_color_palette_cache(form:FormState):void {
             // pattern svg / sampled image regions. Mirror those same formulas here so their auto
             // value still shows as a suggestion
             if (schema.pattern) {
-                auto.push(to_hsl_str(schema.pattern_color ?? (schema.bg_color_gradient
-                    ? resolved.front_background : darken_hsl(resolved.front_background, 0.05))))
+                auto.push(to_hsl_str(schema.pattern_color
+                    ?? auto_pattern_color(resolved.front_background, schema.bg_color_gradient)))
             }
+            // A border picked through the pattern picker resolves its colour with the rest
+            if (schema.border)
+                auto.push(resolved.front_border)
             if (schema.icon_id) {
                 const image_accent = image_regions.value
                     ? synthesize_fill(all_image_regions(image_regions.value), 0.45) : undefined

@@ -138,7 +138,7 @@ export interface CoverSchema {
     pattern_color?:string
 
     border?:BorderId         // A decorative frame round the front face (see borders.ts)
-    border_color?:string     // Defaults to the title's colour
+    border_color?:string     // Defaults to a contrasting shade of the background
 
     bg_vector_id?:string     // Built-in procedural vector background ID (see vector_backgrounds.ts)
 

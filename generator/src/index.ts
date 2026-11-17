@@ -7,7 +7,7 @@ import type {GetDimensionsResult} from './dimensions.js'
 import type {CoverSchema} from './schema.js'
 import {default_spine_title, warn_unknown} from './utils.js'
 import {calculate_font_sizes} from './font_sizes.js'
-import {resolve_colors, resolve_font_configs, darken_hsl, mix_hsl, generate_palette,
+import {resolve_colors, resolve_font_configs, darken_hsl, auto_pattern_color, mix_hsl, generate_palette,
     synthesize_fill, all_image_regions} from './design.js'
 import type {ImageRegions} from './design.js'
 import {build_cover_files} from './build_files.js'
@@ -79,7 +79,7 @@ export interface BuildResult {
 }
 
 // Re-export lower-level functions needed by generator-node and generator-web
-export {cover_schema, calculate_font_sizes, resolve_colors, darken_hsl}
+export {cover_schema, calculate_font_sizes, resolve_colors, darken_hsl, auto_pattern_color}
 export {resolve_font_families, resolve_font_configs} from './design.js'
 export {resolve_dimensions} from './dimensions.js'
 export type {GetDimensionsResult, DimensionInputs} from './dimensions.js'
@@ -240,12 +240,9 @@ export async function build(
     // schema.pattern can be a known pattern ID or a raw SVG string
     let pattern_file:ImageInput | undefined
     if (schema_resolved.pattern) {
-        // Use explicit pattern_color if set; otherwise match bg exactly if gradient,
-        // or darken slightly when no gradient
+        // Use explicit pattern_color if set, otherwise a shade of the background
         const color_pattern = schema_resolved.pattern_color
-            ?? (schema_resolved.bg_color_gradient
-                ? colors.front_background
-                : darken_hsl(colors.front_background, 0.05))
+            ?? auto_pattern_color(colors.front_background, schema_resolved.bg_color_gradient)
         const pat_svg = find_pattern_svg(schema_resolved.pattern)
         const svg = await resolve_icon(pat_svg ?? schema_resolved.pattern, color_pattern)
         // Parse natural SVG dimensions to preserve aspect ratio when tiling

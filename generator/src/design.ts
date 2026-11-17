@@ -27,7 +27,7 @@ export interface ResolvedColors {
     front_title3:string             // Defaults to front_title1
     front_subtitle:string
     front_author:string
-    front_border:string             // The border round the front face; defaults to the title's
+    front_border:string             // The border round the front face; defaults to a contrasting shade of the background
     blurb:string
     blurb_background:string | null  // null = transparent (no fill)
     spine_title:string
@@ -582,7 +582,7 @@ export function resolve_colors(schema:CoverSchema, image_regions?:ImageRegions |
         front_title3: title3,
         front_subtitle: subtitle,
         front_author: author,
-        front_border: schema.border_color ?? title1,
+        front_border: schema.border_color ?? auto_border_color(front_bg),
         blurb,
         blurb_background,
         spine_title: schema.spine_title_color ?? spine_text,
@@ -640,6 +640,21 @@ export function resolve_font_families(schema:CoverSchema):Record<keyof ResolvedF
  */
 export function darken_hsl(hsl_str:string, opacity:number):string {
     return to_hsl(chroma.mix(from_hsl(hsl_str), '#000000', opacity, 'rgb'))
+}
+
+/** The colour a pattern or border takes when none is chosen: the background itself over a
+ *  gradient, otherwise the background slightly darkened */
+export function auto_pattern_color(front_bg:string, gradient:boolean | undefined):string {
+    return gradient ? front_bg : darken_hsl(front_bg, 0.05)
+}
+
+/** The colour a border takes when none is chosen: the background's hue, made much lighter on a
+ *  dark background or much darker on a light one, so the frame stands out */
+export function auto_border_color(front_bg:string):string {
+    const c = from_hsl(front_bg)
+    const [h, s, l] = c.hsl()
+    const shifted = is_dark(c) ? Math.min(l + 0.35, 0.92) : Math.max(l - 0.35, 0.08)
+    return to_hsl(chroma.hsl(h || 0, s, shifted))
 }
 
 /** Mix two colors (HSL format or hex) — t=0 returns a, t=1 returns b */

@@ -201,9 +201,10 @@ On a cover, a border is picked through the pattern picker: the form's `pattern_i
 turns that into `border` (+ `border_color` from `pattern_color`; a border has no size, so
 `pattern_scale` doesn't apply and the widget disables its slider). `cover.typ` draws it round the
 front face only, inset inside the service's safe area (at least 2.5% of the face's height),
-inside the home-print matte and clear of spiral holes; its colour defaults to the title's. The
-front's text margins then grow to clear it (`front_margin_x`/`front_margin_y`, from its measured
-reach plus a gap), never shrinking below the user's front margin.
+inside the home-print matte and clear of spiral holes; its colour defaults to the background's
+hue made much lighter or darker (`auto_border_color()`). The front's text margins then grow to
+clear it (`front_margin_x`/`front_margin_y`, from its measured reach plus a gap), never shrinking
+below the user's front margin.
 
 For development:
 

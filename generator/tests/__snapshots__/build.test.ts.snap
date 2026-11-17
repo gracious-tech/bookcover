@@ -154,7 +154,7 @@ exports[`_data.typ golden snapshots > matches for a cover carrying assets and a 
 #let pattern_tile_h = 80.0000mm
 #let has_border = false
 #let border_id = ""
-#let color_border = color.hsl(0deg, 0%, 10%)
+#let color_border = color.hsl(0deg, 0%, 65%)
 #let border_inset = 12.7000mm
 "
 `;
@@ -313,7 +313,7 @@ exports[`_data.typ golden snapshots > matches for a fully styled cover 1`] = `
 #let pattern_tile_h = 80.0000mm
 #let has_border = false
 #let border_id = ""
-#let color_border = color.hsl(40deg, 80%, 60%)
+#let color_border = color.hsl(237deg, 28%, 49%)
 #let border_inset = 12.0000mm
 "
 `;
@@ -472,7 +472,7 @@ exports[`_data.typ golden snapshots > matches for a multilingual cover with per-
 #let pattern_tile_h = 80.0000mm
 #let has_border = false
 #let border_id = ""
-#let color_border = color.hsl(0deg, 0%, 10%)
+#let color_border = color.hsl(0deg, 0%, 65%)
 #let border_inset = 5.7150mm
 "
 `;
@@ -631,7 +631,7 @@ exports[`_data.typ golden snapshots > matches for a plain text-only cover 1`] = 
 #let pattern_tile_h = 80.0000mm
 #let has_border = false
 #let border_id = ""
-#let color_border = color.hsl(0deg, 0%, 10%)
+#let color_border = color.hsl(0deg, 0%, 65%)
 #let border_inset = 5.7150mm
 "
 `;
