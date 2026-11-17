@@ -733,6 +733,78 @@
 })))
 
 
+// Meander: a band of Greek keys all the way round, between a double line on its outer side and
+// a single line on its inner side, with a square spiral in a box at each corner. The band is 8
+// grid squares deep (lines on grid lines 0, 1, 7 and 8, the keys between), every line half a
+// square thick, on a grid of 125 squares to the shorter side. The keys repeat every 6 squares;
+// each side fits as many as it holds and spreads what's left evenly between them, so the keys
+// themselves are never stretched
+#let border_meander(color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let w = area.width
+    let h = area.height
+    let q = calc.min(w, h) * scale / 125  // One grid square
+    let t = q / 2                         // Line weight
+    let stroke = (paint: color, thickness: t, cap: "square", join: "miter")
+
+    // A grid line's centre, `k` squares in from the area's edge
+    let p(k) = k * q + t / 2
+
+    // The outer and inner lines all the way round. The inner one also closes off each corner's
+    // box, and the bands' ends meet it
+    for k in (0, 8) {
+        outline_rect(w, h, k * q, t, color)
+    }
+
+    // One key as a line through (v, d): `v` squares along the side from its start, `d` in from
+    // the area's edge. It rises from the inner line, spirals in and out again, and ends on the
+    // outer pair's inner line
+    let key = ((0, 7), (0, 2), (4, 2), (4, 5), (2, 5), (2, 4), (3, 4), (3, 3), (1, 3), (1, 6),
+        (5, 6), (5, 1))
+
+    // One side's band, `len` long between its corner boxes, `at` mapping (v, d) to the area from
+    // v = 0 at the first box: its two lines, a line across each end joining them (the keys'
+    // depth, clear of the outer and inner lines), then the keys spread along it
+    let band(len, at) = {
+        let run = len / q
+        for v in (0, run) {
+            polyline_curve(((v, 1), (v, 7)), at, stroke)
+        }
+        for d in (1, 7) {
+            polyline_curve(((0, d), (run, d)), at, stroke)
+        }
+        // As many keys as fit, each 5 squares wide, with equal gaps (ideally 1 square) between
+        // them and at either end
+        let n = calc.max(1, int(calc.round((run - 1) / 6)))
+        let gap = (run - 5 * n) / (n + 1)
+        if gap < 0.75 and n > 1 {
+            n -= 1
+            gap = (run - 5 * n) / (n + 1)
+        }
+        for i in range(n) {
+            let start = gap + i * (5 + gap)
+            polyline_curve(key.map(((v, d)) => (start + v, d)), at, stroke)
+        }
+    }
+    let across = w - 2 * p(8)
+    let down = h - 2 * p(8)
+    band(across, ((v, d)) => (p(8) + v * q, p(d)))
+    band(across, ((v, d)) => (p(8) + v * q, h - p(d)))
+    band(down, ((v, d)) => (p(d), p(8) + v * q))
+    band(down, ((v, d)) => (w - p(d), p(8) + v * q))
+
+    // The corner boxes' spirals, winding in from the box's inner line, mirrored into each corner
+    let spiral = ((1, 8), (1, 1), (7, 1), (7, 7), (2, 7), (2, 2), (6, 2), (6, 6), (3, 6), (3, 3),
+        (5, 3), (5, 5), (4, 5), (4, 4))
+    for (fx, fy) in ((false, false), (true, false), (false, true), (true, true)) {
+        polyline_curve(spiral, ((x, y)) => (
+            if fx { w - p(x) } else { p(x) },
+            if fy { h - p(y) } else { p(y) },
+        ), stroke)
+    }
+})))
+
+
 // Flowers: flowering vines curling out of each corner along both edges, inside a line all the
 // way round. The artwork (from Openclipart, public domain) is taller than it is wide
 #let border_flowers(color: black, scale: 1) = ruled_corner_border("flowers", size: 0.95,
@@ -755,6 +827,7 @@
     scroll: border_scroll,
     deco: border_deco,
     fret: border_fret,
+    meander: border_meander,
     flowers: border_flowers,
 )
 
