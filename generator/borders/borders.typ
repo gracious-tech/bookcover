@@ -914,11 +914,10 @@
 // Flower panels: panels' band of blocks with less padding round their motifs, cut out with
 // flowers' artwork: along the sides, sprays of its left branch running one way and its top arm
 // (with the curls by its corner) the other, their stems joined where they meet, every other spray
-// turned half round. In the corners, a swirling seven-petalled flower drawn for this border. Then
-// flowers' own corner inside each of the band's corners. The motifs are merged into cut-outs by
-// .bin/gen_border_cutouts. Each side fits whole sprays with a quarter of the motifs' depth
-// between them: as many as fit at that depth, and then one more, all made a little smaller to
-// share the side, so the gaps never grow. Sized from the shorter side (m) like panels: the band
+// turned half round. In the corners, a swirling seven-petalled flower drawn for this border. The
+// motifs are merged into cut-outs by .bin/gen_border_cutouts. Each side fits whole sprays with a
+// quarter of the motifs' depth between them: as many as fit at that depth, and then one more, all
+// made a little smaller to share the side, so the gaps never grow. Sized from the shorter side (m) like panels: the band
 // would be 14% of it deep (d0) with panels' padding, and is less by what its padding loses
 #let border_flowerpanels(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
@@ -979,13 +978,6 @@
     place(dx: d + g, dy: h - d + t + g, std.scale(x: -100%, top))
     place(dx: t + g, dy: d + g, rotate(90deg, reflow: true, std.scale(x: -100%, side)))
     place(dx: w - d + t + g, dy: d + g, rotate(90deg, reflow: true, side))
-
-    // flowers' corner inside each of the band's corners, a small gap from it
-    let inset = d + 0.02 * m
-    let fw = 0.21 * m
-    place(dx: inset, dy: inset, box(width: w - 2 * inset, height: h - 2 * inset,
-        four_corners(image(recoloured_svg("flowers", color), width: fw,
-            height: fw * 404.82 / 344.33))))
 })))
 
 
