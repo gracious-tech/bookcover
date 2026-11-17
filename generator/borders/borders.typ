@@ -844,19 +844,21 @@
 // either side). Then a burst in each of the band's inner corners. The motifs are parts of other
 // borders' artworks (short's cross and sprigs, simple's rosettes), merged into cut-outs by
 // .bin/gen_border_cutouts. Each side fits as many garland motifs as it holds and spreads what's
-// left into the gaps between them, so they're never stretched. Sized from the shorter side (m):
-// the band is 14% of it deep, and the rest is in fractions of the band's depth (d)
+// left into the gaps between them, so they're never stretched. Sized from the shorter side (m),
+// in fractions of 14% of it (d0): the band would be that deep with blocks padded by 6% of it, and
+// is less by what their slimmer padding saves
 #let border_panels(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
     let w = area.width
     let h = area.height
     let m = calc.min(w, h) * scale
-    let d = 0.14 * m          // The band's depth
-    let t = 0.08 * d          // Its lines' weight
-    let g = 0.065 * d         // The gap round each block
-    let pad = 0.06 * d        // Inside a block, round its motif
-    let b = d - 2 * (t + g)   // A block's depth
-    let f = b - 2 * pad       // The depth its motif fills
+    let d0 = 0.14 * m
+    let t = 0.08 * d0          // The lines' weight
+    let g = 0.065 * d0         // The gap round each block
+    let pad = 0.015 * d0       // Inside a block, round its motif
+    let d = d0 - 2 * (0.06 * d0 - pad)
+    let b = d - 2 * (t + g)    // A block's depth
+    let f = b - 2 * pad        // The depth its motif fills
 
     // The lines: one round the outer edge, and the inner edge's, each running the area's full
     // length through the corners
@@ -911,14 +913,13 @@
 })))
 
 
-// Flower panels: panels' band of blocks with less padding round their motifs, cut out with
-// flowers' artwork: along the sides, sprays of its left branch running one way and its top arm
-// (with the curls by its corner) the other, their stems joined where they meet, every other spray
-// turned half round. In the corners, a swirling seven-petalled flower drawn for this border. The
-// motifs are merged into cut-outs by .bin/gen_border_cutouts. Each side fits whole sprays with a
-// quarter of the motifs' depth between them: as many as fit at that depth, and then one more, all
-// made a little smaller to share the side, so the gaps never grow. Sized from the shorter side (m) like panels: the band
-// would be 14% of it deep (d0) with panels' padding, and is less by what its padding loses
+// Flower panels: panels' band of blocks, cut out with flowers' artwork: along the sides, sprays
+// of its left branch running one way and its top arm (with the curls by its corner) the other,
+// their stems joined where they meet, every other spray turned half round. In the corners, a
+// swirling seven-petalled flower drawn for this border. The motifs are merged into cut-outs by
+// .bin/gen_border_cutouts. Each side fits whole sprays with a quarter of the motifs' depth between
+// them: as many as fit at that depth, and then one more, all made a little smaller to share the
+// side, so the gaps never grow. Sized like panels
 #let border_flowerpanels(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
     let w = area.width
