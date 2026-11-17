@@ -77,6 +77,8 @@ const id:Messages = {
         choose_pattern_aria: 'Pilih pola',
         choose_pattern_placeholder: 'Pilih pola…',
         pattern_dialog_title: 'Pilih pola',
+        frames_heading: 'Bingkai',
+        patterns_heading: 'Pola',
         remove_pattern_aria: 'Hapus pola',
         icon_label: 'Ikon sampul depan',
         icon_input_placeholder: 'Masukkan ID Iconify…',

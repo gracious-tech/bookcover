@@ -5,6 +5,7 @@
 // cheap to import anywhere. A stored design names a border by id, so ids are permanent
 
 import {escape_typst_str} from 'typst-utils'
+import {BORDER_REACH} from './generated/border_reach.js'
 
 
 /** Every border id, in the order they're offered. Must match `borders` in borders.typ (tested) */
@@ -18,6 +19,13 @@ export type BorderId = typeof BORDER_IDS[number]
 
 /** A cover form picks a border through its pattern picker: `pattern_id` is this plus the id */
 export const BORDER_PATTERN_PREFIX = 'border:'
+
+
+/** How far in text must sit to clear a border: from the sides (x) and from the top and bottom (y),
+  * as fractions of the shorter side of the area it's drawn in (measured by .bin/measure_borders) */
+export function border_reach(id:BorderId):{x:number, y:number} {
+    return BORDER_REACH[id] ?? {x: 0, y: 0}
+}
 
 
 /** Whether a string names a border */

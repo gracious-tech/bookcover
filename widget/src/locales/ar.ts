@@ -78,6 +78,8 @@ const ar:Messages = {
         choose_pattern_aria: 'اختيار نقش',
         choose_pattern_placeholder: 'اختر نقشًا…',
         pattern_dialog_title: 'اختيار نقش',
+        frames_heading: 'إطارات',
+        patterns_heading: 'نقوش',
         remove_pattern_aria: 'إزالة النقش',
         icon_label: 'أيقونة الغلاف الأمامي',
         icon_input_placeholder: 'أدخل معرّف Iconify…',

@@ -77,6 +77,8 @@ const it:Messages = {
         choose_pattern_aria: 'Scegli un motivo',
         choose_pattern_placeholder: 'Scegli un motivo…',
         pattern_dialog_title: 'Scegli un motivo',
+        frames_heading: 'Cornici',
+        patterns_heading: 'Motivi',
         remove_pattern_aria: 'Rimuovi motivo',
         icon_label: 'Icona in copertina',
         icon_input_placeholder: 'Inserisci un ID Iconify…',

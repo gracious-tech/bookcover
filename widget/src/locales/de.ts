@@ -78,6 +78,8 @@ const de:Messages = {
         choose_pattern_aria: 'Muster wählen',
         choose_pattern_placeholder: 'Muster wählen…',
         pattern_dialog_title: 'Muster wählen',
+        frames_heading: 'Rahmen',
+        patterns_heading: 'Muster',
         remove_pattern_aria: 'Muster entfernen',
         icon_label: 'Symbol auf der Vorderseite',
         icon_input_placeholder: 'Iconify-ID eingeben…',

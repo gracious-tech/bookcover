@@ -77,6 +77,8 @@ const es:Messages = {
         choose_pattern_aria: 'Elegir un patrón',
         choose_pattern_placeholder: 'Elige un patrón…',
         pattern_dialog_title: 'Elige un patrón',
+        frames_heading: 'Marcos',
+        patterns_heading: 'Patrones',
         remove_pattern_aria: 'Quitar patrón',
         icon_label: 'Icono de portada',
         icon_input_placeholder: 'Escribe un ID de Iconify…',

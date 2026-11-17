@@ -77,6 +77,8 @@ const fa:Messages = {
         choose_pattern_aria: 'انتخاب الگو',
         choose_pattern_placeholder: 'یک الگو انتخاب کنید…',
         pattern_dialog_title: 'انتخاب الگو',
+        frames_heading: 'قاب‌ها',
+        patterns_heading: 'الگوها',
         remove_pattern_aria: 'حذف الگو',
         icon_label: 'آیکون روی جلد',
         icon_input_placeholder: 'شناسهٔ Iconify را وارد کنید…',

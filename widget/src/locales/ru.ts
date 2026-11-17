@@ -77,6 +77,8 @@ const ru:Messages = {
         choose_pattern_aria: 'Выбрать узор',
         choose_pattern_placeholder: 'Выберите узор…',
         pattern_dialog_title: 'Выберите узор',
+        frames_heading: 'Рамки',
+        patterns_heading: 'Узоры',
         remove_pattern_aria: 'Удалить узор',
         icon_label: 'Иконка на обложке',
         icon_input_placeholder: 'Введите ID Iconify…',

@@ -76,6 +76,8 @@ const zh_hans:Messages = {
         choose_pattern_aria: '选择图案',
         choose_pattern_placeholder: '选择图案…',
         pattern_dialog_title: '选择图案',
+        frames_heading: '边框',
+        patterns_heading: '图案',
         remove_pattern_aria: '移除图案',
         icon_label: '封面图标',
         icon_input_placeholder: '输入 Iconify ID…',

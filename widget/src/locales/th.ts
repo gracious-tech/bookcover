@@ -76,6 +76,8 @@ const th:Messages = {
         choose_pattern_aria: 'เลือกลวดลาย',
         choose_pattern_placeholder: 'เลือกลวดลาย…',
         pattern_dialog_title: 'เลือกลวดลาย',
+        frames_heading: 'กรอบ',
+        patterns_heading: 'ลวดลาย',
         remove_pattern_aria: 'ลบลวดลาย',
         icon_label: 'ไอคอนปกหน้า',
         icon_input_placeholder: 'ป้อน ID ของ Iconify…',

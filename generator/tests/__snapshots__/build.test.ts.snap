@@ -117,7 +117,8 @@ exports[`_data.typ golden snapshots > matches for a cover carrying assets and a 
 #let blurb_justify = false
 
 // Panel margins
-#let front_margin = 16.8000mm
+#let front_margin_x = 16.8000mm
+#let front_margin_y = 16.8000mm
 #let back_margin = 10.5000mm
 #let spiral_margin = 7.0000mm
 #let front_content_w = 107.4000mm
@@ -275,7 +276,8 @@ exports[`_data.typ golden snapshots > matches for a fully styled cover 1`] = `
 #let blurb_justify = true
 
 // Panel margins
-#let front_margin = 22.8600mm
+#let front_margin_x = 22.8600mm
+#let front_margin_y = 22.8600mm
 #let back_margin = 16.0020mm
 #let spiral_margin = 0.0000mm
 #let front_content_w = 106.6800mm
@@ -433,7 +435,8 @@ exports[`_data.typ golden snapshots > matches for a multilingual cover with per-
 #let blurb_justify = false
 
 // Panel margins
-#let front_margin = 18.2880mm
+#let front_margin_x = 18.2880mm
+#let front_margin_y = 18.2880mm
 #let back_margin = 11.4300mm
 #let spiral_margin = 0.0000mm
 #let front_content_w = 115.8240mm
@@ -591,7 +594,8 @@ exports[`_data.typ golden snapshots > matches for a plain text-only cover 1`] = 
 #let blurb_justify = false
 
 // Panel margins
-#let front_margin = 18.2880mm
+#let front_margin_x = 18.2880mm
+#let front_margin_y = 18.2880mm
 #let back_margin = 11.4300mm
 #let spiral_margin = 0.0000mm
 #let front_content_w = 115.8240mm

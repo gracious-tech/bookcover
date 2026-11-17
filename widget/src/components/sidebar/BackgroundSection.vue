@@ -387,44 +387,51 @@ div(class="flex flex-col gap-1")
                 )
             span(class="text-sm text-muted ps-2") {{ t('background.choose_pattern_placeholder') }}
 
-        //- Picker dialog: grid of the borders (frames round the front face), then all patterns. A
-        //- tile's outline alone gets lost against a busy pattern, so the selected tile also gets an
-        //- offset ring and a check badge in its corner
+        //- Picker dialog: a grid of the borders (frames round the front face), then one of all the
+        //- patterns, each under a subheading styled like the icon picker's groups. A tile's outline
+        //- alone gets lost against a busy pattern, so the selected tile also gets an offset ring
+        //- and a check badge in its corner
         SidebarPickerDialog(v-model:open="pattern_picker_open" :title="t('background.pattern_dialog_title')")
-            div(class="grid gap-2" style="grid-template-columns: repeat(3, 1fr)")
-                button(
-                    v-for="border in BORDER_TILES"
-                    :key="border.pattern_id"
-                    type="button"
-                    class="relative w-full aspect-square cursor-pointer rounded border-2 p-1.5"
-                    :class="form.pattern_id === border.pattern_id ? 'border-(--ui-text) outline-2 outline-solid outline-offset-2 outline-(--ui-text)' : 'border-default'"
-                    :aria-pressed="form.pattern_id === border.pattern_id"
-                    :title="border.name"
-                    :style="{backgroundColor: effective_bg_color}"
-                    @click="select_pattern(border.pattern_id)"
-                )
-                    div(class="w-full h-full" :style="get_border_preview_style(border, pattern_preview_fill)")
-                    span(
-                        v-if="form.pattern_id === border.pattern_id"
-                        class="absolute top-1 end-1 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white shadow-md ring-2 ring-white"
-                    )
-                        UIcon(name="material-symbols:check-rounded" class="w-4 h-4")
-                button(
-                    v-for="pat in PATTERNS"
-                    :key="pat.id"
-                    type="button"
-                    class="relative w-full aspect-square cursor-pointer rounded border-2"
-                    :class="form.pattern_id === pat.id ? 'border-(--ui-text) outline-2 outline-solid outline-offset-2 outline-(--ui-text)' : 'border-default'"
-                    :aria-pressed="form.pattern_id === pat.id"
-                    :title="pat.name"
-                    :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(pat, pattern_preview_fill), backgroundSize: get_preview_size(pat)}"
-                    @click="select_pattern(pat.id)"
-                )
-                    span(
-                        v-if="form.pattern_id === pat.id"
-                        class="absolute top-1 end-1 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white shadow-md ring-2 ring-white"
-                    )
-                        UIcon(name="material-symbols:check-rounded" class="w-4 h-4")
+            div(class="flex flex-col gap-4")
+                div
+                    label(class="text-xs font-semibold tracking-[0.02em] mb-1.5 block") {{ t('background.frames_heading') }}
+                    div(class="grid gap-2" style="grid-template-columns: repeat(3, 1fr)")
+                        button(
+                            v-for="border in BORDER_TILES"
+                            :key="border.pattern_id"
+                            type="button"
+                            class="relative w-full aspect-square cursor-pointer rounded border-2 p-1.5"
+                            :class="form.pattern_id === border.pattern_id ? 'border-(--ui-text) outline-2 outline-solid outline-offset-2 outline-(--ui-text)' : 'border-default'"
+                            :aria-pressed="form.pattern_id === border.pattern_id"
+                            :title="border.name"
+                            :style="{backgroundColor: effective_bg_color}"
+                            @click="select_pattern(border.pattern_id)"
+                        )
+                            div(class="w-full h-full" :style="get_border_preview_style(border, pattern_preview_fill)")
+                            span(
+                                v-if="form.pattern_id === border.pattern_id"
+                                class="absolute top-1 end-1 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white shadow-md ring-2 ring-white"
+                            )
+                                UIcon(name="material-symbols:check-rounded" class="w-4 h-4")
+                div
+                    label(class="text-xs font-semibold tracking-[0.02em] mb-1.5 block") {{ t('background.patterns_heading') }}
+                    div(class="grid gap-2" style="grid-template-columns: repeat(3, 1fr)")
+                        button(
+                            v-for="pat in PATTERNS"
+                            :key="pat.id"
+                            type="button"
+                            class="relative w-full aspect-square cursor-pointer rounded border-2"
+                            :class="form.pattern_id === pat.id ? 'border-(--ui-text) outline-2 outline-solid outline-offset-2 outline-(--ui-text)' : 'border-default'"
+                            :aria-pressed="form.pattern_id === pat.id"
+                            :title="pat.name"
+                            :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(pat, pattern_preview_fill), backgroundSize: get_preview_size(pat)}"
+                            @click="select_pattern(pat.id)"
+                        )
+                            span(
+                                v-if="form.pattern_id === pat.id"
+                                class="absolute top-1 end-1 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white shadow-md ring-2 ring-white"
+                            )
+                                UIcon(name="material-symbols:check-rounded" class="w-4 h-4")
 
             //- Pinned under the title, stays in view while the grid above scrolls — hidden on
             //- mobile since it duplicates the always-visible slider/swatch below the trigger

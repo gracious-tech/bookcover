@@ -78,6 +78,8 @@ const ur:Messages = {
         choose_pattern_aria: 'پیٹرن منتخب کریں',
         choose_pattern_placeholder: 'پیٹرن منتخب کریں…',
         pattern_dialog_title: 'پیٹرن منتخب کریں',
+        frames_heading: 'فریم',
+        patterns_heading: 'پیٹرن',
         remove_pattern_aria: 'پیٹرن ہٹائیں',
         icon_label: 'سامنے کے سرورق کا آئیکن',
         icon_input_placeholder: 'Iconify آئی ڈی درج کریں…',

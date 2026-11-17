@@ -8,9 +8,13 @@ import type {GetDimensionsResult} from 'printing-services'
 import type {ResolvedColors} from './design.js'
 import type {FontSizes} from './font_sizes.js'
 import {SCHEMA_DEFAULTS} from './defaults.js'
+import {border_reach} from './borders.js'
 
 // Width of the home-print white matte round each face
 const HOME_MARGIN_MM = 8
+
+// Space between a border and the text inside it, as a fraction of the border's area's shorter side
+const BORDER_TEXT_GAP = 0.03
 
 /** Helper: emit a Typst #let binding for a millimetre value */
 function mmval(name:string, mm:number):string {
@@ -247,12 +251,29 @@ export function build_data_file(
     const back_margin_mm = Math.max(
         face_height_mm * (schema.margin_back ?? SCHEMA_DEFAULTS.margin_back) / 100, min_back_margin_mm,
     )
-    lines.push(mmval('front_margin', front_margin_mm))
+    // A border round the front face pushes the front's text inside it: clear of how far it reaches
+    // in from the sides (x) and from the top and bottom (y), plus a gap, or the front margin if
+    // that's further. Its area is the face inset by border_inset (see the border below)
+    const home_print = schema.home_print_margin ?? SCHEMA_DEFAULTS.home_print_margin
+    const border_inset_mm = home_print ? HOME_MARGIN_MM + 4
+        : Math.max(cover_margin_mm, face_height_mm * 0.035)
+    let front_margin_x_mm = front_margin_mm
+    let front_margin_y_mm = front_margin_mm
+    if (schema.border) {
+        const area_short = Math.min(face_width_mm - spiral_margin_mm - border_inset_mm * 2,
+            face_height_mm - border_inset_mm * 2)
+        const reach = border_reach(schema.border)
+        const gap = area_short * BORDER_TEXT_GAP
+        front_margin_x_mm = Math.max(front_margin_mm, border_inset_mm + reach.x * area_short + gap)
+        front_margin_y_mm = Math.max(front_margin_mm, border_inset_mm + reach.y * area_short + gap)
+    }
+    lines.push(mmval('front_margin_x', front_margin_x_mm))
+    lines.push(mmval('front_margin_y', front_margin_y_mm))
     lines.push(mmval('back_margin', back_margin_mm))
     lines.push(mmval('spiral_margin', spiral_margin_mm))
     // Derived content areas — front narrows on the spine (left) side only, for spiral holes
-    lines.push(mmval('front_content_w', face_width_mm - front_margin_mm * 2 - spiral_margin_mm))
-    lines.push(mmval('front_content_h', face_height_mm - front_margin_mm * 2))
+    lines.push(mmval('front_content_w', face_width_mm - front_margin_x_mm * 2 - spiral_margin_mm))
+    lines.push(mmval('front_content_h', face_height_mm - front_margin_y_mm * 2))
     lines.push(mmval('back_content_w', face_width_mm - back_margin_mm * 2))
     lines.push(mmval('back_content_h', face_height_mm - back_margin_mm * 2))
     // Blurb width (% of face_width, clamped to back content width). The spiral margin is
@@ -298,12 +319,9 @@ export function build_data_file(
     lines.push(mmval('pattern_tile_w', pattern_tile_w))
     lines.push(mmval('pattern_tile_h', pattern_tile_h))
 
-    // Border round the front face, inset from its trim edge: inside the printer's safe area (at
-    // least 3.5% of the face's height), within the home-print matte when there is one, and
-    // clear of spiral holes on the spine side
-    const home_print = schema.home_print_margin ?? SCHEMA_DEFAULTS.home_print_margin
-    const border_inset_mm = home_print ? HOME_MARGIN_MM + 4
-        : Math.max(dims.cover_margin.toNumber(), dims.cover_face_height.toNumber() * 0.035)
+    // Border round the front face, inset from its trim edge (border_inset_mm, worked out with the
+    // margins above): inside the printer's safe area (at least 3.5% of the face's height), within
+    // the home-print matte when there is one, and clear of spiral holes on the spine side
     lines.push(bool('has_border', schema.border !== undefined))
     lines.push(str('border_id', schema.border ?? ''))
     lines.push(color('color_border', colors.front_border))

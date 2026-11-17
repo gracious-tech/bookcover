@@ -78,6 +78,8 @@ const fr:Messages = {
         choose_pattern_aria: 'Choisir un motif',
         choose_pattern_placeholder: 'Choisir un motif…',
         pattern_dialog_title: 'Choisir un motif',
+        frames_heading: 'Cadres',
+        patterns_heading: 'Motifs',
         remove_pattern_aria: 'Supprimer le motif',
         icon_label: 'Icône de couverture',
         icon_input_placeholder: 'Saisir un ID Iconify…',

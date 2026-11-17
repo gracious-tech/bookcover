@@ -78,6 +78,8 @@ const te:Messages = {
         choose_pattern_aria: 'నమూనాను ఎంచుకోండి',
         choose_pattern_placeholder: 'నమూనాను ఎంచుకోండి…',
         pattern_dialog_title: 'నమూనాను ఎంచుకోండి',
+        frames_heading: 'ఫ్రేమ్‌లు',
+        patterns_heading: 'నమూనాలు',
         remove_pattern_aria: 'నమూనాను తీసివేయండి',
         icon_label: 'ముందు కవర్ ఐకాన్',
         icon_input_placeholder: 'Iconify ID నమోదు చేయండి…',

@@ -174,8 +174,11 @@ behind the `bookcover-core/borders-typst` subpath (~100KB), while `borders.ts` h
 barrel. paper.bible draws its title-page frames with this same module, so a change here changes
 its books too. A stored design names a border by id, so ids are permanent. `.bin/preview_borders`
 renders every border (or one, on several page shapes) straight from the source for checking.
-Each border's picker thumbnail is a committed black-on-transparent PNG in `thumbnails/`, made by
-the maintainer-only `.bin/gen_border_thumbnails` (rerun it after changing or adding a border):
+Each border's picker thumbnail is a committed black-on-transparent PNG of its top-left corner in
+`thumbnails/`, made by the maintainer-only `.bin/gen_border_thumbnails` (rerun it after changing
+or adding a border). That also runs `.bin/measure_borders`, which renders each border and finds
+how far in text must sit to clear it, from the sides and from the top and bottom, into the
+committed `generator/src/generated/border_reach.ts`.
 `gen_typst_borders` bundles them as data URIs behind `bookcover-core/border-thumbnails`, and
 pickers show them as a CSS mask over the border's colour (Typst's SVGs of them ran to 100KB each).
 
@@ -184,7 +187,9 @@ On a cover, a border is picked through the pattern picker: the form's `pattern_i
 turns that into `border` (+ `border_color` from `pattern_color`; a border has no size, so
 `pattern_scale` doesn't apply and the widget disables its slider). `cover.typ` draws it round the
 front face only, inset inside the service's safe area (at least 3.5% of the face's height),
-inside the home-print matte and clear of spiral holes; its colour defaults to the title's.
+inside the home-print matte and clear of spiral holes; its colour defaults to the title's. The
+front's text margins then grow to clear it (`front_margin_x`/`front_margin_y`, from its measured
+reach plus a gap), never shrinking below the user's front margin.
 
 For development:
 
@@ -757,7 +762,8 @@ consumers, but note that embeds every source into the maps (bookcover-core: 213 
 | `gen_typst_templates` | Bundle generator/typst/*.typ into generator/src/generated/templates_data.ts |
 | `gen_typst_borders` | Bundle generator/borders/ (borders.typ + svgs/) into one self-contained Typst module in generator/src/generated/borders_typst.ts, and its thumbnails into border_thumbnails.ts |
 | `preview_borders` | Render every border (or one, on several page shapes) from generator/borders/ to a PNG for checking |
-| `gen_border_thumbnails` | MAINTAINER-ONLY. Render each border's picker thumbnail into generator/borders/thumbnails/ (committed) |
+| `gen_border_thumbnails` | MAINTAINER-ONLY. Render each border's corner thumbnail into generator/borders/thumbnails/ (committed), then run `measure_borders` |
+| `measure_borders` | MAINTAINER-ONLY. Measure how far each border reaches in, into the committed generator/src/generated/border_reach.ts |
 | `fetch_preset_icons` | MAINTAINER-ONLY. Downloads preset_icons.ts's icon ids from Iconify into generator/preset_icon_svgs/ |
 | `gen_preset_icons` | Bundle generator/preset_icon_svgs/**/*.svg into generator/src/generated/preset_icons_svg_data.ts |
 

@@ -76,6 +76,8 @@ const ja:Messages = {
         choose_pattern_aria: 'パターンを選択',
         choose_pattern_placeholder: 'パターンを選択…',
         pattern_dialog_title: 'パターンを選択',
+        frames_heading: 'フレーム',
+        patterns_heading: 'パターン',
         remove_pattern_aria: 'パターンを削除',
         icon_label: '表表紙のアイコン',
         icon_input_placeholder: 'IconifyのIDを入力…',

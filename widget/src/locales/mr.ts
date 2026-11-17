@@ -78,6 +78,8 @@ const mr:Messages = {
         choose_pattern_aria: 'नक्षी निवडा',
         choose_pattern_placeholder: 'नक्षी निवडा…',
         pattern_dialog_title: 'नक्षी निवडा',
+        frames_heading: 'चौकटी',
+        patterns_heading: 'नक्षी',
         remove_pattern_aria: 'नक्षी काढा',
         icon_label: 'मुखपृष्ठावरील आयकॉन',
         icon_input_placeholder: 'Iconify आयडी टाका…',

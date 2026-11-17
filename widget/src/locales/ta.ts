@@ -79,6 +79,8 @@ const ta:Messages = {
         choose_pattern_aria: 'வடிவத்தைத் தேர்ந்தெடுக்கவும்',
         choose_pattern_placeholder: 'வடிவத்தைத் தேர்ந்தெடுக்கவும்…',
         pattern_dialog_title: 'வடிவத்தைத் தேர்ந்தெடுக்கவும்',
+        frames_heading: 'சட்டங்கள்',
+        patterns_heading: 'வடிவங்கள்',
         remove_pattern_aria: 'வடிவத்தை அகற்றவும்',
         icon_label: 'முன் அட்டை ஐகான்',
         icon_input_placeholder: 'Iconify ID-ஐ உள்ளிடவும்…',

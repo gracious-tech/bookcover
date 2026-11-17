@@ -77,6 +77,8 @@ const pt_br:Messages = {
         choose_pattern_aria: 'Escolher um padrão',
         choose_pattern_placeholder: 'Escolha um padrão…',
         pattern_dialog_title: 'Escolha um padrão',
+        frames_heading: 'Molduras',
+        patterns_heading: 'Padrões',
         remove_pattern_aria: 'Remover padrão',
         icon_label: 'Ícone da capa',
         icon_input_placeholder: 'Digite um ID do Iconify…',

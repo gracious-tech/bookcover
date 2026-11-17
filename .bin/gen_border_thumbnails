@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # MAINTAINER-ONLY. Render every border's picker thumbnail from generator/borders/ with the typst
 # CLI into generator/borders/thumbnails/<id>.png (committed): black on transparent, gray+alpha.
-# Rerun after changing or adding a border, then rebuild the generator so they're bundled.
+# Then measures how far each border reaches in (.bin/measure_borders). Rerun after changing or
+# adding a border, then rebuild the generator so they're bundled.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,9 +17,11 @@ ids=$(awk '/^#let borders = \($/{on=1; next} on && /^\)/{exit} on {sub(/:.*/, ""
     "$src/borders.typ")
 
 for id in $ids; do
-    "$typst" compile --root "$src" --ppi 101.6 --input "border=$id" "$src/thumbnail.typ" \
+    "$typst" compile --root "$src" --ppi 203.2 --input "border=$id" "$src/thumbnail.typ" \
         "$out/$id.png"
     # Gray + alpha, no metadata: a few KB each
     magick "$out/$id.png" -strip -define png:color-type=4 "$out/$id.png"
     echo "Wrote $out/$id.png"
 done
+
+"$root/.bin/measure_borders"

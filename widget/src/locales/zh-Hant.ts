@@ -78,6 +78,8 @@ const zh_hant:Messages = {
         choose_pattern_aria: '選擇圖樣',
         choose_pattern_placeholder: '選擇圖樣…',
         pattern_dialog_title: '選擇圖樣',
+        frames_heading: '邊框',
+        patterns_heading: '圖樣',
         remove_pattern_aria: '移除圖樣',
         icon_label: '封面圖示',
         icon_input_placeholder: '輸入 Iconify ID…',

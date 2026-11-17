@@ -75,6 +75,8 @@ const vi:Messages = {
         choose_pattern_aria: 'Chọn họa tiết',
         choose_pattern_placeholder: 'Chọn họa tiết...',
         pattern_dialog_title: 'Chọn họa tiết',
+        frames_heading: 'Khung viền',
+        patterns_heading: 'Họa tiết',
         remove_pattern_aria: 'Xóa họa tiết',
         icon_label: 'Biểu tượng bìa trước',
         icon_input_placeholder: 'Nhập ID Iconify...',

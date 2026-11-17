@@ -78,6 +78,8 @@ const hi:Messages = {
         choose_pattern_aria: 'पैटर्न चुनें',
         choose_pattern_placeholder: 'पैटर्न चुनें…',
         pattern_dialog_title: 'पैटर्न चुनें',
+        frames_heading: 'फ़्रेम',
+        patterns_heading: 'पैटर्न',
         remove_pattern_aria: 'पैटर्न हटाएँ',
         icon_label: 'आगे के कवर का आइकन',
         icon_input_placeholder: 'Iconify ID डालें…',

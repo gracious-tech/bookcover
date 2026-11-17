@@ -76,6 +76,8 @@ const ko:Messages = {
         choose_pattern_aria: '패턴 선택',
         choose_pattern_placeholder: '패턴 선택…',
         pattern_dialog_title: '패턴 선택',
+        frames_heading: '프레임',
+        patterns_heading: '패턴',
         remove_pattern_aria: '패턴 삭제',
         icon_label: '앞표지 아이콘',
         icon_input_placeholder: 'Iconify ID 입력…',

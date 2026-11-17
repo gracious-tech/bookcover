@@ -10,6 +10,7 @@ dist/
 /assets/typst/
 /generator/src/generated/*
 !/generator/src/generated/builtin_bg_regions.ts
+!/generator/src/generated/border_reach.ts
 
 # Playwright output
 /widget/test-results/

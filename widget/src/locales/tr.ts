@@ -76,6 +76,8 @@ const tr:Messages = {
         choose_pattern_aria: 'Desen seç',
         choose_pattern_placeholder: 'Desen seçin…',
         pattern_dialog_title: 'Desen seçin',
+        frames_heading: 'Çerçeveler',
+        patterns_heading: 'Desenler',
         remove_pattern_aria: 'Deseni kaldır',
         icon_label: 'Ön kapak simgesi',
         icon_input_placeholder: 'Iconify kimliği girin…',

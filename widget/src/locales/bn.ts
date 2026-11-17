@@ -78,6 +78,8 @@ const bn:Messages = {
         choose_pattern_aria: 'প্যাটার্ন বেছে নিন',
         choose_pattern_placeholder: 'প্যাটার্ন বেছে নিন…',
         pattern_dialog_title: 'প্যাটার্ন বেছে নিন',
+        frames_heading: 'ফ্রেম',
+        patterns_heading: 'প্যাটার্ন',
         remove_pattern_aria: 'প্যাটার্ন সরান',
         icon_label: 'সামনের প্রচ্ছদের আইকন',
         icon_input_placeholder: 'Iconify আইডি লিখুন…',

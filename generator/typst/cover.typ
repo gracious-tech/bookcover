@@ -371,7 +371,8 @@
 // Layer 5 — Front panel content
 // ============================================================
 
-// front_margin, front_content_w, spiral_margin imported from _data.typ
+// front_margin_x/_y, front_content_w, spiral_margin imported from _data.typ (the margins differ
+// only when a border pushes the text inside it)
 
 // Base font size — proportional to trim height, multiplied by per-title size modifier
 #let fs_title_base = face_height * 0.05
@@ -494,23 +495,23 @@
 #if top_has_any {
     place(
         top + left,
-        dx: front_x + front_margin + spiral_margin,
-        dy: bleed + front_margin,
+        dx: front_x + front_margin_x + spiral_margin,
+        dy: bleed + front_margin_y,
         make_pos_box(top_has_title, top_has_subtitle, top_has_author),
     )
 }
 #if mid_has_any {
     place(
         horizon + left,
-        dx: front_x + front_margin + spiral_margin,
+        dx: front_x + front_margin_x + spiral_margin,
         make_pos_box(mid_has_title, mid_has_subtitle, mid_has_author),
     )
 }
 #if bot_has_any {
     place(
         bottom + left,
-        dx: front_x + front_margin + spiral_margin,
-        dy: (bleed + front_margin) * -1,
+        dx: front_x + front_margin_x + spiral_margin,
+        dy: (bleed + front_margin_y) * -1,
         make_pos_box(bot_has_title, bot_has_subtitle, bot_has_author),
     )
 }

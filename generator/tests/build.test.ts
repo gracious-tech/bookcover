@@ -174,6 +174,17 @@ describe('build output', () => {
         expect(binding(decoder.decode(none.get('_data.typ')), 'has_border')).toBe('false')
     })
 
+    it('pushes the front\'s text inside a border, never nearer the edge than its margin', async () => {
+        const mm = (data:string, name:string) => parseFloat(binding(data, name) ?? '')
+        const plain = decoder.decode((await build(make_schema())).files.get('_data.typ'))
+        const framed = decoder.decode((await build(make_schema({border: 'logic'}))).files
+            .get('_data.typ'))
+        // Logic's corners reach far down, its sides hardly in
+        expect(mm(framed, 'front_margin_y')).toBeGreaterThan(mm(plain, 'front_margin_y'))
+        expect(mm(framed, 'front_margin_x')).toBeGreaterThanOrEqual(mm(plain, 'front_margin_x'))
+        expect(mm(framed, 'front_content_w')).toBeLessThanOrEqual(mm(plain, 'front_content_w'))
+    })
+
     it('renders a vector background as a stretched full-wrap image', async () => {
         const {files} = await build(make_schema({bg_vector_id: 'big-leaf-cluster'}))
         expect(files.has('background.svg')).toBe(true)

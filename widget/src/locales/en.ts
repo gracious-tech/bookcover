@@ -105,6 +105,10 @@ const en = {
         choose_pattern_placeholder: 'Choose a pattern...',
         // title of the pattern picker dialog
         pattern_dialog_title: 'Choose a pattern',
+        // subheadings in the pattern picker: decorative frames drawn round the front cover's
+        // edge, then the repeating background patterns
+        frames_heading: 'Frames',
+        patterns_heading: 'Patterns',
         remove_pattern_aria: 'Remove pattern',
         icon_label: 'Front cover icon',
         // placeholder of a field taking an Iconify icon ID ("Iconify" is a product name)
