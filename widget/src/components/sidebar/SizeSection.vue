@@ -59,7 +59,7 @@ div(v-show="form.size_mode === 'custom'" class="flex flex-row gap-[24px]")
                 type="number"
                 v-model.number="form.custom_trim_width"
                 :min="1"
-                :step="1"
+                step="any"
                 class="flex-1 min-w-0"
             )
             //- Unit select only shown for regular service mode (custom service uses toggle above)
@@ -67,7 +67,7 @@ div(v-show="form.size_mode === 'custom'" class="flex flex-row gap-[24px]")
                 USelect(v-model="form.custom_unit" :items="unit_items")
     div(class="flex flex-col gap-1")
         label(class="text-xs font-semibold tracking-[0.02em]") {{ t('size.height_label') }}
-        UInput(type="number" v-model.number="form.custom_trim_height" :min="1" :step="1")
+        UInput(type="number" v-model.number="form.custom_trim_height" :min="1" step="any")
 
 //- Custom service mode: bleed and spine fields
 template(v-if="is_custom")
