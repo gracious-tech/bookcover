@@ -161,6 +161,20 @@ and `build()` defaults to it, so `generator-node`/`generator-web` never touch th
 network for templates. Edit the source `.typ` files, then rebuild (`.bin/build_generator` or
 `.bin/build_modules`) to see changes.
 
+`generator/borders/` (committed) is the source of the borders: the decorative frames drawn
+round a title page or a cover's front face, offered to users as "frames" but called borders in
+code, since `frame.ts` already names the painted/torn image frames. `borders.typ` draws every
+border in Typst, sized from the area it's placed in, and its corner artworks are `svgs/*.svg`.
+`.bin/gen_typst_borders` bundles it into the gitignored `generator/src/generated/borders_typst.ts`
+as ONE self-contained module, with the SVGs inlined as strings in place of the source's import of
+`_border_svgs.typ` (which reads them from disk). Consumers compile that text as a file of its own
+and `#import "<file>": border`, so its helpers never share the importing document's scope; it's
+behind the `bookcover-core/borders-typst` subpath (~100KB), while `borders.ts` holds the ids
+(`BORDER_IDS`, which `generator/tests/borders.test.ts` checks against the module) and is on the
+barrel. paper.bible draws its title-page frames with this same module, so a change here changes
+its books too. A stored design names a border by id, so ids are permanent. `.bin/preview_borders`
+renders every border (or one, on several page shapes) straight from the source for checking.
+
 For development:
 
 ```bash
@@ -356,6 +370,8 @@ third parties, and a non-browser client has to decode `br` (`curl` needs `--comp
   be tree-shaken and the bundle grows by ~780KB for one barcode. `tests/barcode.test.ts` pins
   the rendered SVG so the swap can't silently change output
 - `frame.ts` — Composites background images into decorative frames (painted, torn edges)
+- `borders.ts` / `borders_typst.ts` — the borders (title-page and cover frames, see Build): ids
+  on the barrel, the bundled Typst module behind the `bookcover-core/borders-typst` subpath
 - `preset_icons.ts` — curated icon-id METADATA only (categories of Iconify ids, e.g.
   `game-icons:dead-wood`), same METADATA/payload split as patterns above and for the same
   reason: the widget's picker needs the id list on the main thread without the SVG payload
@@ -697,7 +713,7 @@ consumers, but note that embeds every source into the maps (bookcover-core: 213 
 
 | Script | Purpose |
 |--------|---------|
-| `build_generator` | `gen_vector_bg_images` + `gen_icon_svgs` + `gen_preset_icons` + `gen_typst_templates` then `tsc` in generator/ |
+| `build_generator` | `gen_vector_bg_images` + `gen_icon_svgs` + `gen_preset_icons` + `gen_typst_templates` + `gen_typst_borders` then `tsc` in generator/ |
 | `build_generator-node` | `tsc` in generator-node/ |
 | `build_generator-web` | `tsc` in generator-web/ |
 | `build_3d` | `tsc` in 3d/ |
@@ -727,6 +743,8 @@ consumers, but note that embeds every source into the maps (bookcover-core: 213 
 | `gen_bg_thumbnails` | Generate 160x120 thumbnails for background images via sharp |
 | `gen_vector_bg_images` | Bundle generator/vector_bg_images/*.svg into one lazy module per design under generator/src/generated/, plus vector_bg_images_data.ts (ids + loaders) |
 | `gen_typst_templates` | Bundle generator/typst/*.typ into generator/src/generated/templates_data.ts |
+| `gen_typst_borders` | Bundle generator/borders/ (borders.typ + svgs/) into one self-contained Typst module in generator/src/generated/borders_typst.ts |
+| `preview_borders` | Render every border (or one, on several page shapes) from generator/borders/ to a PNG for checking |
 | `fetch_preset_icons` | MAINTAINER-ONLY. Downloads preset_icons.ts's icon ids from Iconify into generator/preset_icon_svgs/ |
 | `gen_preset_icons` | Bundle generator/preset_icon_svgs/**/*.svg into generator/src/generated/preset_icons_svg_data.ts |
 

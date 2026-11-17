@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 ./gen_icon_svgs
 ./gen_preset_icons
 ./gen_typst_templates
+./gen_typst_borders
 
 cd ../generator
 # Clear stale output first — tsc only writes files, so outputs whose sources were since

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Render the borders' preview sheet from their source (generator/borders/) with the typst CLI:
+# every border on an A5 title page, or one border on several page shapes.
+# Usage: .bin/preview_borders [border_id] [out.png]   (default out: $TMPDIR/borders_preview.png)
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+typst="$root/.bin/typst"
+[ -x "$typst" ] || typst=typst
+border="${1:-}"
+out="${2:-${TMPDIR:-/tmp}/borders_preview.png}"
+
+# One border or all of them
+inputs=()
+if [ -n "$border" ]; then
+    inputs=(--input "border=$border")
+fi
+"$typst" compile --root "$root/generator/borders" --ppi 150 "${inputs[@]}" \
+    "$root/generator/borders/preview.typ" "$out"
+echo "Wrote $out"
