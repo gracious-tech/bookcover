@@ -254,9 +254,11 @@ export function build_data_file(
     // A border round the front face pushes the front's text inside it: clear of how far it reaches
     // in from the sides (x) and from the top and bottom (y), plus a gap, or the front margin if
     // that's further. Its area is the face inset by border_inset (see the border below)
+    // The border sits within the service's safe area, or 2.5% of the face's height in if that's
+    // further: a small cushion so trimming that drifts doesn't show as uneven sides
     const home_print = schema.home_print_margin ?? SCHEMA_DEFAULTS.home_print_margin
     const border_inset_mm = home_print ? HOME_MARGIN_MM + 4
-        : Math.max(cover_margin_mm, face_height_mm * 0.035)
+        : Math.max(cover_margin_mm, face_height_mm * 0.025)
     let front_margin_x_mm = front_margin_mm
     let front_margin_y_mm = front_margin_mm
     if (schema.border) {
@@ -320,7 +322,7 @@ export function build_data_file(
     lines.push(mmval('pattern_tile_h', pattern_tile_h))
 
     // Border round the front face, inset from its trim edge (border_inset_mm, worked out with the
-    // margins above): inside the printer's safe area (at least 3.5% of the face's height), within
+    // margins above): inside the printer's safe area (at least 2.5% of the face's height), within
     // the home-print matte when there is one, and clear of spiral holes on the spine side
     lines.push(bool('has_border', schema.border !== undefined))
     lines.push(str('border_id', schema.border ?? ''))

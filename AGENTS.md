@@ -186,7 +186,7 @@ On a cover, a border is picked through the pattern picker: the form's `pattern_i
 `border:<id>` (`BORDER_PATTERN_PREFIX`), so the record's shape is unchanged. `build_schema()`
 turns that into `border` (+ `border_color` from `pattern_color`; a border has no size, so
 `pattern_scale` doesn't apply and the widget disables its slider). `cover.typ` draws it round the
-front face only, inset inside the service's safe area (at least 3.5% of the face's height),
+front face only, inset inside the service's safe area (at least 2.5% of the face's height),
 inside the home-print matte and clear of spiral holes; its colour defaults to the title's. The
 front's text margins then grow to clear it (`front_margin_x`/`front_margin_y`, from its measured
 reach plus a gap), never shrinking below the user's front margin.

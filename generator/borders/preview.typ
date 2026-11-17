@@ -11,9 +11,10 @@
 #set page(width: auto, height: auto, margin: 10mm, fill: luma(225))
 #set text(font: ("Libertinus Serif", "New Computer Modern"))
 
-// A mock page: white trim with the border drawn in its margin box, a demo title in the middle
+// A mock page: white trim with the border drawn as paper.bible draws a title page's, halfway out
+// into its margins `m` (no nearer the trim than 6mm), a demo title in the middle
 #let mock_page(id, label, w, h, m) = stack(spacing: 4mm,
-    box(width: w, height: h, fill: white, inset: m, {
+    box(width: w, height: h, fill: white, inset: calc.max(6mm, m / 2), {
         border(id, color: color, scale: scale)
         place(center + horizon, stack(spacing: h / 210mm * 6mm,
             align(center, text(size: h / 210mm * 30pt, weight: 700)[The Gospel of John]),
