@@ -11,7 +11,7 @@ import {BORDER_REACH} from './generated/border_reach.js'
 /** Every border id, in the order they're offered. Must match `borders` in borders.typ (tested) */
 export const BORDER_IDS = [
     'subtle', 'twist', 'scroll', 'simple', 'short', 'vine', 'flowers', 'burst', 'abstract',
-    'straight', 'path', 'logic_squares', 'logic', 'fret', 'meander', 'deco', 'panels',
+    'straight', 'logic_squares', 'logic', 'path', 'fret', 'meander', 'deco', 'panels',
     'flowerpanels',
 ] as const
 
