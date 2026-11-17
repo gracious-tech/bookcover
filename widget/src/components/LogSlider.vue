@@ -9,6 +9,7 @@ div(:class="is_vertical ? 'flex flex-col items-center gap-2' : 'flex items-cente
         :max="slider_max"
         :step="slider_step"
         v-bind="$attrs"
+        :ui="is_disabled ? DISABLED_UI : undefined"
         :class="is_vertical ? '' : 'flex-1'"
         @update:modelValue="on_slide"
     )
@@ -30,6 +31,11 @@ const attrs = useAttrs()
 
 // Detect vertical orientation to adjust label placement
 const is_vertical = computed(() => attrs.orientation === 'vertical')
+
+// A disabled slider turns grey rather than keeping its colour (Nuxt UI only fades it slightly)
+const is_disabled = computed(() => attrs.disabled !== undefined && attrs.disabled !== false)
+// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
+const DISABLED_UI = {range: 'bg-(--ui-text-dimmed)', thumb: 'ring-(--ui-text-dimmed)'}
 
 const props = withDefaults(defineProps<{
     modelValue:number
