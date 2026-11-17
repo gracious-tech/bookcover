@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 
-// MAINTAINER-ONLY. Builds the cut-out motifs some borders punch out of solid blocks (the panels
-// border's garland and cross) into generator/borders/cutouts.typ, which is committed: each motif's
-// pieces (parts of other borders' artworks, cropped, turned and mirrored, plus plain stems) merged
-// into one outline, so a block can be a single path with the motifs as holes in it (even-odd
-// fill). Typst can't merge or subtract shapes itself, and printing needs real holes, not masks.
+// MAINTAINER-ONLY. Builds the cut-out motifs some borders punch out of solid blocks (panels'
+// garland and cross, flowerpanels' spray and flower) into generator/borders/cutouts.typ, which is
+// committed: each motif's pieces (parts of other borders' artworks, cropped, turned and mirrored,
+// plus plain stems and shapes drawn here) merged into one outline, so a block can be a single
+// path with the motifs as holes in it (even-odd fill). Typst can't merge or subtract shapes
+// itself, and printing needs real holes, not masks.
 // Rerun after changing a motif or an artwork it uses, then .bin/gen_border_thumbnails.
 //
 // The motifs were designed in a browser workbench (tmp/panels, gitignored); the numbers here are
-// the settled ones from there. Each outline is written in its own units: the garland's are a
-// hundredth of the depth the motif fills, the cross's a hundredth of its width
+// the settled ones from there. Each outline is written in its own units: the garland's and the
+// spray's are a hundredth of the depth the motif fills, the cross's and the flower's a hundredth
+// of its width
 
 import {readFile, writeFile} from 'fs/promises'
 import {join, dirname} from 'path'
@@ -279,12 +281,223 @@ function cross() {
 }
 
 
+// ---- The flowers artwork: many paths, filled and stroked, some in transformed groups
+
+// A disc of radius r about c, as a ring of `n` sides
+const disc = (c, r, n = 16) => Array.from({length: n + 1}, (_, i) =>
+    [c[0] + r * Math.cos(2 * Math.PI * i / n), c[1] + r * Math.sin(2 * Math.PI * i / n)])
+
+// A line through `points` stroked `w` wide with round joins and ends, as a shape: the points in
+// runs of a few segments, each run's two sides offset by half the width into one ring (a run
+// bends too little to cross itself), with a disc at the ends of every run to round its joins
+function stroke_shape(points, w) {
+    const pieces = []
+    const half = w / 2
+    const run = 6
+    for (let start = 0; start < points.length - 1; start += run) {
+        const pts = points.slice(start, Math.min(points.length, start + run + 1))
+        // Each point's normal: its neighbouring segments' normals averaged
+        const normal = (i) => {
+            const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]]
+            const len = dist(a, b) || 1e-9
+            return [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
+        }
+        const left = pts.map((p, i) => [p[0] + normal(i)[0] * half, p[1] + normal(i)[1] * half])
+        const right = pts.map((p, i) => [p[0] - normal(i)[0] * half, p[1] - normal(i)[1] * half])
+        pieces.push([[...left, ...right.reverse(), left[0]]])
+        pieces.push([disc(pts[0], half)], [disc(pts[pts.length - 1], half)])
+    }
+    return polygon_clipping.union(...pieces)
+}
+
+// A path's open subpaths as point lists (rings, but not closed), for stroking
+function path_lines(d, step) {
+    const lines = []
+    let line = []
+    svgpath(d).abs().unarc().unshort().iterate((seg, _, x, y) => {
+        const [cmd, ...v] = seg
+        if (cmd === 'M') {
+            if (line.length > 1) lines.push(line)
+            line = [[v[0], v[1]]]
+        } else if (cmd === 'Z') {
+            line.push(line[0])
+            lines.push(line)
+            line = [line[0]]
+        } else {
+            const end = cmd === 'H' ? [v[0], y] : cmd === 'V' ? [x, v[0]] : v.slice(-2)
+            if (cmd === 'C' || cmd === 'Q') {
+                const [c1, c2] = cmd === 'C' ? [[v[0], v[1]], [v[2], v[3]]]
+                    : [[x + 2 / 3 * (v[0] - x), y + 2 / 3 * (v[1] - y)],
+                        [v[2] + 2 / 3 * (v[0] - v[2]), v[3] + 2 / 3 * (v[1] - v[3])]]
+                const length = dist([x, y], c1) + dist(c1, c2) + dist(c2, end)
+                line.push(...cubic([x, y], c1, c2, end, Math.max(2, Math.ceil(length / step))))
+            } else {
+                line.push(end)
+            }
+        }
+    })
+    if (line.length > 1) lines.push(line)
+    return lines
+}
+
+// A style attribute's properties
+const style_of = (s) => Object.fromEntries((s ?? '').split(';').filter(Boolean)
+    .map(p => p.split(':').map(v => v.trim())))
+
+// The flowers artwork's shape: each path's fill (non-zero, as for artwork_shape) and its stroke,
+// in its group's transform, all merged. Its fine stroked lines are drawn at least `min_line` wide
+// (as holes, the artwork's own hairlines would fill in when printed); a filled shape's outline
+// stroke is kept as it is
+async function flowers_shape(step, min_line) {
+    const text = await readFile(join(svgs_dir, 'flowers.svg'), 'utf8')
+    const pieces = []
+    const groups = []           // Open groups' [matrix, style]
+    for (const [tag] of text.matchAll(/<g[\s\S]*?>|<\/g>|<path[\s\S]*?\/>/g)) {
+        if (tag === '</g>') {
+            groups.pop()
+            continue
+        }
+        const style = {...groups.at(-1)?.[1], ...style_of(/style="([^"]*)"/.exec(tag)?.[1])}
+        if (tag.startsWith('<g')) {
+            const m = /matrix\(([^)]*)\)/.exec(tag)?.[1].trim().split(/[\s,]+/).map(Number)
+            groups.push([m ?? [1, 0, 0, 1, 0, 0], style])
+            continue
+        }
+        const d = /\sd="([^"]+)"/.exec(tag)[1]
+        const parts = []
+        const filled = style.fill && style.fill !== 'none'
+        if (filled) {
+            const rings = path_rings(d, step)
+            const main = Math.sign(area(rings.reduce((a, b) =>
+                Math.abs(area(a)) > Math.abs(area(b)) ? a : b)))
+            const solid = polygon_clipping.union(...rings.filter(r => Math.sign(area(r)) === main)
+                .map(r => [r]))
+            const holes = rings.filter(r => Math.sign(area(r)) !== main).map(r => [r])
+            parts.push(holes.length ? polygon_clipping.difference(solid, ...holes) : solid)
+        }
+        if (style.stroke && style.stroke !== 'none') {
+            const width = parseFloat(style['stroke-width'] ?? '1')
+            const w = filled ? width : Math.max(width, min_line)
+            parts.push(...path_lines(d, step).map(line => stroke_shape(line, w)))
+        }
+        const shape = polygon_clipping.union(...parts)
+        // Its groups' transforms, innermost first
+        const placed = groups.reduceRight((s, [m]) => map_shape(s, ([x, y]) =>
+            [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]), shape)
+        pieces.push(placed)
+    }
+    return polygon_clipping.union(...pieces)
+}
+
+
+// A polygon's points as a shape
+const polygon = (points) => [[[...points, points[0]]]]
+
+
+// The flowerpanels spray, in units of a hundredth of its depth, from its left end on its centre
+// line: the flowers artwork's left branch (from y 77, where it leaves the corner) turned to run
+// left from its root, and its top arm (from x 45, where the corner's stems, sweeping round from
+// the arm down into the branch, still run level) running right, their three stems joined across
+// a gap by shapes that leave and reach each in its own direction. Laid out in the artwork's units
+// first, along (U) and across (V); the branch is moved ACROSS down so the joins rise as their
+// stems do
+function spray(flowers) {
+    const [gap, across, top, bottom] = [14, 21.7, 4, 151.7]
+    const branch_clip = polygon([[0, 77], [76, 77], [76, 100], [108, 100], [108, 104], [130, 104],
+        [130, 404.82], [0, 404.82]])
+    const arm_clip = polygon([[45, 0], [345, 0], [345, 112], [130, 112], [130, 104], [108, 104],
+        [108, 100], [76, 100], [76, 77], [45, 77]])
+    const joint = 404.82 - 77 + gap         // Where the arm starts, along the spray
+    const branch = map_shape(polygon_clipping.intersection(flowers, branch_clip),
+        ([x, y]) => [joint - gap + 77 - y, across + x])
+    const arm = map_shape(polygon_clipping.intersection(flowers, arm_clip),
+        ([x, y]) => [x - 45 + joint, y])
+
+    // The stems where they're cut (measured from the artwork's paths), top to bottom: the
+    // branch's at y 77 (their middles' x, all 1 wide, and dx/dy as they run down), the arm's at
+    // x 45 (their edges' y, and dy/dx as they run right; the middle one is the thick swoop)
+    const branch_stems = [[13.46, 0.13], [17.21, 0.015], [21.35, -0.39]]
+    const arm_stems = [[29.58, 30.58, -0.405], [35.1, 37.47, -0.35], [43.68, 44.68, -0.17]]
+    const [x0, x3, k] = [joint - gap, joint, gap / 3]
+    // An edge from the branch's cut to the arm's, as a cubic leaving and arriving at those slopes
+    const edge = (y0, s0, y3, s3) => [[x0, y0], ...cubic([x0, y0], [x0 + k, y0 + s0 * k],
+        [x3 - k, y3 - s3 * k], [x3, y3], 24)]
+    const joins = branch_stems.map(([x, slope], i) => {
+        const [y_top, y_bottom, arm_slope] = arm_stems[i]
+        // The branch's direction turned with it: running towards its root is along the spray,
+        // so dx/dy becomes -dy/dx. The joins overlap each cut by a hair, so no seam is left
+        const out = [...edge(across + x - 0.5, -slope, y_top, arm_slope)]
+        const back = edge(across + x + 0.5, -slope, y_bottom, arm_slope).reverse()
+        return polygon([[x0 - 0.05, out[0][1]], ...out, [x3 + 0.05, y_top],
+            [x3 + 0.05, y_bottom], ...back, [x0 - 0.05, back.at(-1)[1]]])
+    })
+    // Scaled to its depth (as the workbench sized it), centred across on its own bounds
+    const shape = polygon_clipping.union(branch, arm, ...joins)
+    const [, y0, , y1] = bounds(shape)
+    const u = 100 / (bottom - top)
+    return map_shape(shape, ([x, y]) => [x * u, (y - (y0 + y1) / 2) * u])
+}
+
+
+// The flowerpanels corner flower, 100 across, its top-left at the origin: a swirl of seven
+// petals, each curving round the same way as it goes out, fuller on its leading side, with a
+// solid vein growing into it from its base, and a dot between each two petals' tips, round a
+// centre cut out in a ring with a solid disc in its middle. Each petal is laid out in polar
+// terms (its centre line's angle and its widths either side, by how far out it is), so however
+// far they curve, every petal keeps the same gap to the next
+function flower() {
+    const R = 50
+    const [petals, base, sweep, lead, trail, foot, vein, vein_len] =
+        [7, 0.3, 0.38, 0.36, 0.25, 0.16, 0.018, 0.55]
+    // A point t along a petal (0 its base, 1 its tip), `off` radians round from its centre line
+    const radius = (t) => base + (1 - base) * t
+    const centre = (t) => sweep * t * t
+    const at = (t, off) => [radius(t) * R * Math.sin(centre(t) + off),
+        -radius(t) * R * Math.cos(centre(t) + off)]
+    // Its widths either side: from the foot, swelling, rounding off to nothing at the tip
+    const swell = (most, t) =>
+        (foot + (most - foot) * Math.sin(Math.PI * Math.min(1, t / 0.6) / 2)) * Math.sqrt(1 - t ** 4)
+    // n + 1 values from `from` to `to`, closer together towards t 1, where the tip rounds off
+    const steps = (from, to, n = 60) => {
+        const [a, b] = [1 - Math.sqrt(1 - from), 1 - Math.sqrt(1 - to)]
+        return Array.from({length: n + 1}, (_, i) => 1 - (1 - (a + (b - a) * i / n)) ** 2)
+    }
+    // Round its outer edges from the trailing foot to the leading one, then in round the vein
+    const rib = (t) => vein / radius(t)
+    const petal = [
+        ...steps(0, 1).map(t => at(t, -swell(trail, t))),
+        ...steps(1, 0).map(t => at(t, swell(lead, t))),
+        ...steps(0, vein_len, 15).map(t => at(t, rib(t))),
+        at(vein_len + 0.06, 0),
+        ...steps(vein_len, 0, 15).map(t => at(t, -rib(t))),
+    ]
+    // A dot halfway between this petal's tip and the next's, a little in from them
+    const dot_at = Math.PI / petals + centre(0.8)
+    const dot = disc([radius(0.9) * R * Math.sin(dot_at), -radius(0.9) * R * Math.cos(dot_at)],
+        0.04 * R, 24)
+    const pieces = []
+    for (let k = 0; k < petals; k++) {
+        const turn = turned(k * 360 / petals)
+        pieces.push(polygon(petal.map(turn)), [dot.map(turn)])
+    }
+    const ring = polygon_clipping.difference([disc([0, 0], 0.2 * R, 64)], [disc([0, 0], 0.1 * R, 64)])
+    const shape = polygon_clipping.union(...pieces, ring, [disc([0, 0], 0.045 * R, 32)])
+    return map_shape(shape, ([x, y]) => [x + R, y + R])
+}
+
+
 // ---- Output: each motif's outline as relative path data, with its bounds, as a Typst dictionary
+
+// The narrowest the flowers artwork's lines are drawn, in its units (see flowers_shape)
+const MIN_LINE = 3
+const flowers = await flowers_shape(1, MIN_LINE)
 
 const TOLERANCE = 0.03
 const motifs = {
     panels_garland: garland(),
     panels_cross: cross(),
+    flowerpanels_spray: spray(flowers),
+    flowerpanels_flower: flower(),
 }
 const entries = Object.entries(motifs).map(([name, shape]) => {
     const [x0, y0, x1, y1] = bounds(shape).map(v => Math.round(v * 100) / 100)

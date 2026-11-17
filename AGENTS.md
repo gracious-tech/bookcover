@@ -182,14 +182,17 @@ committed `generator/src/generated/border_reach.ts`.
 `gen_typst_borders` bundles them as data URIs behind `bookcover-core/border-thumbnails`, and
 pickers show them as a CSS mask over the border's colour (Typst's SVGs of them ran to 100KB each).
 
-Some borders (panels) are solid blocks with motifs cut out of them. Those must be real holes, not
-masks (printers handle transparency badly), and Typst can't merge or subtract shapes, so the
-maintainer-only `.bin/gen_border_cutouts` builds each motif from parts of the artworks (cropped,
-turned, mirrored, plus plain stems), merges them into one outline with `polygon-clipping`, and
-writes them to the committed `generator/borders/cutouts.typ` as relative path data. At render
+Some borders (panels, flowerpanels) are solid blocks with motifs cut out of them. Those must be
+real holes, not masks (printers handle transparency badly), and Typst can't merge or subtract
+shapes, so the maintainer-only `.bin/gen_border_cutouts` builds each motif from parts of the
+artworks (cropped, turned, mirrored, plus plain stems and shapes drawn there), merges them into
+one outline with `polygon-clipping`, and writes them to the committed
+`generator/borders/cutouts.typ` as relative path data. At render
 time a block is one SVG path: its rectangle plus the motif's outline at each position, filled
 even-odd. So a block's motifs must never overlap each other (an overlap turns back into ink),
-and they're placed whole and spaced out rather than stretched. `gen_typst_borders` inlines
+and they're placed whole and spaced out rather than stretched. Fine lines must stay wide enough
+to print as holes, so the script draws the flowers artwork's stroked lines at least 3 of its
+units wide (about 0.18mm on an A5 title page) rather than its own 1. `gen_typst_borders` inlines
 `cutouts.typ` into the bundle too. Rerun the script after changing a motif or an artwork it
 uses, then `gen_border_thumbnails`.
 

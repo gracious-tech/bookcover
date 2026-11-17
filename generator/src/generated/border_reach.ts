@@ -21,4 +21,5 @@ export const BORDER_REACH:Record<string, {x:number, y:number}> = {
     meander: {x: 0.068, y: 0.068},
     flowers: {x: 0.138, y: 0.114},
     panels: {x: 0.212, y: 0.212},
+    flowerpanels: {x: 0.224, y: 0.21},
 }

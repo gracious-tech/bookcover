@@ -814,20 +814,26 @@
     aspect: 404.82 / 344.33, color: color, scale: scale)
 
 
-// A solid block `bw` × `bh` with copies of a cut-out motif (see cutouts.typ) punched out of it,
-// as an image: one path, the block's rectangle with the motif's outline at each origin in
-// `origins`, filled even-odd so the outlines are holes. Origins are in the motif's units, `k` long
-// on the page. A real hole rather than a mask, since printers handle transparency badly
-#let cutout_block(bw, bh, k, motif, origins, color) = {
+// A solid block `bw` × `bh` with cut-out motifs (see cutouts.typ) punched out of it, as an
+// image: one path, the block's rectangle with a motif's outline at each of `placed`'s (path,
+// (x, y)) origins, filled even-odd so the outlines are holes. Origins are in the motifs' units,
+// `k` long on the page. A real hole rather than a mask, since printers handle transparency badly
+#let cutout_block(bw, bh, k, placed, color) = {
     // A number as SVG writes it (Typst's own `str` gives a negative one a Unicode minus)
     let num(v) = str(calc.round(v, digits: 3)).replace("\u{2212}", "-")
     let (w, h) = (bw / k, bh / k)
-    let d = "M0 0H" + num(w) + "V" + num(h) + "H0Z" + origins.map(((x, y)) =>
-        "M" + num(x) + " " + num(y) + motif.path).join()
+    let d = "M0 0H" + num(w) + "V" + num(h) + "H0Z" + placed.map(((path, (x, y))) =>
+        "M" + num(x) + " " + num(y) + path).join()
     image(bytes("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + num(w) + " " + num(h)
         + "\"><path fill=\"" + color.to-hex() + "\" fill-rule=\"evenodd\" d=\"" + d
         + "\"/></svg>"), width: bw, height: bh)
 }
+
+
+// A cut-out motif's path turned half round about its origin: its relative moves and lines with
+// every number negated
+#let turned_path(path) = path.replace(regex("-?[0-9.]+"),
+    m => if m.text.starts-with("-") { m.text.slice(1) } else { "-" + m.text })
 
 
 // Panels: a band round the area with a line along its outer edge and one along its inner edge,
@@ -862,8 +868,8 @@
 
     // Corner blocks, each with the cross cut out, centred at 90% of the depth inside its padding
     let cs = 0.9 * f
-    let corner = cutout_block(b, b, cs / 100, cutouts.panels_cross,
-        (((b - cs) / 2 / (cs / 100), (b - cs) / 2 / (cs / 100)),), color)
+    let corner = cutout_block(b, b, cs / 100, ((cutouts.panels_cross.path,
+        ((b - cs) / 2 / (cs / 100), (b - cs) / 2 / (cs / 100))),), color)
     for (x, y) in ((t + g, t + g), (w - d + t + g, t + g), (t + g, h - d + t + g),
             (w - d + t + g, h - d + t + g)) {
         place(dx: x, dy: y, corner)
@@ -884,7 +890,7 @@
         }
         let origins = range(n).map(i => (pad / k + gap / 2 - motif.x0 + i * (width + gap),
             b / 2 / k))
-        cutout_block(len, b, k, motif, origins, color)
+        cutout_block(len, b, k, origins.map(o => (motif.path, o)), color)
     }
     let across = w - 2 * d - 2 * g
     let down = h - 2 * d - 2 * g
@@ -902,6 +908,84 @@
     let inset = d + 0.02 * m
     place(dx: inset, dy: inset, box(width: w - 2 * inset, height: h - 2 * inset,
         four_corners(image(recoloured_svg("burst", color), width: 0.26 * m, height: 0.26 * m))))
+})))
+
+
+// Flower panels: panels' band of blocks with less padding round their motifs, cut out with
+// flowers' artwork: along the sides, sprays of its left branch running one way and its top arm
+// (with the curls by its corner) the other, their stems joined where they meet, every other spray
+// turned half round. In the corners, a swirling seven-petalled flower drawn for this border. Then
+// flowers' own corner inside each of the band's corners. The motifs are merged into cut-outs by
+// .bin/gen_border_cutouts. Each side fits whole sprays with a quarter of the motifs' depth
+// between them: as many as fit at that depth, and then one more, all made a little smaller to
+// share the side, so the gaps never grow. Sized from the shorter side (m) like panels: the band
+// would be 14% of it deep (d0) with panels' padding, and is less by what its padding loses
+#let border_flowerpanels(color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let w = area.width
+    let h = area.height
+    let m = calc.min(w, h) * scale
+    let d0 = 0.14 * m
+    let t = 0.08 * d0          // The lines' weight
+    let g = 0.065 * d0         // The gap round each block
+    let pad = 0.015 * d0       // Inside a block, round its motif
+    let d = d0 - 2 * (0.06 * d0 - pad)
+    let b = d - 2 * (t + g)    // A block's depth
+    let f = b - 2 * pad        // The depth its motif fills
+
+    // The lines: one round the outer edge, and the inner edge's, each running the area's full
+    // length through the corners
+    outline_rect(w, h, 0pt, t, color)
+    bar(0pt, d - t, w, t, color)
+    bar(0pt, h - d, w, t, color)
+    bar(d - t, 0pt, t, h, color)
+    bar(w - d, 0pt, t, h, color)
+
+    // Corner blocks, each with the flower cut out, centred at 72% of the depth inside its padding
+    let cs = 0.72 * f
+    let corner = cutout_block(b, b, cs / 100, ((cutouts.flowerpanels_flower.path,
+        ((b - cs) / 2 / (cs / 100), (b - cs) / 2 / (cs / 100))),), color)
+    for (x, y) in ((t + g, t + g), (w - d + t + g, t + g), (t + g, h - d + t + g),
+            (w - d + t + g, h - d + t + g)) {
+        place(dx: x, dy: y, corner)
+    }
+
+    // A side block `len` long with sprays along its middle: n of them, the fewest that fill it
+    // with ideal gaps at their full depth (f), made smaller to fit when that's too long
+    let spray = cutouts.flowerpanels_spray
+    let turned = turned_path(spray.path)
+    let spray_block(len) = {
+        let run = len - 2 * pad                          // The run the sprays share
+        let long = spray.x1 - spray.x0                   // A spray's length, in its units
+        let ideal = 0.25 * f
+        let n = calc.max(1, calc.ceil(run / (long * f / 100 + ideal)))
+        let k = f / 100 * calc.min(1, run / (n * (long * f / 100 + ideal)))
+        let gap = run / n - long * k
+        // Each spray's origin (in its units): its left end, on the block's centre line; a
+        // turned one's is at its right end
+        let placed = range(n).map(i => {
+            let start = (pad + gap / 2 + i * (long * k + gap)) / k
+            if calc.odd(i) { (turned, (start + spray.x1, b / 2 / k)) }
+            else { (spray.path, (start - spray.x0, b / 2 / k)) }
+        })
+        cutout_block(len, b, k, placed, color)
+    }
+    let across = w - 2 * d - 2 * g
+    let down = h - 2 * d - 2 * g
+    let top = spray_block(across)
+    let side = spray_block(down)
+    // The bottom and left blocks are mirrored, so the sprays run the other way along them
+    place(dx: d + g, dy: t + g, top)
+    place(dx: d + g, dy: h - d + t + g, std.scale(x: -100%, top))
+    place(dx: t + g, dy: d + g, rotate(90deg, reflow: true, std.scale(x: -100%, side)))
+    place(dx: w - d + t + g, dy: d + g, rotate(90deg, reflow: true, side))
+
+    // flowers' corner inside each of the band's corners, a small gap from it
+    let inset = d + 0.02 * m
+    let fw = 0.21 * m
+    place(dx: inset, dy: inset, box(width: w - 2 * inset, height: h - 2 * inset,
+        four_corners(image(recoloured_svg("flowers", color), width: fw,
+            height: fw * 404.82 / 344.33))))
 })))
 
 
@@ -924,6 +1008,7 @@
     meander: border_meander,
     flowers: border_flowers,
     panels: border_panels,
+    flowerpanels: border_flowerpanels,
 )
 
 
