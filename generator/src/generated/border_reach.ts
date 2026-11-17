@@ -15,7 +15,7 @@ export const BORDER_REACH:Record<string, {x:number, y:number}> = {
     path: {x: 0.05, y: 0.084},
     logic: {x: 0.04, y: 0.246},
     logic_squares: {x: 0.01, y: 0.128},
-    scroll: {x: 0.098, y: 0.216},
+    scroll: {x: 0.05, y: 0.108},
     deco: {x: 0.1, y: 0.156},
     fret: {x: 0.014, y: 0.098},
     meander: {x: 0.068, y: 0.068},

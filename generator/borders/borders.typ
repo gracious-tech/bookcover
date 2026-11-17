@@ -302,10 +302,11 @@
         layout(area => block(width: area.width, height: area.height, {
     let w = area.width
     let h = area.height
-    let u = calc.min(w, h) * scale / 250  // One design unit
+    let u = calc.min(w, h) * scale / 500  // One design unit
     let o = 10  // The design's outermost extent, placed on the area's edge
-    let scroll_weight = 1.8 * u
-    let line_weight = 1.1 * u
+    // Strokes are heavier relative to the small design, so its spirals don't look spindly
+    let scroll_weight = 2.5 * u
+    let line_weight = 2.2 * u
 
     // Adding, scaling and mirroring design points
     let add(p, q) = (p.at(0) + q.at(0), p.at(1) + q.at(1))
