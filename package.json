@@ -17,6 +17,8 @@
         "typescript": "^7.0.2"
     },
     "devDependencies": {
-        "@vitest/coverage-v8": "^5.0.5"
+        "@vitest/coverage-v8": "^5.0.5",
+        "polygon-clipping": "^0.15.7",
+        "svgpath": "^2.6.0"
     }
 }

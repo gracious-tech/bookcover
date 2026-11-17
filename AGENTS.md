@@ -169,7 +169,7 @@ border in Typst, sized from the area it's placed in, and its corner artworks are
 as ONE self-contained module, with the SVGs inlined as strings in place of the source's import of
 `_border_svgs.typ` (which reads them from disk). Consumers compile that text as a file of its own
 and `#import "<file>": border`, so its helpers never share the importing document's scope; it's
-behind the `bookcover-core/borders-typst` subpath (~100KB), while `borders.ts` holds the ids
+behind the `bookcover-core/borders-typst` subpath (~160KB), while `borders.ts` holds the ids
 (`BORDER_IDS`, which `generator/tests/borders.test.ts` checks against the module) and is on the
 barrel. paper.bible draws its title-page frames with this same module, so a change here changes
 its books too. A stored design names a border by id, so ids are permanent. `.bin/preview_borders`
@@ -181,6 +181,17 @@ how far in text must sit to clear it, from the sides and from the top and bottom
 committed `generator/src/generated/border_reach.ts`.
 `gen_typst_borders` bundles them as data URIs behind `bookcover-core/border-thumbnails`, and
 pickers show them as a CSS mask over the border's colour (Typst's SVGs of them ran to 100KB each).
+
+Some borders (panels) are solid blocks with motifs cut out of them. Those must be real holes, not
+masks (printers handle transparency badly), and Typst can't merge or subtract shapes, so the
+maintainer-only `.bin/gen_border_cutouts` builds each motif from parts of the artworks (cropped,
+turned, mirrored, plus plain stems), merges them into one outline with `polygon-clipping`, and
+writes them to the committed `generator/borders/cutouts.typ` as relative path data. At render
+time a block is one SVG path: its rectangle plus the motif's outline at each position, filled
+even-odd. So a block's motifs must never overlap each other (an overlap turns back into ink),
+and they're placed whole and spaced out rather than stretched. `gen_typst_borders` inlines
+`cutouts.typ` into the bundle too. Rerun the script after changing a motif or an artwork it
+uses, then `gen_border_thumbnails`.
 
 On a cover, a border is picked through the pattern picker: the form's `pattern_id` is
 `border:<id>` (`BORDER_PATTERN_PREFIX`), so the record's shape is unchanged. `build_schema()`
@@ -760,10 +771,11 @@ consumers, but note that embeds every source into the maps (bookcover-core: 213 
 | `gen_bg_thumbnails` | Generate 160x120 thumbnails for background images via sharp |
 | `gen_vector_bg_images` | Bundle generator/vector_bg_images/*.svg into one lazy module per design under generator/src/generated/, plus vector_bg_images_data.ts (ids + loaders) |
 | `gen_typst_templates` | Bundle generator/typst/*.typ into generator/src/generated/templates_data.ts |
-| `gen_typst_borders` | Bundle generator/borders/ (borders.typ + svgs/) into one self-contained Typst module in generator/src/generated/borders_typst.ts, and its thumbnails into border_thumbnails.ts |
+| `gen_typst_borders` | Bundle generator/borders/ (borders.typ + svgs/ + cutouts.typ) into one self-contained Typst module in generator/src/generated/borders_typst.ts, and its thumbnails into border_thumbnails.ts |
 | `preview_borders` | Render every border (or one, on several page shapes) from generator/borders/ to a PNG for checking |
 | `gen_border_thumbnails` | MAINTAINER-ONLY. Render each border's corner thumbnail into generator/borders/thumbnails/ (committed), then run `measure_borders` |
 | `measure_borders` | MAINTAINER-ONLY. Measure how far each border reaches in, into the committed generator/src/generated/border_reach.ts |
+| `gen_border_cutouts` | MAINTAINER-ONLY. Merge the cut-out motifs some borders punch out of solid blocks into generator/borders/cutouts.typ (committed) |
 | `fetch_preset_icons` | MAINTAINER-ONLY. Downloads preset_icons.ts's icon ids from Iconify into generator/preset_icon_svgs/ |
 | `gen_preset_icons` | Bundle generator/preset_icon_svgs/**/*.svg into generator/src/generated/preset_icons_svg_data.ts |
 
