@@ -17,6 +17,10 @@
             "types": "./dist/index.d.ts",
             "default": "./dist/index.js"
         },
+        "./border-thumbnails": {
+            "types": "./dist/border_thumbnails.d.ts",
+            "default": "./dist/border_thumbnails.js"
+        },
         "./patterns-svg": {
             "types": "./dist/patterns_svg.d.ts",
             "default": "./dist/patterns_svg.js"

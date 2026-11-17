@@ -174,6 +174,17 @@ behind the `bookcover-core/borders-typst` subpath (~100KB), while `borders.ts` h
 barrel. paper.bible draws its title-page frames with this same module, so a change here changes
 its books too. A stored design names a border by id, so ids are permanent. `.bin/preview_borders`
 renders every border (or one, on several page shapes) straight from the source for checking.
+Each border's picker thumbnail is a committed black-on-transparent PNG in `thumbnails/`, made by
+the maintainer-only `.bin/gen_border_thumbnails` (rerun it after changing or adding a border):
+`gen_typst_borders` bundles them as data URIs behind `bookcover-core/border-thumbnails`, and
+pickers show them as a CSS mask over the border's colour (Typst's SVGs of them ran to 100KB each).
+
+On a cover, a border is picked through the pattern picker: the form's `pattern_id` is
+`border:<id>` (`BORDER_PATTERN_PREFIX`), so the record's shape is unchanged. `build_schema()`
+turns that into `border` (+ `border_color` from `pattern_color`; a border has no size, so
+`pattern_scale` doesn't apply and the widget disables its slider). `cover.typ` draws it round the
+front face only, inset inside the service's safe area (at least 3.5% of the face's height),
+inside the home-print matte and clear of spiral holes; its colour defaults to the title's.
 
 For development:
 
@@ -370,8 +381,9 @@ third parties, and a non-browser client has to decode `br` (`curl` needs `--comp
   be tree-shaken and the bundle grows by ~780KB for one barcode. `tests/barcode.test.ts` pins
   the rendered SVG so the swap can't silently change output
 - `frame.ts` — Composites background images into decorative frames (painted, torn edges)
-- `borders.ts` / `borders_typst.ts` — the borders (title-page and cover frames, see Build): ids
-  on the barrel, the bundled Typst module behind the `bookcover-core/borders-typst` subpath
+- `borders.ts` / `borders_typst.ts` / `border_thumbnails.ts` — the borders (title-page and cover
+  frames, see Build): ids on the barrel, the bundled Typst module and the picker thumbnails each
+  behind a subpath of their own
 - `preset_icons.ts` — curated icon-id METADATA only (categories of Iconify ids, e.g.
   `game-icons:dead-wood`), same METADATA/payload split as patterns above and for the same
   reason: the widget's picker needs the id list on the main thread without the SVG payload
@@ -394,7 +406,7 @@ third parties, and a non-browser client has to decode `br` (`curl` needs `--comp
 ### Typst templates (`generator/typst/`, baked in via `generator/src/generated/templates_data.ts`)
 
 - `cover.typ` — Main template; receives all variables from `_data.typ` (generated at build
-  time). Layers: background fills -> pattern -> image -> spine bg -> icons -> back content
+  time). Layers: background fills -> pattern -> image -> icons -> spine bg -> border -> back content
   (blurb + barcode) -> spine text -> front content (title/subtitle/author in position boxes)
 - `_helpers.typ` — `fit-to-width` and `shrink-to-width` scaling helpers used by cover.typ
 
@@ -743,8 +755,9 @@ consumers, but note that embeds every source into the maps (bookcover-core: 213 
 | `gen_bg_thumbnails` | Generate 160x120 thumbnails for background images via sharp |
 | `gen_vector_bg_images` | Bundle generator/vector_bg_images/*.svg into one lazy module per design under generator/src/generated/, plus vector_bg_images_data.ts (ids + loaders) |
 | `gen_typst_templates` | Bundle generator/typst/*.typ into generator/src/generated/templates_data.ts |
-| `gen_typst_borders` | Bundle generator/borders/ (borders.typ + svgs/) into one self-contained Typst module in generator/src/generated/borders_typst.ts |
+| `gen_typst_borders` | Bundle generator/borders/ (borders.typ + svgs/) into one self-contained Typst module in generator/src/generated/borders_typst.ts, and its thumbnails into border_thumbnails.ts |
 | `preview_borders` | Render every border (or one, on several page shapes) from generator/borders/ to a PNG for checking |
+| `gen_border_thumbnails` | MAINTAINER-ONLY. Render each border's picker thumbnail into generator/borders/thumbnails/ (committed) |
 | `fetch_preset_icons` | MAINTAINER-ONLY. Downloads preset_icons.ts's icon ids from Iconify into generator/preset_icon_svgs/ |
 | `gen_preset_icons` | Bundle generator/preset_icon_svgs/**/*.svg into generator/src/generated/preset_icons_svg_data.ts |
 

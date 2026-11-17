@@ -27,6 +27,7 @@ export interface ResolvedColors {
     front_title3:string             // Defaults to front_title1
     front_subtitle:string
     front_author:string
+    front_border:string             // The border round the front face; defaults to the title's
     blurb:string
     blurb_background:string | null  // null = transparent (no fill)
     spine_title:string
@@ -581,6 +582,7 @@ export function resolve_colors(schema:CoverSchema, image_regions?:ImageRegions |
         front_title3: title3,
         front_subtitle: subtitle,
         front_author: author,
+        front_border: schema.border_color ?? title1,
         blurb,
         blurb_background,
         spine_title: schema.spine_title_color ?? spine_text,

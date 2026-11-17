@@ -16,6 +16,10 @@ export const BORDER_IDS = [
 export type BorderId = typeof BORDER_IDS[number]
 
 
+/** A cover form picks a border through its pattern picker: `pattern_id` is this plus the id */
+export const BORDER_PATTERN_PREFIX = 'border:'
+
+
 /** Whether a string names a border */
 export function is_border_id(id:string):id is BorderId {
     return (BORDER_IDS as readonly string[]).includes(id)

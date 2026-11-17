@@ -21,6 +21,10 @@
             "types": "./dist/patterns_svg.d.ts",
             "default": "./dist/patterns_svg.js"
         },
+        "./border-thumbnails": {
+            "types": "./dist/border_thumbnails.d.ts",
+            "default": "./dist/border_thumbnails.js"
+        },
         "./borders-typst": {
             "types": "./dist/borders_typst.d.ts",
             "default": "./dist/borders_typst.js"

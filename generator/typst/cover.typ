@@ -203,6 +203,27 @@
 
 
 // ============================================================
+// Layer 2d — Border round the front face
+// ============================================================
+
+// Drawn into the front face inset by border_inset (and clear of spiral holes on the spine side),
+// from the borders module build_files adds only when there's a border
+#if has_border {
+    import "_borders.typ": border
+    place(
+        top + left,
+        dx: front_x + spiral_margin + border_inset,
+        dy: bleed + border_inset,
+        box(
+            width: face_width - spiral_margin - 2 * border_inset,
+            height: face_height - 2 * border_inset,
+            border(border_id, color: color_border),
+        ),
+    )
+}
+
+
+// ============================================================
 // Layer 3 — Back panel content
 // ============================================================
 

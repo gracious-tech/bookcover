@@ -67,6 +67,28 @@ test('patterns can be removed and chosen from the picker', async ({page}) => {
     await wait_for_new_cover(page, svg)
 })
 
+test('a frame can be chosen from the pattern picker, with its size disabled', async ({page}) => {
+    await open_widget(page)
+    const svg = await print_svg(page)
+
+    // Frames are listed in the pattern picker, before the tiled patterns
+    await page.getByRole('button', {name: 'Remove pattern'}).click()
+    const plain = await wait_for_new_cover(page, svg)
+    await page.getByRole('button', {name: 'Choose a pattern'}).click()
+    const tile = page.getByRole('button', {name: 'Deco', exact: true})
+    await tile.click()
+    await expect(tile).toHaveAttribute('aria-pressed', 'true')
+    await close_picker(page)
+    const framed = await wait_for_new_cover(page, plain)
+
+    // A frame has no size, so the scale slider is disabled, but it takes the pattern colour
+    const row = page.getByRole('button', {name: 'Remove pattern'}).locator('..')
+    await expect(row.getByRole('slider')).toHaveAttribute('data-disabled', '')
+    await row.locator('input[data-coloris]').click()
+    await pick_colour(page, '#00aa44')
+    await wait_for_new_cover(page, framed)
+})
+
 test('picking another vector design loads just that design and renders it', async ({page}) => {
     const log = watch(page)
     await open_widget(page)

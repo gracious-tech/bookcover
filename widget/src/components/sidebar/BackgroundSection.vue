@@ -362,9 +362,16 @@ div(class="flex flex-col gap-1")
 div(class="flex flex-col gap-1")
     label(class="text-xs font-semibold tracking-[0.02em] mb-1") {{ t('background.pattern_label') }}
     div(class="flex items-center gap-[5px]")
-        //- Trigger: square swatch showing the selected pattern, or a "+" placeholder
+        //- Trigger: square swatch showing the selected border or pattern, or a "+" placeholder
         div(
-            v-if="get_selected_pattern()"
+            v-if="selected_border"
+            class="w-10 h-10 rounded cursor-pointer shrink-0 p-0.5"
+            :style="{backgroundColor: effective_bg_color}"
+            @click="pattern_picker_open = true"
+        )
+            div(class="w-full h-full" :style="get_border_preview_style(selected_border, pattern_preview_fill)")
+        div(
+            v-else-if="get_selected_pattern()"
             class="w-10 h-10 rounded cursor-pointer shrink-0"
             :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(get_selected_pattern(), pattern_preview_fill), backgroundSize: get_preview_size(get_selected_pattern())}"
             @click="pattern_picker_open = true"
@@ -380,10 +387,28 @@ div(class="flex flex-col gap-1")
                 )
             span(class="text-sm text-muted ps-2") {{ t('background.choose_pattern_placeholder') }}
 
-        //- Picker dialog: grid of all patterns. A border alone gets lost against a busy pattern,
-        //- so the selected tile also gets an offset ring and a check badge in its corner
+        //- Picker dialog: grid of the borders (frames round the front face), then all patterns. A
+        //- tile's outline alone gets lost against a busy pattern, so the selected tile also gets an
+        //- offset ring and a check badge in its corner
         SidebarPickerDialog(v-model:open="pattern_picker_open" :title="t('background.pattern_dialog_title')")
             div(class="grid gap-2" style="grid-template-columns: repeat(3, 1fr)")
+                button(
+                    v-for="border in BORDER_TILES"
+                    :key="border.pattern_id"
+                    type="button"
+                    class="relative w-full aspect-square cursor-pointer rounded border-2 p-1.5"
+                    :class="form.pattern_id === border.pattern_id ? 'border-(--ui-text) outline-2 outline-solid outline-offset-2 outline-(--ui-text)' : 'border-default'"
+                    :aria-pressed="form.pattern_id === border.pattern_id"
+                    :title="border.name"
+                    :style="{backgroundColor: effective_bg_color}"
+                    @click="select_pattern(border.pattern_id)"
+                )
+                    div(class="w-full h-full" :style="get_border_preview_style(border, pattern_preview_fill)")
+                    span(
+                        v-if="form.pattern_id === border.pattern_id"
+                        class="absolute top-1 end-1 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white shadow-md ring-2 ring-white"
+                    )
+                        UIcon(name="material-symbols:check-rounded" class="w-4 h-4")
                 button(
                     v-for="pat in PATTERNS"
                     :key="pat.id"
@@ -405,6 +430,7 @@ div(class="flex flex-col gap-1")
             //- mobile since it duplicates the always-visible slider/swatch below the trigger
             template(#header-extra)
                 div(v-if="form.pattern_id && !is_mobile" class="flex items-center gap-2")
+                    //- A border has no size option, so the scale is disabled while one is chosen
                     LogSlider(
                         v-model="form.pattern_scale"
                         :min="0.2"
@@ -412,6 +438,7 @@ div(class="flex flex-col gap-1")
                         log
                         suffix="x"
                         class="flex-1"
+                        :disabled="!!selected_border"
                     )
                     ColorSwatch(v-model="form.pattern_color" clearable)
 
@@ -425,6 +452,7 @@ div(class="flex flex-col gap-1")
                 log
                 suffix="x"
                 class="flex-1"
+                :disabled="!!selected_border"
             )
             ColorSwatch(v-model="form.pattern_color" clearable)
 
@@ -637,7 +665,7 @@ import {suggested_icons, icon_categories, preset_icon_svgs, is_preset_icon,
     load_preset_icon_svgs} from '../../services/icons'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {PATTERNS, PREVIEW_PATTERNS, get_preview_url, get_preview_size,
-    load_pattern_svgs} from '../../services/patterns'
+    load_pattern_svgs, BORDER_TILES, find_border_tile, get_border_preview_style} from '../../services/patterns'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {BACKGROUNDS, PREVIEW_BGS, bg_thumb_url, fetch_bg_preview, adopt_bg_image,
     bg_image_is_user_upload, adopted_bg_suggestion_id} from '../../services/backgrounds'
@@ -739,6 +767,10 @@ const bg_color_preview_contrast = computed(() => contrast_color(effective_bg_col
 // preview matches how the pattern actually renders on the cover
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 const pattern_preview_fill = computed(() => form.pattern_color ?? contrast_color(effective_bg_color.value))
+
+// The border picked through the pattern picker, if any — shown on the trigger, and disables the
+// pattern scale (borders have no size option)
+const selected_border = computed(() => find_border_tile(form.pattern_id))
 
 // Currently selected vector background, if any — used for the trigger preview thumbnail
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings

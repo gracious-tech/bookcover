@@ -161,6 +161,19 @@ describe('build output', () => {
         expect(binding(data, 'pattern_tile_h')).toBe('80.0000mm')
     })
 
+    it('adds the borders module and the border\'s details when the front has a border', async () => {
+        const {files} = await build(make_schema({border: 'vine', border_color: 'hsl(200deg, 50%, 40%)'}))
+        expect(decoder.decode(files.get('_borders.typ'))).toContain('#let border(id')
+        const data = decoder.decode(files.get('_data.typ'))
+        expect(binding(data, 'has_border')).toBe('true')
+        expect(binding(data, 'border_id')).toBe('"vine"')
+        expect(binding(data, 'color_border')).toBe('color.hsl(200deg, 50%, 40%)')
+        // Without one, nothing is added
+        const {files: none} = await build(make_schema())
+        expect(none.has('_borders.typ')).toBe(false)
+        expect(binding(decoder.decode(none.get('_data.typ')), 'has_border')).toBe('false')
+    })
+
     it('renders a vector background as a stretched full-wrap image', async () => {
         const {files} = await build(make_schema({bg_vector_id: 'big-leaf-cluster'}))
         expect(files.has('background.svg')).toBe(true)

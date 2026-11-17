@@ -9,6 +9,9 @@ import type {ResolvedColors} from './design.js'
 import type {FontSizes} from './font_sizes.js'
 import {SCHEMA_DEFAULTS} from './defaults.js'
 
+// Width of the home-print white matte round each face
+const HOME_MARGIN_MM = 8
+
 /** Helper: emit a Typst #let binding for a millimetre value */
 function mmval(name:string, mm:number):string {
     return `#let ${name} = ${mm_to_typst(mm)}`
@@ -108,7 +111,7 @@ export function build_data_file(
     // Home-print white margin: a fixed white border with rounded inner corners
     // overlaid on the whole cover for home inkjet printers that can't print to the edge
     lines.push(bool('home_print', schema.home_print_margin ?? SCHEMA_DEFAULTS.home_print_margin))
-    lines.push(mmval('home_margin', 8))   // white border width
+    lines.push(mmval('home_margin', HOME_MARGIN_MM))   // white border width
     lines.push(mmval('home_corner', 6))   // rounded-corner radius of the artwork
     lines.push('')
 
@@ -294,6 +297,17 @@ export function build_data_file(
     const pattern_tile_h = pattern_aspect_ratio ? pattern_tile_w / pattern_aspect_ratio : pattern_tile_w
     lines.push(mmval('pattern_tile_w', pattern_tile_w))
     lines.push(mmval('pattern_tile_h', pattern_tile_h))
+
+    // Border round the front face, inset from its trim edge: inside the printer's safe area (at
+    // least 3.5% of the face's height), within the home-print matte when there is one, and
+    // clear of spiral holes on the spine side
+    const home_print = schema.home_print_margin ?? SCHEMA_DEFAULTS.home_print_margin
+    const border_inset_mm = home_print ? HOME_MARGIN_MM + 4
+        : Math.max(dims.cover_margin.toNumber(), dims.cover_face_height.toNumber() * 0.035)
+    lines.push(bool('has_border', schema.border !== undefined))
+    lines.push(str('border_id', schema.border ?? ''))
+    lines.push(color('color_border', colors.front_border))
+    lines.push(mmval('border_inset', border_inset_mm))
     lines.push('')
 
     return lines.join('\n')

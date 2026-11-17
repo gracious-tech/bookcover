@@ -3,6 +3,8 @@
 
 import {z} from 'zod'
 import type {CjkVariant} from 'typst-fonts'
+import {BORDER_IDS} from './borders.js'
+import type {BorderId} from './borders.js'
 
 // -- Font and layout types --
 
@@ -134,6 +136,9 @@ export interface CoverSchema {
     pattern?:string          // Raw SVG string tiled as background pattern
     pattern_tile_mm?:number  // Tile size in mm (square); defaults to 80
     pattern_color?:string
+
+    border?:BorderId         // A decorative frame round the front face (see borders.ts)
+    border_color?:string     // Defaults to the title's colour
 
     bg_vector_id?:string     // Built-in procedural vector background ID (see vector_backgrounds.ts)
 
@@ -279,6 +284,9 @@ export const cover_schema = z.object({
     pattern: z.string().optional(),
     pattern_tile_mm: z.number().positive().optional(),
     pattern_color: z.string().optional(),
+
+    border: z.enum(BORDER_IDS).optional(),
+    border_color: hsl_color.optional(),
 
     bg_vector_id: z.string().optional(),
 

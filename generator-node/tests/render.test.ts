@@ -17,7 +17,7 @@ import {PDFDocument} from 'pdf-lib'
 
 import {generate} from '../src/index.js'
 import {resolve_dimensions, calculate_pixel_crop_regions, build, build_schema, cover_schema,
-    make_blank_form_values} from 'bookcover-core'
+    make_blank_form_values, BORDER_IDS} from 'bookcover-core'
 
 const exec_file = promisify(execFile)
 
@@ -130,6 +130,18 @@ describe.skipIf(!have_typst || !have_fonts)('rendering a cover', () => {
         const result = await render('multilingual.pdf', {
             schema: {...SCHEMA, title1: 'שלום', title2: '日本語', author: '홍길동'}})
         expect((await fs.stat(result.output_path)).size).toBeGreaterThan(1000)
+    })
+
+    it('renders every border round the front face', {timeout: RENDER_TIMEOUT}, async () => {
+        // Each compiles, and draws something: pixels change against the same cover without one
+        const plain = await sharp((await render('no_border.png', {format: 'png', ppi: 30}))
+            .output_path).raw().toBuffer()
+        for (const border of BORDER_IDS) {
+            const result = await render(`border_${border}.png`, {format: 'png', ppi: 30,
+                schema: {...SCHEMA, border, border_color: 'hsl(40deg, 60%, 60%)'}})
+            const pixels = await sharp(result.output_path).raw().toBuffer()
+            expect(pixels.equals(plain), border).toBe(false)
+        }
     })
 })
 

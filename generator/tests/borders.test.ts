@@ -41,3 +41,14 @@ describe('borders', () => {
         expect(border_typst_call('deco', '#000000')).toBe('border("deco", color: rgb("#000000"), scale: 1)')
     })
 })
+
+
+describe('border thumbnails', async () => {
+    const {BORDER_THUMBNAILS} = await import('../src/border_thumbnails.js')
+
+    it('has a PNG thumbnail for every border', () => {
+        expect(Object.keys(BORDER_THUMBNAILS).sort()).toEqual([...BORDER_IDS].sort())
+        for (const id of BORDER_IDS)
+            expect(BORDER_THUMBNAILS[id], id).toMatch(/^data:image\/png;base64,/)
+    })
+})

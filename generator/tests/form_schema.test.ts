@@ -276,6 +276,32 @@ describe('build_schema patterns and fonts', () => {
         expect(String(warnings[0])).toContain('no-such-pattern')
     })
 
+    it('picks a border from a border pattern id, with the pattern colour but not its scale', () => {
+        const schema = build_schema(make_form({pattern_id: 'border:deco', pattern_scale: 2,
+            pattern_color: '#336699'}))
+        expect(schema['border']).toBe('deco')
+        expect(schema['border_color']).toMatch(/^hsl\(/)
+        expect(schema['pattern']).toBeUndefined()
+        expect(schema['pattern_tile_mm']).toBeUndefined()
+        // No colour chosen leaves it to follow the title
+        expect(build_schema(make_form({pattern_id: 'border:deco'}))['border_color']).toBeUndefined()
+    })
+
+    it('warns and drops a border id this version doesn\'t have', () => {
+        const warnings:unknown[] = []
+        const original = console.warn
+        console.warn = (...args:unknown[]) => warnings.push(args)
+        try {
+            const schema = build_schema(make_form({pattern_id: 'border:no-such-border'}))
+            expect(schema['border']).toBeUndefined()
+            expect(schema['pattern']).toBeUndefined()
+        } finally {
+            console.warn = original
+        }
+        expect(warnings).toHaveLength(1)
+        expect(String(warnings[0])).toContain('no-such-border')
+    })
+
     it('builds a font config from a family name, and none from an empty field', () => {
         expect(build_schema(make_form({title1_font: 'Playfair Display'}))['title1_font'])
             .toEqual({family: 'Playfair Display'})

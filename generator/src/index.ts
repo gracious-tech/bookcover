@@ -35,7 +35,7 @@ export {DEFAULT_TEMPLATES} from './generated/templates_data.js'
 export {list_patterns, find_pattern} from './patterns.js'
 export type {PatternDef, PatternId} from './patterns.js'
 // Border ids only — their Typst module is behind the 'bookcover-core/borders-typst' subpath
-export {BORDER_IDS, is_border_id, border_typst_call} from './borders.js'
+export {BORDER_IDS, BORDER_PATTERN_PREFIX, is_border_id, border_typst_call} from './borders.js'
 export type {BorderId} from './borders.js'
 // Each vector background's SVG loads lazily, one chunk per design (see vector_backgrounds.ts)
 export {list_vector_backgrounds, find_vector_background, load_vector_background_svg,

@@ -7,6 +7,7 @@ import type {CoverSchema} from './schema.js'
 import type {GetDimensionsResult} from 'printing-services'
 import type {ResolvedColors} from './design.js'
 import type {FontSizes} from './font_sizes.js'
+import {BORDERS_TYPST} from './generated/borders_typst.js'
 
 const encoder = new TextEncoder()
 
@@ -77,6 +78,9 @@ export function build_cover_files(
 
     // Pattern tile (pre-colored SVG for tiling across the full cover)
     if (pattern) files.set('pattern.svg', pattern.data)
+
+    // The borders' Typst module, when the front face has one (cover.typ imports it)
+    if (schema.border) files.set('_borders.typ', encoder.encode(BORDERS_TYPST))
 
     // Barcode (SVG — platform-independent, supported by Typst)
     const has_barcode = !!(schema.isbn)

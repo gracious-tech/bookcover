@@ -8,6 +8,7 @@ import type {FontStyle} from 'typst-fonts'
 import type {EmbedFormState} from './form_state.js'
 import {hex_override_to_hsl} from './colors.js'
 import {find_pattern} from './patterns.js'
+import {is_border_id, BORDER_PATTERN_PREFIX} from './borders.js'
 import {warn_unknown, text_dir} from './utils.js'
 
 /** Minimal shape build_schema needs to style custom fonts — typst-fonts' CustomFont is
@@ -203,9 +204,21 @@ export function build_schema(
         size_fields['size_id'] = form.size_id
     }
 
-    // Pattern ID resolves to its tile size here; the generator resolves the ID to SVG
+    // Pattern ID resolves to its tile size here; the generator resolves the ID to SVG. A
+    // `border:<id>` pattern ID picks a border instead, which takes the pattern's colour (borders
+    // have no size option, so the pattern's scale doesn't apply)
     let pattern_fields:Record<string, unknown> = {}
-    if (form.pattern_id) {
+    if (form.pattern_id?.startsWith(BORDER_PATTERN_PREFIX)) {
+        const border = form.pattern_id.slice(BORDER_PATTERN_PREFIX.length)
+        if (is_border_id(border)) {
+            pattern_fields = {
+                border,
+                border_color: hex_override_to_hsl(form.pattern_color) ?? undefined,
+            }
+        } else {
+            warn_unknown('pattern_id', form.pattern_id)
+        }
+    } else if (form.pattern_id) {
         const pat = find_pattern(form.pattern_id)
         if (pat) {
             pattern_fields = {
