@@ -63,6 +63,16 @@ test('a custom trim size renders at exactly that size plus bleed', async ({page}
     await field(page, 'Width').getByRole('spinbutton').first().fill('180')
     const wider = await wait_for_new_cover(page, svg)
     expect(svg_size(wider).width - svg_size(svg).width).toBeCloseTo((180 - 152) * 2 * PT_PER_MM, 0)
+
+    // The unit select converts the entered values rather than reinterpreting them, so the cover
+    // keeps its size
+    await choose(page, field(page, 'Width').getByRole('combobox'), 'inch')
+    await expect.poll(async () => Number(await field(page, 'Height').getByRole('spinbutton')
+        .inputValue())).toBeCloseTo(250 / 25.4, 2)
+    expect(Number(await field(page, 'Width').getByRole('spinbutton').first().inputValue()))
+        .toBeCloseTo(180 / 25.4, 2)
+    await wait_ready(page)
+    expect(svg_size(await print_svg(page)).height).toBeCloseTo(svg_size(wider).height, 0)
 })
 
 test('the custom printing service takes bleed and spine by hand', async ({page}) => {

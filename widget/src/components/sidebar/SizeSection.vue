@@ -62,9 +62,11 @@ div(v-show="form.size_mode === 'custom'" class="flex flex-row gap-[24px]")
                 step="any"
                 class="flex-1 min-w-0"
             )
-            //- Unit select only shown for regular service mode (custom service uses toggle above)
+            //- Unit select only shown for regular service mode (custom service uses toggle above);
+            //- like the toggle, it converts the entered values rather than reinterpreting them
             div(v-if="!is_custom" class="w-[72px] shrink-0")
-                USelect(v-model="form.custom_unit" :items="unit_items")
+                USelect(:model-value="form.custom_unit" :items="unit_items"
+                    @update:model-value="set_unit")
     div(class="flex flex-col gap-1")
         label(class="text-xs font-semibold tracking-[0.02em]") {{ t('size.height_label') }}
         UInput(type="number" v-model.number="form.custom_trim_height" :min="1" step="any")
