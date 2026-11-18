@@ -143,7 +143,7 @@ div(class="flex flex-col gap-1")
                 //- the dialog. Gradient is deliberately omitted (vector illustrations don't use it)
                 div(class="flex items-center gap-[12px] mb-3")
                     label(
-                        class="relative w-[40px] h-[40px] rounded cursor-pointer overflow-hidden shrink-0 block"
+                        class="relative w-[40px] h-[40px] rounded swatch-border cursor-pointer overflow-hidden shrink-0 block"
                         :style="{background: form.bg_color ?? effective_bg_color}"
                     )
                         input(
@@ -300,7 +300,7 @@ div(class="flex flex-col gap-1")
         //- Preview swatch: a plain styled div carries the visible color/text so it paints in
         //- normal DOM order. The actual input is invisible and just relays clicks
         label(
-            class="relative w-[40px] h-[40px] rounded cursor-pointer overflow-hidden shrink-0 block"
+            class="relative w-[40px] h-[40px] rounded swatch-border cursor-pointer overflow-hidden shrink-0 block"
             :style="{background: form.bg_color ?? effective_bg_color}"
         )
             input(
@@ -365,14 +365,14 @@ div(class="flex flex-col gap-1")
         //- Trigger: square swatch showing the selected border or pattern, or a "+" placeholder
         div(
             v-if="selected_border"
-            class="w-10 h-10 rounded cursor-pointer shrink-0 p-0.5"
+            class="w-10 h-10 rounded swatch-border cursor-pointer shrink-0 p-0.5"
             :style="{backgroundColor: effective_bg_color}"
             @click="pattern_picker_open = true"
         )
             div(class="w-full h-full" :style="get_border_preview_style(selected_border, pattern_preview_fill)")
         div(
             v-else-if="get_selected_pattern()"
-            class="w-10 h-10 rounded cursor-pointer shrink-0"
+            class="w-10 h-10 rounded swatch-border cursor-pointer shrink-0"
             :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(get_selected_pattern(), pattern_preview_fill), backgroundSize: get_preview_size(get_selected_pattern())}"
             @click="pattern_picker_open = true"
         )

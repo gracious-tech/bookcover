@@ -50,6 +50,15 @@ body
     --section-secondary-body: color-mix(in oklch, var(--color-blue-500) 8%, transparent)
 
 
+/* Thin gray outline for color swatches, so one matching the sidebar (e.g. navy in dark mode)
+   still shows its edge — lighter than the suggested colors' 2px ring, which matter more */
+.swatch-border
+    border: 1px solid #666666
+
+.dark .swatch-border
+    border-color: #999999
+
+
 /* Remove browser-default padding/border from color inputs */
 input[type="color"]
     overflow: hidden

@@ -7,7 +7,7 @@ div(class="relative shrink-0")
     //- Swatch: clicking opens the Coloris color picker; palette icon shown when null
     label(
         class="w-8 h-8 rounded hover:bg-accented cursor-pointer flex items-center justify-center relative overflow-hidden block"
-        :class="modelValue ? 'border-transparent' : 'border-default'"
+        :class="modelValue ? 'swatch-border' : ''"
         :style="modelValue ? {background: modelValue} : {}"
         :title="modelValue ?? t('common.set_color_title')"
     )
