@@ -196,6 +196,15 @@ units wide (about 0.18mm on an A5 title page) rather than its own 1. `gen_typst_
 `cutouts.typ` into the bundle too. Rerun the script after changing a motif or an artwork it
 uses, then `gen_border_thumbnails`.
 
+Deco's twist is likewise worked out ahead of time. Its lines (each ribbon's edges, cut where it
+passes under the other) take Typst about a second to compute, and Typst doesn't reuse a
+result from inside one page's `layout()` in the next, so computing them while rendering cost
+that on every title page. `generator/borders/twist_build.typ` holds that code, which nothing
+renders. The maintainer-only `.bin/gen_border_twist` runs it once with `typst query` and writes the
+lines to the committed `twist.typ`, which `borders.typ` imports and `gen_typst_borders` inlines.
+Rerun it after changing `twist_build.typ`. More generally, keep heavy computation out of a
+border's drawing, because it runs again for every page.
+
 On a cover, a border is picked through the pattern picker: the form's `pattern_id` is
 `border:<id>` (`BORDER_PATTERN_PREFIX`), so the record's shape is unchanged. `build_schema()`
 turns that into `border` (+ `border_color` from `pattern_color`; a border has no size, so
@@ -775,11 +784,12 @@ consumers, but note that embeds every source into the maps (bookcover-core: 213 
 | `gen_bg_thumbnails` | Generate 160x120 thumbnails for background images via sharp |
 | `gen_vector_bg_images` | Bundle generator/vector_bg_images/*.svg into one lazy module per design under generator/src/generated/, plus vector_bg_images_data.ts (ids + loaders) |
 | `gen_typst_templates` | Bundle generator/typst/*.typ into generator/src/generated/templates_data.ts |
-| `gen_typst_borders` | Bundle generator/borders/ (borders.typ + svgs/ + cutouts.typ) into one self-contained Typst module in generator/src/generated/borders_typst.ts, and its thumbnails into border_thumbnails.ts |
+| `gen_typst_borders` | Bundle generator/borders/ (borders.typ + svgs/ + cutouts.typ + twist.typ) into one self-contained Typst module in generator/src/generated/borders_typst.ts, and its thumbnails into border_thumbnails.ts |
 | `preview_borders` | Render every border (or one, on several page shapes) from generator/borders/ to a PNG for checking |
 | `gen_border_thumbnails` | MAINTAINER-ONLY. Render each border's corner thumbnail into generator/borders/thumbnails/ (committed), then run `measure_borders` |
 | `measure_borders` | MAINTAINER-ONLY. Measure how far each border reaches in, into the committed generator/src/generated/border_reach.ts |
 | `gen_border_cutouts` | MAINTAINER-ONLY. Merge the cut-out motifs some borders punch out of solid blocks into generator/borders/cutouts.typ (committed) |
+| `gen_border_twist` | MAINTAINER-ONLY. Work out deco's twist (generator/borders/twist_build.typ) once into generator/borders/twist.typ (committed) |
 | `fetch_preset_icons` | MAINTAINER-ONLY. Downloads preset_icons.ts's icon ids from Iconify into generator/preset_icon_svgs/ |
 | `gen_preset_icons` | Bundle generator/preset_icon_svgs/**/*.svg into generator/src/generated/preset_icons_svg_data.ts |
 
