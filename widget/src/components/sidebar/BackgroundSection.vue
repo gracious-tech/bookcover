@@ -956,9 +956,9 @@ function get_selected_pattern() {
     return form.pattern_id ? PATTERNS.find(p => p.id === form.pattern_id) : undefined
 }
 
-/** Select a pattern */
+/** Select a pattern or frame, or remove it when it's already the selected one */
 function select_pattern(id:string): void {
-    form.pattern_id = id
+    form.pattern_id = form.pattern_id === id ? null : id
 }
 
 // URL for the selected icon — used in the trigger area preview

@@ -89,6 +89,24 @@ test('a frame can be chosen from the pattern picker, with its size disabled', as
     await wait_for_new_cover(page, framed)
 })
 
+test('clicking the selected pattern or frame again removes it', async ({page}) => {
+    await open_widget(page)
+    await page.getByRole('button', {name: 'Remove pattern'}).click()
+    await page.getByRole('button', {name: 'Choose a pattern'}).click()
+
+    // Each tile toggles: a second click deselects it, leaving neither chosen
+    for (const name of ['Anchors Away', 'Deco']) {
+        const tile = page.getByRole('button', {name, exact: true})
+        await tile.click()
+        await expect(tile).toHaveAttribute('aria-pressed', 'true')
+        await tile.click()
+        await expect(tile).toHaveAttribute('aria-pressed', 'false')
+    }
+    await close_picker(page)
+    await expect(page.getByRole('button', {name: 'Remove pattern'})).toBeHidden()
+    await expect(page.getByRole('button', {name: 'Choose a pattern'})).toBeVisible()
+})
+
 test('picking another vector design loads just that design and renders it', async ({page}) => {
     const log = watch(page)
     await open_widget(page)
