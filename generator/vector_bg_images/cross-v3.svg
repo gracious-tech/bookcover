@@ -25,7 +25,11 @@
   <path d="M 3534,2472 L 3478,2617 L 3465,2655 L 3374,2697 L 3370,2714 L 3374,2726 L 3475,2778 L 3480,2781 L 3391,3075 L 3157,3075 L 3454,2440 L 3457,2439 Z" fill="#4d2d65" id="path9"/>
   <path d="M 3388,3076 L 3160,3076 L 3160,3075 L 3161,3074 L 3387,3074 L 3388,3075 Z" fill="#76538e" id="path9-1"/>
   <!-- Background bands redrawn where the old cross shading had been baked in -->
-  <!-- Cross: c2 base front (the slot the rest of the design leaves unused), with a slight extrusion in c2 dark -->
+  <!-- Cross: c2 base front (the slot the rest of the design leaves unused), with a slight extrusion in c2 dark.
+       Scaled to 80% about the foot of its upright, so it still stands on the hill -->
+  <g
+     transform="translate(3847,2350) scale(0.8) translate(-3847,-2350)"
+     id="cross">
   <path
      d="m 3895,1198 20,12 v 1140 h -20 z"
      fill="#926088"
@@ -42,6 +46,7 @@
      d="m 3779,1198 h 116 v 1152 h -116 z m -235,300 h 605 v 128 h -605 z"
      fill="#be89b3"
      id="path21" />
+  </g>
   <path
      d="M 0,2367.2649 559.81035,3072 H 0 Z"
      style="fill:#76538e;stroke-width:0.575345"
