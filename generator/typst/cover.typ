@@ -58,6 +58,32 @@
 
 
 // ============================================================
+// Border round the front face (drawn here or as Layer 2d)
+// ============================================================
+
+// Drawn into the front face inset by border_inset (and clear of spiral holes on the spine side),
+// from the borders module build_files adds only when there's a border
+#let draw_border() = {
+    import "_borders.typ": border
+    place(
+        top + left,
+        dx: front_x + spiral_margin + border_inset,
+        dy: bleed + border_inset,
+        box(
+            width: face_width - spiral_margin - 2 * border_inset,
+            height: face_height - 2 * border_inset,
+            border(border_id, color: color_border),
+        ),
+    )
+}
+
+// Below a vector background, so its artwork (a hill, say) stands in front of the frame
+#if has_border and has_image and image_is_vector {
+    draw_border()
+}
+
+
+// ============================================================
 // Layer 2 — Background image
 // ============================================================
 
@@ -204,23 +230,11 @@
 
 
 // ============================================================
-// Layer 2d — Border round the front face
+// Layer 2d — Border round the front face (when not already drawn below a vector background)
 // ============================================================
 
-// Drawn into the front face inset by border_inset (and clear of spiral holes on the spine side),
-// from the borders module build_files adds only when there's a border
-#if has_border {
-    import "_borders.typ": border
-    place(
-        top + left,
-        dx: front_x + spiral_margin + border_inset,
-        dy: bleed + border_inset,
-        box(
-            width: face_width - spiral_margin - 2 * border_inset,
-            height: face_height - 2 * border_inset,
-            border(border_id, color: color_border),
-        ),
-    )
+#if has_border and not (has_image and image_is_vector) {
+    draw_border()
 }
 
 

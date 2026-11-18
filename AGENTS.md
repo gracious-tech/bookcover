@@ -436,7 +436,9 @@ third parties, and a non-browser client has to decode `br` (`curl` needs `--comp
 
 - `cover.typ` — Main template; receives all variables from `_data.typ` (generated at build
   time). Layers: background fills -> pattern -> image -> icons -> spine bg -> border -> back content
-  (blurb + barcode) -> spine text -> front content (title/subtitle/author in position boxes)
+  (blurb + barcode) -> spine text -> front content (title/subtitle/author in position boxes).
+  Under a vector background the border is drawn before the image instead, so the artwork
+  stands in front of the frame
 - `_helpers.typ` — `fit-to-width` and `shrink-to-width` scaling helpers used by cover.typ
 
 ### Font logic (`typst/typst-fonts/` workspace)
