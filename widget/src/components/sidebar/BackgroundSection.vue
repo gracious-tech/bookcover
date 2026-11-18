@@ -383,7 +383,7 @@ div(class="flex flex-col gap-1")
                     v-for="pat in PREVIEW_PATTERNS"
                     :key="pat.id"
                     class="w-10 h-10 shrink-0"
-                    :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(pat, pattern_preview_fill), backgroundSize: get_preview_size(pat)}"
+                    :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(pat, pattern_thumb_fill), backgroundSize: get_preview_size(pat)}"
                 )
             span(class="text-sm text-muted ps-2") {{ t('background.choose_pattern_placeholder') }}
 
@@ -407,7 +407,7 @@ div(class="flex flex-col gap-1")
                             :style="{backgroundColor: effective_bg_color}"
                             @click="select_pattern(border.pattern_id)"
                         )
-                            div(class="w-full h-full" :style="get_border_preview_style(border, pattern_preview_fill)")
+                            div(class="w-full h-full" :style="get_border_preview_style(border, pattern_thumb_fill)")
                             span(
                                 v-if="form.pattern_id === border.pattern_id"
                                 class="absolute top-1 end-1 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white shadow-md ring-2 ring-white"
@@ -424,7 +424,7 @@ div(class="flex flex-col gap-1")
                             :class="form.pattern_id === pat.id ? 'border-(--ui-text) outline-2 outline-solid outline-offset-2 outline-(--ui-text)' : 'border-default'"
                             :aria-pressed="form.pattern_id === pat.id"
                             :title="pat.name"
-                            :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(pat, pattern_preview_fill), backgroundSize: get_preview_size(pat)}"
+                            :style="{backgroundColor: effective_bg_color, backgroundImage: get_preview_url(pat, pattern_thumb_fill), backgroundSize: get_preview_size(pat)}"
                             @click="select_pattern(pat.id)"
                         )
                             span(
@@ -687,7 +687,7 @@ import type {BgImageDpiWarning} from '../../dpi'
 import {synthesize_fill, all_image_regions, VECTOR_BG_AUTO_COLOR, find_builtin_icon,
     get_builtin_bg} from 'bookcover-web'
 import {image_regions} from '../../image_regions_cache'
-import {contrast_color} from '../../svg_utils'
+import {contrast_color, visible_fill} from '../../svg_utils'
 import {clipboard_read_possible} from '../../clipboard'
 import ColorPicker from './ColorPicker.vue'
 import ColorSwatch from './ColorSwatch.vue'
@@ -775,6 +775,10 @@ const bg_color_preview_contrast = computed(() => contrast_color(effective_bg_col
 // preview matches how the pattern actually renders on the cover
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 const pattern_preview_fill = computed(() => form.pattern_color ?? contrast_color(effective_bg_color.value))
+
+// Fill for the picker's thumbnails (and the placeholder strip): the preview fill, swapped for
+// black/white when it's too close to the background to show each option's shape
+const pattern_thumb_fill = computed(() => visible_fill(pattern_preview_fill.value, effective_bg_color.value))
 
 // The border picked through the pattern picker, if any — shown on the trigger, and disables the
 // pattern scale (borders have no size option)

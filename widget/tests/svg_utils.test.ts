@@ -1,7 +1,7 @@
 
 import {describe, it, expect, vi} from 'vitest'
 
-import {svg_data_url, svg_css_url, contrast_color, debounce, make_zoom_wheel_handler,
+import {svg_data_url, svg_css_url, contrast_color, visible_fill, debounce, make_zoom_wheel_handler,
     ZOOM_MIN, ZOOM_MAX, ZOOM_SENS} from '../src/svg_utils'
 import {VECTOR_BACKGROUNDS, get_preview_url, load_design_svg} from '../src/services/vector_backgrounds'
 
@@ -57,6 +57,22 @@ describe('contrast_color', () => {
         // Pure green reads as light, pure blue as dark, at identical channel values
         expect(contrast_color('#00ff00')).toBe('#000000')
         expect(contrast_color('#0000ff')).toBe('#ffffff')
+    })
+})
+
+
+describe('visible_fill', () => {
+
+    it('keeps a fill that stands out from the background', () => {
+        expect(visible_fill('#1a3a6e', '#bcdcec')).toBe('#1a3a6e')
+        // Same lightness but a different hue still shows
+        expect(visible_fill('#e04040', '#808080')).toBe('#e04040')
+    })
+
+    it('swaps a fill too close to the background for black or white', () => {
+        expect(visible_fill('#b0d4e6', '#bcdcec')).toBe('#000000')
+        expect(visible_fill('#16213a', '#1a2540')).toBe('#ffffff')
+        expect(visible_fill('#bcdcec', '#bcdcec')).toBe('#000000')
     })
 })
 

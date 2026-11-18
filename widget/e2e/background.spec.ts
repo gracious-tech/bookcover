@@ -89,6 +89,29 @@ test('a frame can be chosen from the pattern picker, with its size disabled', as
     await wait_for_new_cover(page, framed)
 })
 
+test('picker thumbnails stay visible when the pattern colour matches the background', async ({page}) => {
+    await open_widget(page)
+    await page.locator('[data-swatch="#1f2f50"]').first().click()
+    await page.getByRole('button', {name: 'Remove pattern'}).click()
+    await page.getByRole('button', {name: 'Choose a pattern'}).click()
+    const tile = page.getByRole('button', {name: 'Deco', exact: true})
+    await tile.click()
+    // The picker's own colour swatch, pinned in its header under the title
+    const swatch = page.getByRole('heading', {name: 'Choose a pattern'}).locator('xpath=../..')
+        .locator('input[data-coloris]')
+
+    // A pattern colour the same as the navy background would hide every thumbnail, so they're
+    // drawn in white instead
+    await swatch.click()
+    await pick_colour(page, '#1f2f50')
+    await expect(tile.locator('div')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+
+    // A colour that shows against it is kept
+    await swatch.click()
+    await pick_colour(page, '#00aa44')
+    await expect(tile.locator('div')).toHaveCSS('background-color', 'rgb(0, 170, 68)')
+})
+
 test('clicking the selected pattern or frame again removes it', async ({page}) => {
     await open_widget(page)
     await page.getByRole('button', {name: 'Remove pattern'}).click()

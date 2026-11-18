@@ -16,11 +16,32 @@ export function svg_css_url(svg:string):string {
  *  perceptual-luma check for UI swatch labels, not the WCAG-based math bookcover-core uses for
  *  actual cover print colors (see is_dark_color there) */
 export function contrast_color(hex:string):string {
-    const stripped = hex.replace('#', '')
-    const r = parseInt(stripped.slice(0, 2), 16) / 255
-    const g = parseInt(stripped.slice(2, 4), 16) / 255
-    const b = parseInt(stripped.slice(4, 6), 16) / 255
+    const [r, g, b] = hex_to_rgb(hex).map(c => c / 255) as [number, number, number]
     return (0.299 * r + 0.587 * g + 0.114 * b) > 0.5 ? '#000000' : '#ffffff'
+}
+
+/** Parse a 6-digit hex color (with or without '#') into 0-255 [r, g, b] channels */
+function hex_to_rgb(hex:string):[number, number, number] {
+    const stripped = hex.replace('#', '')
+    return [0, 2, 4].map(i => parseInt(stripped.slice(i, i + 2), 16)) as [number, number, number]
+}
+
+// Below this "redmean" distance (0 to ~765) two colors read as one at thumbnail size
+const MIN_VISIBLE_DISTANCE = 100
+
+/** `fill`, unless it's too close to `bg` to see on it, in which case black or white (whichever
+ *  contrasts with `bg`) — for picker thumbnails, which must show each option's shape even when
+ *  the chosen color would hide it. Uses the cheap "redmean" approximation of perceived distance */
+export function visible_fill(fill:string, bg:string):string {
+    const [r1, g1, b1] = hex_to_rgb(fill)
+    const [r2, g2, b2] = hex_to_rgb(bg)
+    const r_mean = (r1 + r2) / 2
+    const distance = Math.sqrt(
+        (2 + r_mean / 256) * (r1 - r2) ** 2
+        + 4 * (g1 - g2) ** 2
+        + (2 + (255 - r_mean) / 256) * (b1 - b2) ** 2,
+    )
+    return distance < MIN_VISIBLE_DISTANCE ? contrast_color(bg) : fill
 }
 
 // Zoom range and sensitivity shared by all preview components
