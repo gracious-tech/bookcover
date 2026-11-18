@@ -208,6 +208,18 @@ test('a front cover icon can be chosen, placed and removed', async ({page}) => {
     expect(log.urls.filter(url => url.includes('api.iconify.design'))).toEqual([])
 })
 
+test('clicking the selected icon again removes it', async ({page}) => {
+    await open_widget(page)
+    await page.getByRole('button', {name: 'Choose an icon...'}).click()
+    const tile = page.getByRole('button', {name: 'game-icons:big-wave', exact: true})
+    await tile.click()
+    await expect(tile).toHaveAttribute('aria-pressed', 'true')
+    await tile.click()
+    await expect(tile).toHaveAttribute('aria-pressed', 'false')
+    await close_picker(page)
+    await expect(page.getByRole('button', {name: 'Remove icon'})).toBeHidden()
+})
+
 test('the spine colour picker recolours the spine', async ({page}) => {
     await open_widget(page)
     const before = await print_svg(page)

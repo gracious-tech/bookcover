@@ -525,6 +525,7 @@ div(class="flex flex-col gap-1")
                             type="button"
                             class="aspect-square rounded border-2 p-2 cursor-pointer touch-manipulation hover:bg-accented"
                             :class="form.icon_id === ic.id ? 'border-primary' : 'border-transparent'"
+                            :aria-pressed="form.icon_id === ic.id"
                             :title="ic.id"
                             @click="select_icon(ic.id)"
                         )
@@ -970,8 +971,14 @@ const selected_icon_url = computed(() => form.icon_id ? icon_url(form.icon_id) :
 const icon_preview_status = ref<'valid' | 'invalid' | null>(null)
 watch(selected_icon_url, () => { icon_preview_status.value = null })
 
-/** Select an icon from the suggested grid */
+/** Select an icon from the suggested grid, or remove it when it's already the selected one */
 function select_icon(id:string): void {
+    // Clicking the selected icon again removes it, as clearing the custom id field does
+    if (form.icon_id === id) {
+        form.icon_id = null
+        icon_id_status.value = null
+        return
+    }
     form.icon_id = id
     icon_id_status.value = 'valid'
 }
