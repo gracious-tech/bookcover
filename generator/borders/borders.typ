@@ -47,12 +47,44 @@
     rect(width: w - 2 * o - t, height: h - 2 * o - t, stroke: t + color))
 
 
-// A corner artwork at a third of the shorter side, mirrored into each corner with nothing joining
-// them (subtle and twist)
-#let corner_only_border(name, color: black, scale: 1) = place(top + left,
+// The gap between neighbouring lines of a multi-line border, in line weights
+#let line_gap = 2
+
+
+// Fine lines all the way round the area and nothing else, `count` of them, the outermost on the
+// area's edge. Each line is as heavy as a ruled corner border's (a 300th of the shorter side),
+// with a gap of `gap` line weights between neighbours. Drawn as bars, joined squarely at the
+// corners
+#let lines_border(count, gap: line_gap, color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
-    let s = calc.min(area.width, area.height) * scale / 3
-    four_corners(image(recoloured_svg(name, color), width: s, height: s))
+    let w = area.width
+    let h = area.height
+    let t = calc.min(w, h) * scale / 300  // Line weight
+    for i in range(count) {
+        let o = i * (1 + gap) * t  // The line's outside edge, in from the area's edge
+        bar(o, o, w - 2 * o, t, color)
+        bar(o, h - o - t, w - 2 * o, t, color)
+        bar(o, o, t, h - 2 * o, color)
+        bar(w - o - t, o, t, h - 2 * o, color)
+    }
+})))
+
+
+// Line: a single fine line all the way round
+#let border_line(color: black, scale: 1) = lines_border(1, color: color, scale: scale)
+
+
+// Double line: two fine lines all the way round
+#let border_double_line(color: black, scale: 1) = lines_border(2, color: color, scale: scale)
+
+
+// A corner artwork mirrored into each corner with nothing joining them, its width a third of the
+// shorter side times `size`. `aspect` is the artwork's height over its width, for one that isn't
+// square
+#let corner_only_border(name, size: 1, aspect: 1, color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let s = calc.min(area.width, area.height) * scale / 3 * size
+    four_corners(image(recoloured_svg(name, color), width: s, height: s * aspect))
 })))
 
 
@@ -130,27 +162,35 @@
 })))
 
 
-// A single line round the whole area, with an existing corner pattern set in a little from it
-// in each corner. `size` scales the pattern relative to its old size (its square drawn at a
-// third of the shorter side); the line and gap stay the same whatever the size. `weight`
-// multiplies the line's thickness, the gap staying the same from its inner edge. `aspect` is the
-// pattern's height over its width, for one that isn't square (its width is then the size)
-#let ruled_corner_border(name, size: 1, weight: 1, aspect: 1, color: black, scale: 1) = place(
-        top + left, layout(area => block(width: area.width, height: area.height, {
+// Lines round the whole area (`lines` of them, the outermost on the area's edge, `line_gap`
+// line weights apart as in lines_border), with an existing corner pattern set in a little from the
+// innermost in each corner. `size` scales the pattern relative to its old size (its square drawn
+// at a third of the shorter side); the lines and gaps stay the same whatever the size. `weight`
+// multiplies the lines' thickness, the gap to the pattern staying the same from the innermost
+// line's inner edge. `aspect` is the pattern's height over its width, for one that isn't square
+// (its width is then the size)
+#let ruled_corner_border(name, size: 1, weight: 1, aspect: 1, lines: 1, color: black,
+        scale: 1) = place(top + left, layout(area => block(width: area.width,
+        height: area.height, {
     let w = area.width
     let h = area.height
     let base = calc.min(w, h) * scale / 3  // The scale everything is measured against
     let s = base * size  // Pattern's width
     let t = base * 0.01 * weight  // Line weight
-    let g = base * 0.06  // Gap between the line and the pattern
+    let g = base * 0.06  // Gap between the innermost line and the pattern
 
-    // The outer line, its outside edge on the area's edge
-    place(top + left, dx: t / 2, dy: t / 2,
-        rect(width: w - t, height: h - t, stroke: t + color))
+    // The lines, the outermost's outside edge on the area's edge
+    for i in range(lines) {
+        let o = i * (1 + line_gap) * t  // This line's outside edge, in from the area's edge
+        place(top + left, dx: o + t / 2, dy: o + t / 2,
+            rect(width: w - 2 * o - t, height: h - 2 * o - t, stroke: t + color))
+    }
 
-    // Pattern corners, inset from the line. Both dimensions given, so the pattern is never
-    // squeezed into a box of another shape
-    four_corners(pad(t + g, image(recoloured_svg(name, color), width: s, height: s * aspect)))
+    // Pattern corners, inset from the innermost line. Both dimensions given, so the pattern is
+    // never squeezed into a box of another shape
+    // From the area's edge to the innermost line's inner edge
+    let band = (lines - 1) * (1 + line_gap) * t + t
+    four_corners(pad(band + g, image(recoloured_svg(name, color), width: s, height: s * aspect)))
 })))
 
 
@@ -189,8 +229,8 @@
     (881, 218, 10), (891, 210.5, 10), color: color, scale: scale)
 
 
-// Vine: bordered, the vines at 60% of their old size
-#let border_vine(color: black, scale: 1) = ruled_corner_border("vine", size: 0.6, color: color,
+// Vine: a vine curling out of each corner, its square at 35% of the shorter side
+#let border_vine(color: black, scale: 1) = corner_only_border("vine", size: 1.05, color: color,
     scale: scale)
 
 
@@ -627,10 +667,10 @@
 })))
 
 
-// Flowers: flowering vines curling out of each corner along both edges, inside a line all the
-// way round. The artwork (from Openclipart, public domain) is taller than it is wide
+// Flowers: flowering vines curling out of each corner along both edges, inside a double line all
+// the way round. The artwork (from Openclipart, public domain) is taller than it is wide
 #let border_flowers(color: black, scale: 1) = ruled_corner_border("flowers", size: 0.95,
-    aspect: 404.82 / 344.33, color: color, scale: scale)
+    aspect: 404.82 / 344.33, lines: 2, color: color, scale: scale)
 
 
 // A solid block `bw` × `bh` with cut-out motifs (see cutouts.typ) punched out of it, as an
@@ -803,6 +843,8 @@
 
 // Every border by id, in the order they're offered
 #let borders = (
+    line: border_line,
+    double_line: border_double_line,
     subtle: border_subtle,
     twist: border_twist,
     scroll: border_scroll,

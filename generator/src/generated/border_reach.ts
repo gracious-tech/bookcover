@@ -4,13 +4,15 @@
 /** How far in from the sides (x) and the top and bottom (y) text must sit to clear each
   * border, as fractions of the shorter side of the area it's drawn in */
 export const BORDER_REACH:Record<string, {x:number, y:number}> = {
+    line: {x: 0.004, y: 0.004},
+    double_line: {x: 0.014, y: 0.014},
     subtle: {x: 0.046, y: 0.118},
     twist: {x: 0.044, y: 0.078},
     scroll: {x: 0.05, y: 0.108},
     simple: {x: 0.08, y: 0.08},
     short: {x: 0.082, y: 0.086},
-    vine: {x: 0.084, y: 0.084},
-    flowers: {x: 0.138, y: 0.114},
+    vine: {x: 0.104, y: 0.104},
+    flowers: {x: 0.148, y: 0.124},
     burst: {x: 0.092, y: 0.092},
     abstract: {x: 0.04, y: 0.228},
     straight: {x: 0.014, y: 0.106},
