@@ -76,10 +76,51 @@ describe('resolve_colors without an image', () => {
         expect(override.front_title2).toBe('hsl(10deg, 50%, 40%)')
     })
 
-    it('shifts the gradient stops either side of the base hue', () => {
-        const colors = resolve_colors(make_schema({bg_color: 'hsl(200deg, 50%, 50%)'}))
-        expect(colors.front_gradient_start).toBe('hsl(235deg, 10%, 50%)')
-        expect(colors.front_gradient_end).toBe('hsl(165deg, 10%, 50%)')
+    it('makes the gradient start darker and cooler, and its end lighter and warmer', () => {
+        const base = 'hsl(200deg, 50%, 50%)'
+        const colors = resolve_colors(make_schema({bg_color: base}))
+        // Perceived (OKLCH) lightness, since HSL calls a saturated cyan darker than a dull blue
+        const [base_l, , base_h] = chroma(base).oklch()
+        const [start_l, , start_h] = chroma(colors.front_gradient_start).oklch()
+        const [end_l, , end_h] = chroma(colors.front_gradient_end).oklch()
+        expect(start_l).toBeLessThan(base_l)
+        expect(end_l).toBeGreaterThan(base_l)
+        // A blue base turns toward violet at the dark end and away from it at the light end
+        expect(start_h).toBeGreaterThan(base_h)
+        expect(end_h).toBeLessThan(base_h)
+    })
+
+    it('gives pale and deep backgrounds a visible gradient, bigger on the pale one', () => {
+        // A pale tint once got stops within a shade of the base, so the gradient vanished
+        const step = (bg:string) => {
+            const colors = resolve_colors(make_schema({bg_color: bg, bg_color_gradient: true}))
+            return Math.min(...[colors.front_gradient_start, colors.front_gradient_end]
+                .map(end => chroma.deltaE(bg, end)))
+        }
+        const pale = step('hsl(11deg, 61%, 89%)')
+        const deep = step('hsl(221deg, 44%, 22%)')
+        expect(pale).toBeGreaterThan(8)
+        expect(deep).toBeGreaterThan(5)
+        expect(pale).toBeGreaterThan(deep)
+    })
+
+    it('keeps a greyish background\'s gradient near its own hue', () => {
+        // Taking a fixed amount off a low saturation once flipped it negative, turning a sage
+        // green's stops pink and purple
+        const colors = resolve_colors(make_schema({bg_color: 'hsl(103deg, 17%, 56%)'}))
+        for (const end of [colors.front_gradient_start, colors.front_gradient_end]) {
+            const hue = chroma(end).hsl()[0]
+            expect(Math.min(Math.abs(hue - 103), 360 - Math.abs(hue - 103))).toBeLessThan(90)
+        }
+    })
+
+    it('keeps a neutral background\'s gradient neutral', () => {
+        for (const bg of ['hsl(0deg, 0%, 50%)', 'hsl(0deg, 0%, 12%)']) {
+            const colors = resolve_colors(make_schema({bg_color: bg}))
+            expect(chroma(colors.front_gradient_start).hsl()[1] || 0).toBeLessThan(0.02)
+            expect(chroma(colors.front_gradient_end).hsl()[1] || 0).toBeLessThan(0.02)
+            expect(colors.front_gradient_start).not.toBe(colors.front_gradient_end)
+        }
     })
 
     it('treats a null blurb background as transparent and contrasts its text on the cover', () => {

@@ -30,10 +30,11 @@
         width: total_width,
         height: total_height,
         fill: if has_front_gradient {
+            // One smooth blend across the spread, from the dark end at the back's bottom-left
+            // through the base colour to the light end at the front's top-right
             gradient.linear(
                 (color_front_gradient_start, 0%),
-                (color_front_bg, 30%),
-                (color_front_bg, 45%),
+                (color_front_bg, 50%),
                 (color_front_gradient_end, 100%),
                 angle: -40deg,
             )

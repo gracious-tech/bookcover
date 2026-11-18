@@ -53,11 +53,63 @@ function to_hsl(c:chroma.Color):string {
     return `hsl(${Math.round(h || 0)}deg, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`
 }
 
-/** Shift the hue of an HSL color by a fixed number of degrees (also less saturated) */
-function shift_hue(hsl_str:string, degrees:number):string {
-    const c = from_hsl(hsl_str)
-    const [h, s, l] = c.hsl()
-    return to_hsl(chroma.hsl(((h || 0) + degrees + 360) % 360, s - 0.4, l))
+// How far each end of the background gradient sits from the base colour, as a distance in OKLab
+// (perceptually even), from black to white: pale tints get a bigger step, since an even step
+// still reads as fainter on them than on deep colours
+const GRADIENT_STEP_RANGE:[number, number] = [0.06, 0.125]
+
+// OKLCH hues the gradient's light end leans toward (warm, peach-gold) and its dark end leans
+// toward (cool, blue-violet), as a painter warms highlights and cools shadows
+const GRADIENT_WARM_HUE = 80
+const GRADIENT_COOL_HUE = 275
+
+/** The OKLCH colour, with its chroma reduced as little as needed to fit in sRGB */
+function oklch_in_gamut(l:number, c:number, h:number):chroma.Color {
+    const lightness = Math.min(0.985, Math.max(0.03, l))
+    if (!chroma.oklch(lightness, c, h).clipped()) return chroma.oklch(lightness, c, h)
+    // Binary search for the largest chroma that doesn't clip
+    let low = 0
+    let high = c
+    for (let i = 0; i < 14; i++) {
+        const mid = (low + high) / 2
+        if (chroma.oklch(lightness, mid, h).clipped()) high = mid
+        else low = mid
+    }
+    return chroma.oklch(lightness, low, h)
+}
+
+/** Distance between two colours in OKLab, roughly how different they look */
+function oklab_distance(a:chroma.Color, b:chroma.Color):number {
+    const [l1, a1, b1] = a.oklab()
+    const [l2, a2, b2] = b.oklab()
+    return Math.hypot(l1 - l2, a1 - a2, b1 - b2)
+}
+
+/** One end of the background gradient: the base colour walked lighter and warmer (or darker
+ *  and cooler) until it sits a set distance from it in OKLab, larger for lighter bases.
+ *  Neutrals only change lightness, so a grey or black cover stays colourless */
+export function gradient_end(base_str:string, end:'light' | 'dark'):string {
+    const base = parse_color(base_str)
+    const [l, c, h_raw] = base.oklch()
+    const step = GRADIENT_STEP_RANGE[0] + (GRADIENT_STEP_RANGE[1] - GRADIENT_STEP_RANGE[0]) * l
+    const neutral = c < 0.006 || isNaN(h_raw)
+    const h = isNaN(h_raw) ? 0 : h_raw
+    // Turn the hue toward the end's warm/cool target, at most 25° per unit step and never past it
+    const target_hue = end === 'light' ? GRADIENT_WARM_HUE : GRADIENT_COOL_HUE
+    const hue_gap = ((target_hue - h + 540) % 360) - 180
+    const turn = Math.sign(hue_gap) * Math.min(25, Math.abs(hue_gap) / 3)
+    const lightness_step = end === 'light' ? 0.04 : -0.05
+    // Step outward until the end is far enough from the base to see
+    let result = base
+    for (let t = 0.02; t <= 3; t += 0.02) {
+        // A base too near white to go lighter darkens a little instead, relying on its hue
+        let dl = lightness_step * t
+        if (l + dl > 0.975) dl = -Math.abs(dl) * 0.6
+        const chroma_value = neutral ? 0 : Math.max(c * (1 + 0.3 * t), 0.03 * t)
+        result = oklch_in_gamut(l + dl, chroma_value, h + turn * t)
+        if (oklab_distance(base, result) >= step) break
+    }
+    return to_hsl(result)
 }
 
 export type PaletteScheme = 'triadic' | 'analogous' | 'split_complementary' | 'complementary' | 'accent_tones'
@@ -570,9 +622,9 @@ export function resolve_colors(schema:CoverSchema, image_regions?:ImageRegions |
 
     return {
         front_background: front_bg,
-        // Gradient stops: hue shifted ±35° from the base front color
-        front_gradient_start: shift_hue(front_bg, 35),
-        front_gradient_end: shift_hue(front_bg, -35),
+        // Gradient stops: darker and cooler at the start, lighter and warmer at the end
+        front_gradient_start: gradient_end(front_bg, 'dark'),
+        front_gradient_end: gradient_end(front_bg, 'light'),
         // Back background falls back to front background
         back_background: front_bg,
         // Spine background: null (or unset) = no separate spine color (spine uses primary)

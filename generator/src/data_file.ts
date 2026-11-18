@@ -13,6 +13,9 @@ import {border_reach} from './borders.js'
 // Width of the home-print white matte round each face
 const HOME_MARGIN_MM = 8
 
+// Corner radius of the artwork's window in the home-print matte, the same on every page size
+const HOME_CORNER_MM = 3
+
 // Space between a border and the text inside it, as a fraction of the border's area's shorter side
 const BORDER_TEXT_GAP = 0.03
 
@@ -116,7 +119,7 @@ export function build_data_file(
     // overlaid on the whole cover for home inkjet printers that can't print to the edge
     lines.push(bool('home_print', schema.home_print_margin ?? SCHEMA_DEFAULTS.home_print_margin))
     lines.push(mmval('home_margin', HOME_MARGIN_MM))   // white border width
-    lines.push(mmval('home_corner', 6))   // rounded-corner radius of the artwork
+    lines.push(mmval('home_corner', HOME_CORNER_MM))   // rounded-corner radius of the artwork
     lines.push('')
 
     const {subtitle_lines} = font_sizes

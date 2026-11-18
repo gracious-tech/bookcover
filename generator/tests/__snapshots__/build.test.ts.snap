@@ -22,7 +22,7 @@ exports[`_data.typ golden snapshots > matches for a cover carrying assets and a 
 #let has_bleed = true
 #let home_print = false
 #let home_margin = 8.0000mm
-#let home_corner = 6.0000mm
+#let home_corner = 3.0000mm
 
 // Text content
 #let title1 = "The"
@@ -64,8 +64,8 @@ exports[`_data.typ golden snapshots > matches for a cover carrying assets and a 
 // Colors
 #let has_front_gradient = false
 #let color_front_bg = color.hsl(0deg, 0%, 100%)
-#let color_front_gradient_start = color.hsl(0deg, 0%, 100%)
-#let color_front_gradient_end = color.hsl(0deg, 0%, 100%)
+#let color_front_gradient_start = color.hsl(213deg, 0%, 84%)
+#let color_front_gradient_end = color.hsl(213deg, 0%, 91%)
 #let color_back_bg = color.hsl(0deg, 0%, 100%)
 #let color_spine_bg = none
 #let color_front_title1 = color.hsl(0deg, 0%, 10%)
@@ -181,7 +181,7 @@ exports[`_data.typ golden snapshots > matches for a fully styled cover 1`] = `
 #let has_bleed = true
 #let home_print = true
 #let home_margin = 8.0000mm
-#let home_corner = 6.0000mm
+#let home_corner = 3.0000mm
 
 // Text content
 #let title1 = "The"
@@ -223,8 +223,8 @@ exports[`_data.typ golden snapshots > matches for a fully styled cover 1`] = `
 // Colors
 #let has_front_gradient = true
 #let color_front_bg = color.hsl(237deg, 28%, 14%)
-#let color_front_gradient_start = color.hsl(92deg, 12%, 14%)
-#let color_front_gradient_end = color.hsl(22deg, 12%, 14%)
+#let color_front_gradient_start = color.hsl(240deg, 61%, 8%)
+#let color_front_gradient_end = color.hsl(292deg, 27%, 19%)
 #let color_back_bg = color.hsl(237deg, 28%, 14%)
 #let color_spine_bg = color.hsl(234deg, 88%, 73%)
 #let color_front_title1 = color.hsl(40deg, 80%, 60%)
@@ -340,7 +340,7 @@ exports[`_data.typ golden snapshots > matches for a multilingual cover with per-
 #let has_bleed = true
 #let home_print = false
 #let home_margin = 8.0000mm
-#let home_corner = 6.0000mm
+#let home_corner = 3.0000mm
 
 // Text content
 #let title1 = "日本語"
@@ -382,8 +382,8 @@ exports[`_data.typ golden snapshots > matches for a multilingual cover with per-
 // Colors
 #let has_front_gradient = false
 #let color_front_bg = color.hsl(0deg, 0%, 100%)
-#let color_front_gradient_start = color.hsl(0deg, 0%, 100%)
-#let color_front_gradient_end = color.hsl(0deg, 0%, 100%)
+#let color_front_gradient_start = color.hsl(213deg, 0%, 84%)
+#let color_front_gradient_end = color.hsl(213deg, 0%, 91%)
 #let color_back_bg = color.hsl(0deg, 0%, 100%)
 #let color_spine_bg = none
 #let color_front_title1 = color.hsl(0deg, 0%, 10%)
@@ -499,7 +499,7 @@ exports[`_data.typ golden snapshots > matches for a plain text-only cover 1`] = 
 #let has_bleed = true
 #let home_print = false
 #let home_margin = 8.0000mm
-#let home_corner = 6.0000mm
+#let home_corner = 3.0000mm
 
 // Text content
 #let title1 = "The"
@@ -541,8 +541,8 @@ exports[`_data.typ golden snapshots > matches for a plain text-only cover 1`] = 
 // Colors
 #let has_front_gradient = false
 #let color_front_bg = color.hsl(0deg, 0%, 100%)
-#let color_front_gradient_start = color.hsl(0deg, 0%, 100%)
-#let color_front_gradient_end = color.hsl(0deg, 0%, 100%)
+#let color_front_gradient_start = color.hsl(213deg, 0%, 84%)
+#let color_front_gradient_end = color.hsl(213deg, 0%, 91%)
 #let color_back_bg = color.hsl(0deg, 0%, 100%)
 #let color_spine_bg = none
 #let color_front_title1 = color.hsl(0deg, 0%, 10%)
