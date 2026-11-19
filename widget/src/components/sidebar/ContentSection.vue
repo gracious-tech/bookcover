@@ -33,6 +33,7 @@ div(class="flex flex-col gap-2")
                         v-model:size="form[size_key(key)]"
                         v-model:italic="form[italic_key(key)]"
                         v-model:weight="form[weight_key(key)]"
+                        v-model:tracking="form[tracking_key(key)]"
                         v-model:font="form[font_key(key)]"
                         v-model:color="form[color_key(key)]"
                         :preview_text="form[key]"
@@ -59,6 +60,7 @@ div(class="flex flex-col gap-1")
                     v-model:size="form.subtitle_size"
                     v-model:italic="form.subtitle_italic"
                     v-model:weight="form.subtitle_weight"
+                    v-model:tracking="form.subtitle_tracking"
                     v-model:font="form.subtitle_font"
                     v-model:color="form.subtitle_color"
                     :preview_text="form.subtitle"
@@ -85,6 +87,7 @@ div(class="flex flex-col gap-1")
                     v-model:size="form.author_size"
                     v-model:italic="form.author_italic"
                     v-model:weight="form.author_weight"
+                    v-model:tracking="form.author_tracking"
                     v-model:font="form.author_font"
                     v-model:color="form.author_color"
                     :preview_text="form.author"
@@ -165,6 +168,7 @@ type TitleKey = typeof TITLE_KEYS[number]
 function size_key(key:TitleKey):keyof FormState { return `${key}_size` }
 function weight_key(key:TitleKey):keyof FormState { return `${key}_weight` }
 function italic_key(key:TitleKey):keyof FormState { return `${key}_italic` }
+function tracking_key(key:TitleKey):`${TitleKey}_tracking` { return `${key}_tracking` }
 function font_key(key:TitleKey):keyof FormState { return `${key}_font` }
 function color_key(key:TitleKey):keyof FormState { return `${key}_color` }
 

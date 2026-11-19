@@ -19,7 +19,8 @@ const TEST_MANIFEST:BundledFont[] = [
     {family: 'Noto Serif', group: 'Noto', style: 'serif',
         files: ['NotoSerif-Regular.ttf'], preview_file: 'NotoSerif-Regular.ttf'},
     {family: 'Test Sans', group: 'Test', style: 'sans',
-        files: ['TestSans-Regular.ttf', 'TestSans-Bold.ttf'], preview_file: 'TestSans-Regular.ttf'},
+        files: ['TestSans-Regular.ttf', 'TestSans-Bold.ttf', 'TestSans-Light.ttf'],
+        preview_file: 'TestSans-Regular.ttf'},
 ]
 
 // Stub fetch to answer every request with one canned response, returning the mock
@@ -117,13 +118,22 @@ describe('font_file_url', () => {
 
 describe('font_urls_for', () => {
 
-    it('lists every file of each curated and Noto family, skipping unknown ones', () => {
+    it('lists every file but Light of each curated and Noto family, skipping unknown ones', () => {
         const urls = font_urls_for('/fonts', ['Test Sans', 'Unknown Family', 'Noto Sans Adlam'])
         expect(urls).toEqual([
             '/fonts/Test%20Sans/TestSans-Regular.ttf',
             '/fonts/Test%20Sans/TestSans-Bold.ttf',
             '/fonts/_noto/Noto%20Sans%20Adlam/NotoSansAdlam-Regular.otf',
             '/fonts/_noto/Noto%20Sans%20Adlam/NotoSansAdlam-Bold.otf',
+        ])
+    })
+
+    it('adds Light files only for the families named as set light', () => {
+        expect(font_urls_for('/fonts', ['Test Sans', 'Noto Serif'], ['Test Sans'])).toEqual([
+            '/fonts/Test%20Sans/TestSans-Regular.ttf',
+            '/fonts/Test%20Sans/TestSans-Bold.ttf',
+            '/fonts/Test%20Sans/TestSans-Light.ttf',
+            '/fonts/Noto%20Serif/NotoSerif-Regular.ttf',
         ])
     })
 

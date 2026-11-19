@@ -117,13 +117,14 @@ afterEach(() => {
 
 describe('download_font', () => {
 
-    it('downloads the four core static weights under their canonical names', async () => {
-        // A variable font and an unrelated static file sit beside them, and are ignored
+    it('downloads the core static weights and Light under their canonical names', async () => {
+        // A variable font and an unwanted static weight sit beside them, and are ignored
         stub_network({'Test Face': {filenames: [
-            'TestFace[wght].ttf', ...core_files('Test Face'), 'static/TestFace-Light.ttf']}})
+            'TestFace[wght].ttf', ...core_files('Test Face'), 'static/TestFace-Light.ttf',
+            'static/TestFace-Medium.ttf']}})
         const files = await download_font(fonts_dir, 'Test Face')
         expect(files).toEqual(['TestFace-Regular.ttf', 'TestFace-Bold.ttf',
-            'TestFace-Italic.ttf', 'TestFace-BoldItalic.ttf'])
+            'TestFace-Italic.ttf', 'TestFace-BoldItalic.ttf', 'TestFace-Light.ttf'])
         expect(readdirSync(join(fonts_dir, 'Test Face')).sort()).toEqual([...files].sort())
         const data = readFileSync(join(fonts_dir, 'Test Face', 'TestFace-Bold.ttf'))
         expect(typst_family(data)).toBe('Test Face')
@@ -145,15 +146,17 @@ describe('download_font', () => {
             .toBe(false)
     })
 
-    it('skips a family whose Regular file is already on disk, without any request', async () => {
-        const net = stub_network({})
+    it('fetches a weight added since an earlier download, keeping the files already there', async () => {
+        const net = stub_network({'Kept': {filenames: [
+            'static/Kept-Regular.ttf', 'static/Kept-Bold.ttf', 'static/Kept-Light.ttf']}})
         mkdirSync(join(fonts_dir, 'Kept'))
-        writeFileSync(join(fonts_dir, 'Kept', 'Kept-Regular.ttf'), '')
-        writeFileSync(join(fonts_dir, 'Kept', 'Kept-Bold.ttf'), '')
-        writeFileSync(join(fonts_dir, 'Kept', 'notes.txt'), '')
-        expect((await download_font(fonts_dir, 'Kept')).sort())
-            .toEqual(['Kept-Bold.ttf', 'Kept-Regular.ttf'])
-        expect(net.requested).toEqual([])
+        writeFileSync(join(fonts_dir, 'Kept', 'Kept-Regular.ttf'), 'existing')
+        writeFileSync(join(fonts_dir, 'Kept', 'Kept-Bold.ttf'), 'existing')
+        expect(await download_font(fonts_dir, 'Kept'))
+            .toEqual(['Kept-Regular.ttf', 'Kept-Bold.ttf', 'Kept-Light.ttf'])
+        expect(net.requested.filter(url => url.startsWith('https://gfonts.test/')).map(u => basename(u)))
+            .toEqual(['Kept-Light.ttf'])
+        expect(readFileSync(join(fonts_dir, 'Kept', 'Kept-Regular.ttf'), 'utf8')).toBe('existing')
     })
 
     it('re-fetches only the weights missing from a partial download', async () => {
@@ -207,6 +210,16 @@ describe('download_curated', () => {
         }])
         expect(vi.mocked(console.log).mock.calls.flat().join('\n')).toMatch(/FAILED: API returned 400/)
     })
+
+    it('marks a connected script font as such, and leaves the flag off the rest', async () => {
+        stub_network({'Joined': {filenames: core_files('Joined')},
+            'Apart': {filenames: core_files('Apart')}})
+        const entries = await download_curated(fonts_dir, [
+            {family: 'Joined', group: 'Styles', style: 'serif', connected: true},
+            {family: 'Apart', group: 'Styles', style: 'sans', connected: false},
+        ])
+        expect(entries.map(entry => entry.connected)).toEqual([true, undefined])
+    })
 })
 
 
@@ -231,12 +244,13 @@ describe('download_noto', () => {
         }
     })
 
-    it('fetches nothing again for a tree that is already complete', async () => {
+    it('downloads no font file again for a tree that is already complete', async () => {
         stub_network(NOTO_BASE)
         await download_noto(fonts_dir, 'Noto')
         const net = stub_network(NOTO_BASE)
         await download_noto(fonts_dir, 'Noto')
-        expect(net.requested).toEqual([])
+        // Only the families' file lists are asked for again, to spot weights added since
+        expect(net.requested.filter(url => !url.includes('/download/list'))).toEqual([])
     })
 
     it('throws on a failed fallback download', async () => {

@@ -7,7 +7,7 @@ import type {TypstCompiler} from '@myriaddreamin/typst.ts/compiler'
 import type {TypstRenderer} from '@myriaddreamin/typst.ts/renderer'
 import {loadFonts} from '@myriaddreamin/typst.ts'
 import {build, cover_schema, split_svg, split_png, split_pdf, frame_image, frame_asset_path,
-    collect_all_fonts, analyze_pixel_regions, get_builtin_bg_regions,
+    collect_all_fonts, collect_light_fonts, analyze_pixel_regions, get_builtin_bg_regions,
     resolve_dimensions} from 'bookcover-core'
 import type {OutputFormat, SplitResult, ImageRegions, GetDimensionsResult} from 'bookcover-core'
 import {base_font} from 'typst-fonts'
@@ -18,7 +18,10 @@ export type {CoverSchema, TitlePosition, FontConfig,
     OutputFormat, SplitResult, PatternDef, VectorBackgroundDef, PaletteScheme} from 'bookcover-core'
 export type {BundledFont, CjkVariant, CustomFont} from 'typst-fonts'
 export {font_file_url} from 'typst-fonts/web'
-export {get_fonts, get_bundled_font} from 'typst-fonts'
+export {get_fonts, get_bundled_font, is_light_file} from 'typst-fonts'
+// Letter-spacing: the options an editor offers, and fonts that take none
+export {TRACKING_OPTIONS, is_connected_font} from 'bookcover-core'
+export type {TrackingOption} from 'bookcover-core'
 export {list_patterns, collect_fonts, collect_all_fonts, default_spine_title,
     list_vector_backgrounds, find_vector_background, load_vector_background_svg, recolor_vector_svg,
     list_builtin_icons, find_builtin_icon, icon_categories, suggested_icons, generate_palette,
@@ -293,9 +296,10 @@ export class CoverGenerator {
 
     /** Build fetch URLs for the given font families against fonts_prefix — curated families
      *  live at <prefix>/<family>/, Noto fallback families at <prefix>/_noto/<family>/,
-     *  mirroring the top-level fonts/ directory's own layout exactly */
-    private font_urls_for(families:string[]):string[] {
-        return build_font_urls(this.opts.fonts_prefix ?? '/fonts/', families)
+     *  mirroring the top-level fonts/ directory's own layout exactly. Light files are left out
+     *  except for `light_families` (see collect_light_fonts) */
+    private font_urls_for(families:string[], light_families:string[] = []):string[] {
+        return build_font_urls(this.opts.fonts_prefix ?? '/fonts/', families, light_families)
     }
 
     /** Fetch a font file's bytes, memoised in font_bytes (failures aren't cached, so a
@@ -516,12 +520,14 @@ export class CoverGenerator {
         // collect_all_fonts also includes every Noto fallback family needed to cover non-Latin
         // scripts detected in the schema's text, so only those specific families get fetched.
         const needed_fonts = collect_all_fonts(parsed)
+        // Families set light need their Light files too, so they're part of the font set
+        const light_fonts = collect_light_fonts(parsed)
         const custom_fonts_id = options.custom_fonts
             ? options.custom_fonts.map(b => String(this.custom_font_id(b))).join(':')
             : ''
-        const cache_key = needed_fonts.join(',') + '|' + custom_fonts_id
+        const cache_key = needed_fonts.join(',') + '|' + light_fonts.join(',') + '|' + custom_fonts_id
         if (cache_key !== this.active_fonts) {
-            await this.reinit_compiler(this.font_urls_for(needed_fonts), options.custom_fonts)
+            await this.reinit_compiler(this.font_urls_for(needed_fonts, light_fonts), options.custom_fonts)
             this.active_fonts = cache_key
         }
 
@@ -591,7 +597,7 @@ export class CoverGenerator {
         }
         catch (error) {
             if (!(error instanceof RangeError)) throw error
-            await this.reinit_compiler(this.font_urls_for(needed_fonts), options.custom_fonts)
+            await this.reinit_compiler(this.font_urls_for(needed_fonts, light_fonts), options.custom_fonts)
             if (format !== 'pdf') await this.reinit_renderer()
             this.load_files(files)
             data = await this.compile_format(format, ppi, dims)

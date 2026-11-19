@@ -18,6 +18,13 @@ export interface BundledFont {
     files:string[]
     // Filename of the 400-weight file for preview rendering
     preview_file:string
+    // A script whose letters join (e.g. Dancing Script), so letter-spacing would break them apart
+    connected?:boolean
+}
+
+// Whether a font file is a Light (300) cut, by the canonical filename the downloader saves
+export function is_light_file(file:string):boolean {
+    return /-Light(Italic)?\.(ttf|otf)$/i.test(file)
 }
 
 export interface FontsData {

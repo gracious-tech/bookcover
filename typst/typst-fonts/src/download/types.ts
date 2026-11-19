@@ -6,6 +6,8 @@ export interface CuratedFontSpec {
     // Category group shown as a subheading in a font chooser UI
     group:string
     style:'serif' | 'sans'
+    // A script whose letters join (e.g. Dancing Script), so letter-spacing would break them apart
+    connected?:boolean
 }
 
 export interface FontsConfig {

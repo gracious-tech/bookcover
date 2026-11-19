@@ -149,6 +149,21 @@ describe('fix_font_names / check_font_names', () => {
             .toEqual(['Merriweather', 'Noto Sans Egyptian Hieroglyphs', 'Noto Sans OldItalic'])
     })
 
+    it('renames an optical-size Light cut, whose family name carries its style', async () => {
+        const path = write('light.ttf', [
+            {platform_id: 3, name_id: 1, value: 'Merriweather 24pt Light'},
+            {platform_id: 3, name_id: 2, value: 'Regular'},
+            {platform_id: 3, name_id: 4, value: 'Merriweather 24pt Light'},
+            {platform_id: 3, name_id: 6, value: 'Merriweather24pt-Light'},
+            {platform_id: 3, name_id: 16, value: 'Merriweather 24pt'},
+            {platform_id: 3, name_id: 17, value: 'Light'},
+        ])
+        await fix_font_names([{family: 'Merriweather', path}])
+        expect(typst_family(readFileSync(path))).toBe('Merriweather')
+        expect(names(readFileSync(path))).toMatchObject({1: 'Merriweather Light',
+            6: 'Merriweather-Light', 16: 'Merriweather', 17: 'Light'})
+    })
+
     it('leaves correct files untouched and unrelated names for the check to report', async () => {
         const right = write('right.ttf', [{platform_id: 3, name_id: 1, value: 'Lora'}])
         const wrong = write('wrong.ttf', [{platform_id: 3, name_id: 1, value: 'Comic Sans'}])

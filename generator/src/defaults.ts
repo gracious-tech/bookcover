@@ -24,7 +24,7 @@ export const SCHEMA_VERSION = 1
  *  the bundled pattern/vector/icon data. Hosts that re-render a frozen record later should
  *  record this at freeze time (alongside the typst version their wrapper reports) so a drifted
  *  reprint is detectable instead of silent. */
-export const RENDER_VERSION = 12
+export const RENDER_VERSION = 13
 
 /** What an omitted CoverSchema field resolves to at render time. Derived fields are absent by
  *  design — see the note at the top of this file. */
@@ -34,18 +34,23 @@ export const SCHEMA_DEFAULTS = {
     title1_size: 1,
     title1_weight: 700,
     title1_italic: false,
+    title1_tracking: 0,
     title2_size: 1,
     title2_weight: 700,
     title2_italic: false,
+    title2_tracking: 0,
     title3_size: 1,
     title3_weight: 700,
     title3_italic: false,
+    title3_tracking: 0,
     subtitle_size: 1,
-    subtitle_weight: 100,
+    subtitle_weight: 400,
     subtitle_italic: false,
+    subtitle_tracking: 0,
     author_size: 1,
     author_weight: 400,
     author_italic: false,
+    author_tracking: 0,
     spine_title_size: 1,
     spine_title_weight: 700,
     spine_title_italic: false,
@@ -103,6 +108,7 @@ export const FORM_DEFAULTS:FormState = {
     title1_size: 1,
     title1_weight: 700,
     title1_italic: false,
+    title1_tracking: 0,
     title1_color: null,
 
     title2: '',
@@ -110,6 +116,7 @@ export const FORM_DEFAULTS:FormState = {
     title2_size: 1,
     title2_weight: 700,
     title2_italic: false,
+    title2_tracking: 0,
     title2_color: null,
 
     title3: '',
@@ -117,6 +124,7 @@ export const FORM_DEFAULTS:FormState = {
     title3_size: 1,
     title3_weight: 700,
     title3_italic: false,
+    title3_tracking: 0,
     title3_color: null,
 
     title_alignment: 'center',
@@ -130,6 +138,7 @@ export const FORM_DEFAULTS:FormState = {
     subtitle_size: 1,
     subtitle_weight: 700,
     subtitle_italic: false,
+    subtitle_tracking: 0,
     subtitle_color: null,
     subtitle_alignment: 'center',
     subtitle_position: 'top',
@@ -142,6 +151,7 @@ export const FORM_DEFAULTS:FormState = {
     author_size: 1,
     author_weight: 700,
     author_italic: false,
+    author_tracking: 0,
     author_color: null,
     author_alignment: 'center',
     author_position: 'bottom',

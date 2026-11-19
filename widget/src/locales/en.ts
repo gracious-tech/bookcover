@@ -367,8 +367,18 @@ const en = {
         size_label: 'Size',
         // font-family picker label inside a per-field style popover
         font_label: 'Font',
-        bold_checkbox: 'Bold',
+        // font weight choice in a per-field style popover: Light / Regular / Bold
+        weight_label: 'Weight',
+        weight_light: 'Light',
+        weight_regular: 'Regular',
+        weight_bold: 'Bold',
         italic_checkbox: 'Italic',
+        // letter-spacing choice: slightly condensed / as designed / spaced out / more spaced out
+        tracking_label: 'Letter spacing',
+        tracking_tight: 'Tight',
+        tracking_normal: 'Normal',
+        tracking_wide: 'Wide',
+        tracking_wider: 'Wider',
         color_label: 'Color',
         // "(auto)" = the color is chosen automatically to contrast with the background
         color_auto_label: 'Color (auto)',

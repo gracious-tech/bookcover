@@ -5,7 +5,8 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {init_fonts, get_fonts, get_bundled_font, base_font, font_style} from '../src/manifest.js'
+import {init_fonts, get_fonts, get_bundled_font, base_font, font_style, is_light_file}
+    from '../src/manifest.js'
 
 import type {BundledFont} from '../src/manifest.js'
 
@@ -64,5 +65,16 @@ describe('manifest', () => {
     it('base_font() throws a clear error on an empty manifest', () => {
         init_fonts({font_manifest: []})
         expect(() => base_font()).toThrow(/empty/)
+    })
+})
+
+
+describe('is_light_file', () => {
+
+    it('recognises the Light and Light Italic cuts by canonical filename only', () => {
+        expect(['A-Light.ttf', 'A-LightItalic.ttf', 'A-Light.otf'].map(is_light_file))
+            .toEqual([true, true, true])
+        expect(['A-Regular.ttf', 'A-ExtraLight.ttf', 'Lighthouse-Bold.ttf'].map(is_light_file))
+            .toEqual([false, false, false])
     })
 })

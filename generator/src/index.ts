@@ -25,8 +25,10 @@ import {escape_typst_str} from 'typst-utils'
 
 export type {CoverSchema, TitlePosition, FontConfig} from './schema.js'
 export {default_spine_title} from './utils.js'
-export {collect_fonts, collect_all_fonts, collect_fallback_fonts, all_fonts_bundled,
-    resolve_cjk_variant, resolve_field_cjk_variant} from './fonts.js'
+export {collect_fonts, collect_all_fonts, collect_fallback_fonts, collect_light_fonts,
+    all_fonts_bundled, resolve_cjk_variant, resolve_field_cjk_variant} from './fonts.js'
+export {TRACKING_OPTIONS, is_connected_font, effective_tracking} from './tracking.js'
+export type {TrackingOption} from './tracking.js'
 export {asset_path, FRAMES_DIR, BACKGROUNDS_DIR} from './assets.js'
 export {DEFAULT_TEMPLATES} from './generated/templates_data.js'
 // Pattern metadata only — the SVG payload is deliberately NOT re-exported here, so importing

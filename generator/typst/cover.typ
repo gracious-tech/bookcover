@@ -323,6 +323,7 @@
                 fill: color_spine_title,
                 weight: spine_title_weight,
                 style: if spine_title_italic { "italic" } else { "normal" },
+                number-type: "lining",
                 spine_title,
             )
         },
@@ -334,6 +335,7 @@
                 fill: color_spine_author,
                 weight: spine_author_weight,
                 style: if spine_author_italic { "italic" } else { "normal" },
+                number-type: "lining",
                 spine_author,
             )
         },
@@ -395,8 +397,9 @@
 #let fs_author = face_height * 0.035 * author_size
 
 // Render a single title line with its per-title styling, shrunk to fit if too wide. Aligned
-// outside the shrink so a scaled-down line (narrower than the box) still sits where it should
-#let render_title(txt, font_family, size_mod, weight, is_italic, color, txt_dir) = {
+// outside the shrink so a scaled-down line (narrower than the box) still sits where it should.
+// Figures are always lining, so numbers sit on the line with capitals (1 & 2 PETER)
+#let render_title(txt, font_family, size_mod, weight, is_italic, tracking, color, txt_dir) = {
     if txt != "" {
         box(
             width: front_content_w,
@@ -408,6 +411,8 @@
                     fill: color,
                     weight: weight,
                     style: if is_italic { "italic" } else { "normal" },
+                    tracking: tracking,
+                    number-type: "lining",
                     txt,
                 ),
             )),
@@ -420,9 +425,9 @@
     dir: ttb,
     spacing: face_height * title_spacing / 100,
     ..(
-        render_title(title1, font_title1_family, title1_size, title1_weight, title1_italic, color_front_title1, title1_dir),
-        render_title(title2, font_title2_family, title2_size, title2_weight, title2_italic, color_front_title2, title2_dir),
-        render_title(title3, font_title3_family, title3_size, title3_weight, title3_italic, color_front_title3, title3_dir),
+        render_title(title1, font_title1_family, title1_size, title1_weight, title1_italic, title1_tracking, color_front_title1, title1_dir),
+        render_title(title2, font_title2_family, title2_size, title2_weight, title2_italic, title2_tracking, color_front_title2, title2_dir),
+        render_title(title3, font_title3_family, title3_size, title3_weight, title3_italic, title3_tracking, color_front_title3, title3_dir),
     ).filter(x => x != none),
 )
 
@@ -433,6 +438,8 @@
     size: fs_subtitle,
     weight: subtitle_weight,
     style: if subtitle_italic { "italic" } else { "normal" },
+    tracking: subtitle_tracking,
+    number-type: "lining",
     fill: color_front_subtitle,
     box(
         width: front_content_w,
@@ -460,6 +467,8 @@
             fill: color_front_author,
             weight: author_weight,
             style: if author_italic { "italic" } else { "normal" },
+            tracking: author_tracking,
+            number-type: "lining",
             author,
         ),
     )),

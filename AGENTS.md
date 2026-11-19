@@ -213,7 +213,9 @@ front face only, inset inside the service's safe area (at least 2.5% of the face
 inside the home-print matte and clear of spiral holes; its colour defaults to the background's
 hue made much lighter or darker (`auto_border_color()`). The front's text margins then grow to
 clear it (`front_margin_x`/`front_margin_y`, from its measured reach plus a gap), never shrinking
-below the user's front margin.
+below the user's front margin. The gap is 9% of the border's shorter side beside it and 3% above
+and below (`BORDER_TEXT_GAP_X`/`BORDER_TEXT_GAP` in `data_file.ts`), since letter-spaced titles
+fill the full width and otherwise run into the frame.
 
 For development:
 
@@ -642,6 +644,16 @@ Full contract in that file's header.
   are keyed by `Uint8Array` object identity (WeakMap ids), so callers must pass stable
   references across generates (structured clone breaks identity, hence the worker's
   `set_custom_fonts` snapshot in the widget).
+- **Weights and letter-spacing**: curated fonts ship Light, Regular and Bold (with italics) where
+  the family has a Light cut; uploads keep only the core four. Text set below 400 needs the
+  family's Light files, which `generator-web` fetches only for the families
+  `collect_light_fonts()` names (the rest of a cover never downloads them). The widget's weight
+  choice is Light / Regular / Bold, with Light greyed out for a family without it. Title lines,
+  subtitle and author carry a `*_tracking` (em) field, offered as `TRACKING_OPTIONS` (tight
+  -0.03, normal 0, wide 0.15, wider 0.22); `effective_tracking()` (`tracking.ts`) emits 0 for a
+  connected script font (`connected` in `font_config.json`) and for text in a script whose
+  letters join or stack (Arabic, Indic, Thai...), so a host's or user's choice can't break them.
+  Front text and spine text always use lining figures (Raleway's default ones are old-style).
 - **Background images (widget)**: a built-in background is held by ID alone
   (`form.bg_image_builtin`), so picking one downloads nothing up front. Previews render from its
   `previews_2700/` copy (`fetch_bg_preview`, a small LRU; tiles prefetch on hover) and exports from

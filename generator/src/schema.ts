@@ -31,6 +31,7 @@ export interface CoverSchema {
     title1_size?:number      // Relative font size multiplier (default 1.0)
     title1_weight?:number    // CSS-style numeric weight (default 700)
     title1_italic?:boolean
+    title1_tracking?:number   // Letter-spacing in em (default 0), see tracking.ts
     title1_color?:string     // Defaults to white/black for contrast against bg_color
 
     title2:string
@@ -38,6 +39,7 @@ export interface CoverSchema {
     title2_size?:number
     title2_weight?:number
     title2_italic?:boolean
+    title2_tracking?:number
     title2_color?:string     // Defaults to title1_color
 
     title3:string
@@ -45,6 +47,7 @@ export interface CoverSchema {
     title3_size?:number
     title3_weight?:number
     title3_italic?:boolean
+    title3_tracking?:number
     title3_color?:string     // Defaults to title1_color
 
     title_alignment?:'center'|'left'|'right'
@@ -58,6 +61,7 @@ export interface CoverSchema {
     subtitle_size?:number
     subtitle_weight?:number
     subtitle_italic?:boolean
+    subtitle_tracking?:number
     subtitle_color?:string
     subtitle_alignment?:'center'|'left'|'right'
     subtitle_position:TitlePosition
@@ -70,6 +74,7 @@ export interface CoverSchema {
     author_size?:number
     author_weight?:number
     author_italic?:boolean
+    author_tracking?:number
     author_color?:string
     author_alignment?:'center'|'left'|'right'
     author_position:TitlePosition
@@ -182,6 +187,7 @@ export const cover_schema = z.object({
     title1_size: z.number().positive().optional(),
     title1_weight: z.number().int().min(100).max(900).optional(),
     title1_italic: z.boolean().optional(),
+    title1_tracking: z.number().min(-0.1).max(0.5).optional(),
     title1_color: hsl_color.optional(),
 
     title2: z.string().default(''),
@@ -189,6 +195,7 @@ export const cover_schema = z.object({
     title2_size: z.number().positive().optional(),
     title2_weight: z.number().int().min(100).max(900).optional(),
     title2_italic: z.boolean().optional(),
+    title2_tracking: z.number().min(-0.1).max(0.5).optional(),
     title2_color: hsl_color.optional(),
 
     title3: z.string().default(''),
@@ -196,6 +203,7 @@ export const cover_schema = z.object({
     title3_size: z.number().positive().optional(),
     title3_weight: z.number().int().min(100).max(900).optional(),
     title3_italic: z.boolean().optional(),
+    title3_tracking: z.number().min(-0.1).max(0.5).optional(),
     title3_color: hsl_color.optional(),
 
     title_alignment: z.enum(['center', 'left', 'right']).optional(),
@@ -209,6 +217,7 @@ export const cover_schema = z.object({
     subtitle_size: z.number().positive().optional(),
     subtitle_weight: z.number().int().min(100).max(900).optional(),
     subtitle_italic: z.boolean().optional(),
+    subtitle_tracking: z.number().min(-0.1).max(0.5).optional(),
     subtitle_color: hsl_color.optional(),
     subtitle_alignment: z.enum(['center', 'left', 'right']).optional(),
     subtitle_position: z.enum(['top', 'middle', 'bottom']),
@@ -221,6 +230,7 @@ export const cover_schema = z.object({
     author_size: z.number().positive().optional(),
     author_weight: z.number().int().min(100).max(900).optional(),
     author_italic: z.boolean().optional(),
+    author_tracking: z.number().min(-0.1).max(0.5).optional(),
     author_color: hsl_color.optional(),
     author_alignment: z.enum(['center', 'left', 'right']).optional(),
     author_position: z.enum(['top', 'middle', 'bottom']),

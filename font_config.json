@@ -1,8 +1,8 @@
 {
     "noto_group": "Compatible with most languages",
     "curated": [
-        {"family": "Dancing Script", "group": "Styles", "style": "serif"},
-        {"family": "Caveat", "group": "Styles", "style": "sans"},
+        {"family": "Dancing Script", "group": "Styles", "style": "serif", "connected": true},
+        {"family": "Caveat", "group": "Styles", "style": "sans", "connected": true},
         {"family": "Playpen Sans", "group": "Styles", "style": "sans"},
         {"family": "Raleway", "group": "Styles", "style": "sans"},
         {"family": "Special Elite", "group": "Styles", "style": "serif"},

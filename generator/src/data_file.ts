@@ -9,6 +9,7 @@ import type {ResolvedColors} from './design.js'
 import type {FontSizes} from './font_sizes.js'
 import {SCHEMA_DEFAULTS} from './defaults.js'
 import {border_reach} from './borders.js'
+import {effective_tracking} from './tracking.js'
 
 // Width of the home-print white matte round each face
 const HOME_MARGIN_MM = 8
@@ -16,8 +17,10 @@ const HOME_MARGIN_MM = 8
 // Corner radius of the artwork's window in the home-print matte, the same on every page size
 const HOME_CORNER_MM = 3
 
-// Space between a border and the text inside it, as a fraction of the border's area's shorter side
+// Space between a border and the text inside it, as a fraction of the border's area's shorter
+// side: above and below it, and (more, since letter-spaced titles run the full width) beside it
 const BORDER_TEXT_GAP = 0.03
+const BORDER_TEXT_GAP_X = 0.09
 
 /** Helper: emit a Typst #let binding for a millimetre value */
 function mmval(name:string, mm:number):string {
@@ -215,6 +218,19 @@ export function build_data_file(
     lines.push(bool('spine_title_italic', schema.spine_title_italic ?? SCHEMA_DEFAULTS.spine_title_italic))
     lines.push(num('spine_author_weight', schema.spine_author_weight ?? SCHEMA_DEFAULTS.spine_author_weight))
     lines.push(bool('spine_author_italic', schema.spine_author_italic ?? SCHEMA_DEFAULTS.spine_author_italic))
+    // Letter-spacing per front field, left out where it would break the text (see tracking.ts)
+    const tracking_fields = [
+        ['title1', schema.title1, schema.title1_tracking, font_title1_family],
+        ['title2', schema.title2, schema.title2_tracking, font_title2_family],
+        ['title3', schema.title3, schema.title3_tracking, font_title3_family],
+        ['subtitle', schema.subtitle, schema.subtitle_tracking, font_subtitle_family],
+        ['author', schema.author, schema.author_tracking, font_author_family],
+    ] as const
+    for (const [field, text, tracking, family] of tracking_fields) {
+        const em = effective_tracking(text ?? '', tracking ?? SCHEMA_DEFAULTS[`${field}_tracking`],
+            family[0] ?? '')
+        lines.push(`#let ${field}_tracking = ${em}em`)
+    }
     lines.push(mmval('fs_back_blurb', font_sizes.back_blurb))
     lines.push(mmval('fs_spine_title', font_sizes.spine_title))
     lines.push(mmval('fs_spine_author', font_sizes.spine_author))
@@ -268,9 +284,10 @@ export function build_data_file(
         const area_short = Math.min(face_width_mm - spiral_margin_mm - border_inset_mm * 2,
             face_height_mm - border_inset_mm * 2)
         const reach = border_reach(schema.border)
-        const gap = area_short * BORDER_TEXT_GAP
-        front_margin_x_mm = Math.max(front_margin_mm, border_inset_mm + reach.x * area_short + gap)
-        front_margin_y_mm = Math.max(front_margin_mm, border_inset_mm + reach.y * area_short + gap)
+        const gap_x = area_short * BORDER_TEXT_GAP_X
+        const gap_y = area_short * BORDER_TEXT_GAP
+        front_margin_x_mm = Math.max(front_margin_mm, border_inset_mm + reach.x * area_short + gap_x)
+        front_margin_y_mm = Math.max(front_margin_mm, border_inset_mm + reach.y * area_short + gap_y)
     }
     lines.push(mmval('front_margin_x', front_margin_x_mm))
     lines.push(mmval('front_margin_y', front_margin_y_mm))

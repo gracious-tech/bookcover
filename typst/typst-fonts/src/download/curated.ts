@@ -17,6 +17,7 @@ export async function download_curated(fonts_dir:string, specs:CuratedFontSpec[]
                 style: spec.style,
                 files,
                 preview_file: pick_preview(files),
+                ...spec.connected && {connected: true},
             })
             console.log(` ${files.length} files`)
         } catch (err) {

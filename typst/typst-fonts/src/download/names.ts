@@ -213,13 +213,17 @@ export async function fix_font_names(
 ):Promise<void> {
     for (const file of files) {
         const data = await readFile(file.path).catch(() => null)
-        if (!data || typst_family(data)?.toLowerCase() === file.family.toLowerCase())
+        const visible = data && typst_family(data)
+        if (!data || visible?.toLowerCase() === file.family.toLowerCase())
             continue
+        // The family as written (ID 1), else as Typst reads it with style words trimmed: a cut
+        // outside the four core styles writes its style into ID 1 ("Merriweather 24pt Light")
         const records = read_name_records(data)
         const legacy = records.find(r => r.name_id === 1)?.value
-        if (legacy && same_family(records, file.family, legacy)) {
-            await writeFile(file.path, rename_font_family(data, legacy, file.family))
-            on_rename?.(file, legacy)
+        const from = [legacy, visible].find(name => name && same_family(records, file.family, name))
+        if (from) {
+            await writeFile(file.path, rename_font_family(data, from, file.family))
+            on_rename?.(file, from)
         }
     }
 }

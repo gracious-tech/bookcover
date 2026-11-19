@@ -237,6 +237,7 @@ export function build_schema(
         title1_size: form.title1_size,
         title1_weight: form.title1_weight,
         title1_italic: form.title1_italic,
+        title1_tracking: form.title1_tracking,
         title1_color: hex_override_to_hsl(form.title1_color) ?? undefined,
 
         title2: q(form.title2),
@@ -244,6 +245,7 @@ export function build_schema(
         title2_size: form.title2_size,
         title2_weight: form.title2_weight,
         title2_italic: form.title2_italic,
+        title2_tracking: form.title2_tracking,
         title2_color: hex_override_to_hsl(form.title2_color) ?? undefined,
 
         title3: q(form.title3),
@@ -251,6 +253,7 @@ export function build_schema(
         title3_size: form.title3_size,
         title3_weight: form.title3_weight,
         title3_italic: form.title3_italic,
+        title3_tracking: form.title3_tracking,
         title3_color: hex_override_to_hsl(form.title3_color) ?? undefined,
 
         title_alignment: form.title_alignment,
@@ -264,6 +267,7 @@ export function build_schema(
         subtitle_size: form.subtitle_size,
         subtitle_weight: form.subtitle_weight,
         subtitle_italic: form.subtitle_italic,
+        subtitle_tracking: form.subtitle_tracking,
         subtitle_color: hex_override_to_hsl(form.subtitle_color) ?? undefined,
         subtitle_alignment: form.subtitle_alignment,
         subtitle_position: form.subtitle_position,
@@ -276,6 +280,7 @@ export function build_schema(
         author_size: form.author_size,
         author_weight: form.author_weight,
         author_italic: form.author_italic,
+        author_tracking: form.author_tracking,
         author_color: hex_override_to_hsl(form.author_color) ?? undefined,
         author_alignment: form.author_alignment,
         author_position: form.author_position,

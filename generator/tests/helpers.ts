@@ -20,6 +20,9 @@ const TEST_MANIFEST:BundledFont[] = [
         files: ['PlayfairDisplay-Regular.ttf'], preview_file: 'PlayfairDisplay-Regular.ttf'},
     {family: 'Test Sans', group: 'Sans', style: 'sans',
         files: ['TestSans-Regular.ttf'], preview_file: 'TestSans-Regular.ttf'},
+    // A connected script (letters join), which takes no letter-spacing
+    {family: 'Test Script', group: 'Styles', style: 'serif',
+        files: ['TestScript-Regular.ttf'], preview_file: 'TestScript-Regular.ttf', connected: true},
 ]
 
 /** Load the stand-in manifest — anything touching fonts.ts or build() needs this first, since

@@ -30,6 +30,7 @@ export interface EmbedFormState {
     title1_size: number  // Text size is a relative x0.5 -> x2 modifier on the default font size
     title1_weight: number  // CSS-style numeric weight
     title1_italic: boolean
+    title1_tracking: number
     title1_color: string | null  // Defaults to white/black 90% opacity on primary color
 
     // title2 style defaults to whatever title1 has
@@ -38,6 +39,7 @@ export interface EmbedFormState {
     title2_size: number
     title2_weight: number
     title2_italic: boolean
+    title2_tracking: number
     title2_color: string | null
 
     // title3 style defaults to whatever title1 has
@@ -46,6 +48,7 @@ export interface EmbedFormState {
     title3_size: number
     title3_weight: number
     title3_italic: boolean
+    title3_tracking: number
     title3_color: string | null
 
     title_alignment:'center'|'left'|'right'
@@ -59,6 +62,7 @@ export interface EmbedFormState {
     subtitle_size: number
     subtitle_weight: number
     subtitle_italic: boolean
+    subtitle_tracking: number
     subtitle_color: string | null
     subtitle_alignment:'center'|'left'|'right'
     subtitle_position:'top'|'middle'|'bottom'
@@ -71,6 +75,7 @@ export interface EmbedFormState {
     author_size: number
     author_weight: number
     author_italic: boolean
+    author_tracking: number
     author_color: string | null
     author_alignment:'center'|'left'|'right'
     author_position:'top'|'middle'|'bottom'

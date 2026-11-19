@@ -48,14 +48,24 @@ fonts on top:
 {
     "noto_group": "Noto",
     "curated": [
-        {"family": "Playfair Display", "group": "Display", "style": "serif"}
+        {"family": "Playfair Display", "group": "Display", "style": "serif"},
+        {"family": "Dancing Script", "group": "Script", "style": "serif", "connected": true}
     ]
 }
 ```
 
+`connected` marks a script whose letters join, so an app knows not to letter-space it; it's
+copied into the manifest entry. Each Google Fonts family (curated, and the Noto Serif/Sans base)
+gets its Regular, Bold, Italic and Bold Italic static files, plus Light and Light Italic where the
+family has them. The `_noto/` fallbacks stay at their upstream weights.
+
 Output is `<fonts_dir>/manifest.json` (curated fonts) plus `<fonts_dir>/<family>/` and
-`<fonts_dir>/_noto/<family>/` directories of `.ttf` files. Re-running skips families already on
-disk.
+`<fonts_dir>/_noto/<family>/` directories of `.ttf` files. Re-running downloads only files not
+already on disk, so a weight added since an earlier run is fetched into an existing tree.
+
+`font_urls_for(prefix, families, light_families?)` leaves Light files out (`is_light_file()`)
+except for the families listed as set light, so they cost nothing to a document that doesn't use
+them. `resolve_font_dirs` passes whole family directories, so Light is always there on Node.
 
 ### Removing overlaps for print
 

@@ -4,7 +4,7 @@
 // specific compiler library — the caller wires the returned blob URLs into whatever
 // loadFonts()-style API it uses.
 
-import {init_fonts, get_bundled_font, get_noto_font} from './index.js'
+import {init_fonts, get_bundled_font, get_noto_font, is_light_file} from './index.js'
 
 import type {BundledFont, CustomFont} from './index.js'
 
@@ -58,9 +58,11 @@ export function font_file_url(fonts_prefix:string, family:string, file:string, i
         : join_path(fonts_prefix, encodeURIComponent(family), file)
 }
 
-// All file URLs needed for a set of font families (curated + Noto fallback alike). Requires
-// load_fonts_prefix() to have run first.
-export function font_urls_for(fonts_prefix:string, families:string[]):string[] {
+// All file URLs needed for a set of font families (curated + Noto fallback alike), leaving out
+// Light files except for `light_families`. Requires load_fonts_prefix() to have run first.
+export function font_urls_for(fonts_prefix:string, families:string[],
+        light_families:Iterable<string> = []):string[] {
+    const light = new Set(light_families)
     const urls:string[] = []
     for (const family of families) {
         const bundled = get_bundled_font(family)
@@ -68,6 +70,9 @@ export function font_urls_for(fonts_prefix:string, families:string[]):string[] {
         const font = bundled ?? noto
         if (!font) continue
         for (const file of font.files) {
+            // Light cuts only for the families text actually sets light, so they cost nothing
+            // to any cover that doesn't
+            if (is_light_file(file) && !light.has(family)) continue
             urls.push(font_file_url(fonts_prefix, family, file, !bundled))
         }
     }

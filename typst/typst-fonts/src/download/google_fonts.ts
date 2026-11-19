@@ -2,26 +2,17 @@
 // Shared Google Fonts download-list fetch/weight-resolution logic, used for both the
 // mandatory Noto Serif/Sans base and arbitrary caller-supplied curated fonts.
 
-import {writeFile, mkdir, access, readdir} from 'node:fs/promises'
+import {writeFile, mkdir, access} from 'node:fs/promises'
 import {join, basename} from 'node:path'
 
 const API = 'https://fonts.google.com/download/list'
-const WEIGHTS = ['Regular', 'Bold', 'Italic', 'BoldItalic']
+// The static weights fetched for each family: the four core ones plus Light, where it exists
+const WEIGHTS = ['Regular', 'Bold', 'Italic', 'BoldItalic', 'Light', 'LightItalic']
 
 // Download a family's static TTF files into <fonts_dir>/<family>/ and return the filenames
 export async function download_font(fonts_dir:string, family:string):Promise<string[]> {
     const dir = join(fonts_dir, family)
     const base = family.replace(/\s+/g, '')
-
-    // Skip if Regular already exists — assume the family was fully downloaded
-    const regular_path = join(dir, `${base}-Regular.ttf`)
-    try {
-        await access(regular_path)
-        return (await readdir(dir)).filter(f => f.endsWith('.ttf'))
-    } catch {
-        // File doesn't exist, proceed with download
-    }
-
     await mkdir(dir, {recursive: true})
 
     // Fetch API response and strip )]}' security prefix

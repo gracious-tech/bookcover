@@ -10,6 +10,7 @@ import {get_bundled_font, base_font, font_style,
 import type {CjkVariant} from 'typst-fonts'
 import {resolve_font_configs} from './design.js'
 import {default_spine_title} from './utils.js'
+import {SCHEMA_DEFAULTS} from './defaults.js'
 
 // Collect all unique font families needed for a schema (base font always included first)
 export function collect_fonts(schema:CoverSchema):string[] {
@@ -93,6 +94,29 @@ export function collect_fallback_fonts(schema:CoverSchema):string[] {
             fallback.add(family)
     }
     return [...fallback]
+}
+
+// Every font family the schema sets in a light weight (below Regular), with its fallbacks: the
+// families whose Light files a render needs, which loaders leave out otherwise (see typst-fonts's
+// font_urls_for). The blurb has no weight setting of its own, so it never needs them
+export function collect_light_fonts(schema:CoverSchema):string[] {
+    const fields = schema_fields(schema)
+    const weights = [schema.title1_weight, schema.title2_weight, schema.title3_weight,
+        schema.subtitle_weight, schema.author_weight, undefined, schema.spine_title_weight,
+        schema.spine_author_weight]
+    const defaults = [SCHEMA_DEFAULTS.title1_weight, SCHEMA_DEFAULTS.title2_weight,
+        SCHEMA_DEFAULTS.title3_weight, SCHEMA_DEFAULTS.subtitle_weight,
+        SCHEMA_DEFAULTS.author_weight, 400, SCHEMA_DEFAULTS.spine_title_weight,
+        SCHEMA_DEFAULTS.spine_author_weight]
+    const light = new Set<string>()
+    fields.forEach(({text, config}, i) => {
+        if ((weights[i] ?? defaults[i]!) >= 400) return
+        light.add(config.family)
+        const style = font_style(config.family, config.style)
+        for (const family of resolve_fallback_chain(text, resolve_field_cjk_variant(schema, text), style))
+            light.add(family)
+    })
+    return [...light]
 }
 
 // Collect every font family a schema needs to render correctly: explicit font choices (as

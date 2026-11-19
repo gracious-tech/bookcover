@@ -185,6 +185,31 @@ describe('build output', () => {
         expect(mm(framed, 'front_content_w')).toBeLessThanOrEqual(mm(plain, 'front_content_w'))
     })
 
+    it('keeps text further from a border\'s sides than from its top and bottom', async () => {
+        const mm = (data:string, name:string) => parseFloat(binding(data, name) ?? '')
+        // A plain line reaches in equally (and barely) all round, so only the gaps differ
+        const data = decoder.decode((await build(make_schema({border: 'line', margin_front: 0})))
+            .files.get('_data.typ'))
+        expect(mm(data, 'front_margin_x')).toBeGreaterThan(mm(data, 'front_margin_y') + 5)
+    })
+
+    it('emits each front field\'s letter-spacing, leaving it out where it would break text',
+            async () => {
+        const data = decoder.decode((await build(make_schema({
+            title1: 'PSALMS', title1_tracking: 0.22,
+            title2: 'المزامير', title2_tracking: 0.22,
+            title3: 'Psalms', title3_font: {family: 'Test Script'}, title3_tracking: 0.15,
+            subtitle: 'BEREAN STANDARD BIBLE', subtitle_tracking: -0.03,
+            author: 'Anon',
+        }))).files.get('_data.typ'))
+        expect(binding(data, 'title1_tracking')).toBe('0.22em')
+        // Arabic letters join, and so does a connected script font
+        expect(binding(data, 'title2_tracking')).toBe('0em')
+        expect(binding(data, 'title3_tracking')).toBe('0em')
+        expect(binding(data, 'subtitle_tracking')).toBe('-0.03em')
+        expect(binding(data, 'author_tracking')).toBe('0em')
+    })
+
     it('renders a vector background as a stretched full-wrap image', async () => {
         const {files} = await build(make_schema({bg_vector_id: 'big-leaf-cluster'}))
         expect(files.has('background.svg')).toBe(true)

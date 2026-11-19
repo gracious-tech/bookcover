@@ -1,7 +1,8 @@
 
 import {describe, it, expect, beforeAll} from 'vitest'
 
-import {collect_fonts, collect_all_fonts, collect_fallback_fonts, all_fonts_bundled,
+import {collect_fonts, collect_all_fonts, collect_fallback_fonts, collect_light_fonts,
+    all_fonts_bundled,
     resolve_cjk_variant, resolve_field_cjk_variant} from '../src/fonts.js'
 import {make_schema, init_test_fonts} from './helpers.js'
 
@@ -76,6 +77,27 @@ describe('collect_fallback_fonts', () => {
         const fallback = collect_fallback_fonts(make_schema({blurb: `${JAPANESE}${SIMPLIFIED}`}))
         expect(fallback).toContain('Noto Serif JP')
         expect(fallback).toContain('Noto Serif SC')
+    })
+})
+
+
+describe('collect_light_fonts', () => {
+
+    it('lists nothing when no field is set lighter than Regular', () => {
+        expect(collect_light_fonts(make_schema({title1: 'A', subtitle: 'B', subtitle_weight: 400})))
+            .toEqual([])
+    })
+
+    it('lists the family of each light field, with the fallbacks its text needs', () => {
+        const schema = make_schema({title1: 'A', subtitle: 'ΨΑΛΜΟΙ', subtitle_weight: 300,
+            subtitle_font: {family: 'Test Sans'}, author: 'C', author_weight: 300})
+        const light = collect_light_fonts(schema)
+        expect(light).toContain('Test Sans')
+        // The author's font falls back to the subtitle's
+        expect(light.filter(family => family === 'Test Sans')).toHaveLength(1)
+        // Greek in a sans field falls back to Noto Sans
+        expect(light).toContain('Noto Sans')
+        expect(light).not.toContain('Noto Serif')
     })
 })
 

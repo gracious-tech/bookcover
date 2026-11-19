@@ -5,7 +5,7 @@
 
 export {init_fonts} from './manifest.js'
 export type {BundledFont, FontsData} from './manifest.js'
-export {get_fonts, get_bundled_font, base_font, font_style} from './manifest.js'
+export {get_fonts, get_bundled_font, base_font, font_style, is_light_file} from './manifest.js'
 
 export type {CjkVariant, FontStyle, NotoFont, NotoManifest, CjkSegment} from './noto.js'
 export {get_noto_font, detect_scripts, detect_cjk_variant, field_cjk_variant,
