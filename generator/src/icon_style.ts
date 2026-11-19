@@ -7,6 +7,7 @@
 // A few curated icons draw several parts as one outline (a clef merged with its stave lines), so
 // they come cut into pieces by hand instead (generator/preset_icon_splits/)
 
+import chroma from 'chroma-js'
 import svgpath from 'svgpath'
 
 import {slot_tones} from './vector_backgrounds.js'
@@ -37,6 +38,9 @@ const MEDALLION_FACE = 47.75
 const MEDALLION_ICON = 76
 const MEDALLION_CLEARANCE = 4
 
+// How far each of an icon's colours on a medallion is mixed from C1 towards white
+const MEDALLION_TINTS = [0.85, 0.6]
+
 // Points sampled along each curve when measuring a piece's outline
 const CURVE_SAMPLES = 8
 
@@ -60,11 +64,10 @@ interface Piece {
  * The colours to style an icon with, from its base colour (C1). By default the pieces take C1's
  * dark, base and light tones. With `hues` (C1, C2 and C3 of the palette) they take those hues
  * instead. On a medallion the face is C1 with a dark rim, and the icon is stamped out of it in
- * the cover's `background` colour and its dark tone (or light tones of C2 and C3 with hues).
+ * two pale tints of C1 (or light tones of C2 and C3 with hues).
  * A one-piece icon's shadow is always C1's dark tone, whether it falls on the cover or the face.
  */
-export function icon_palette(base:string, hues:string[] | null, medallion:boolean,
-        background:string):IconPalette {
+export function icon_palette(base:string, hues:string[] | null, medallion:boolean):IconPalette {
     const [c1, c1_dark, c1_light] = slot_tones(base)
     const second = hues?.[1] ?? c1_dark
     const third = hues?.[2] ?? c1_light
@@ -84,8 +87,10 @@ export function icon_palette(base:string, hues:string[] | null, medallion:boolea
         return {pieces: [light_of(second), light_of(third)], shadow: c1_dark, disc: c1,
             ring: c1_dark}
     }
-    const [bg, bg_dark] = slot_tones(background)
-    return {pieces: [bg, bg_dark], shadow: c1_dark, disc: c1, ring: c1_dark}
+    // Pale tints of C1, mixed most of the way to white, stand out on its face and stay in its
+    // colour family
+    const tint = (amount:number) => chroma.mix(c1, '#ffffff', amount, 'rgb').hex()
+    return {pieces: MEDALLION_TINTS.map(tint), shadow: c1_dark, disc: c1, ring: c1_dark}
 }
 
 

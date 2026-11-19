@@ -236,8 +236,8 @@ export async function build(
         const split = find_preset_icon_split(schema_resolved.icon_id)
 
         // The spine shows the same styled icon as the front, only smaller
-        const svg = style_icon(await load_icon(schema_resolved.icon_id), icon_palette(color_main,
-            hues, medallion, parse_color(colors.front_background).hex()), medallion, split)
+        const svg = style_icon(await load_icon(schema_resolved.icon_id),
+            icon_palette(color_main, hues, medallion), medallion, split)
         icon_main = {data: encoder.encode(svg), ext: '.svg'}
         icon_spine = icon_main
     }

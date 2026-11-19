@@ -1,5 +1,6 @@
 
 import {describe, it, expect} from 'vitest'
+import chroma from 'chroma-js'
 
 import {split_pieces, style_icon, icon_palette} from '../src/icon_style.js'
 import type {IconPalette} from '../src/icon_style.js'
@@ -177,25 +178,28 @@ describe('icon_palette', () => {
     const [c1, c1_dark, c1_light] = slot_tones(BASE)
 
     it('draws pieces in C1\'s tones, with a shadow in its dark tone, by default', () => {
-        expect(icon_palette(BASE, null, false, '#ffffff')).toMatchObject({
+        expect(icon_palette(BASE, null, false)).toMatchObject({
             pieces: [c1, c1_dark, c1_light], shadow: c1_dark})
     })
 
     it('draws pieces in the three hues, with the same dark shadow, with hues', () => {
         const hues = [BASE, '#be89b3', '#76538e']
-        expect(icon_palette(BASE, hues, false, '#ffffff')).toMatchObject({pieces: hues, shadow: c1_dark})
+        expect(icon_palette(BASE, hues, false)).toMatchObject({pieces: hues, shadow: c1_dark})
     })
 
-    it('stamps the icon out of a C1 face in the background\'s tones for a medallion', () => {
-        const background = '#f8bbd0'
-        const [bg, bg_dark] = slot_tones(background)
-        expect(icon_palette(BASE, null, true, background)).toMatchObject({
-            disc: c1, ring: c1_dark, pieces: [bg, bg_dark], shadow: c1_dark})
+    it('stamps the icon out of a C1 face in pale tints of C1 for a medallion', () => {
+        const palette = icon_palette(BASE, null, true)
+        expect(palette).toMatchObject({disc: c1, ring: c1_dark, shadow: c1_dark})
+        // Each tint keeps C1's hue and is lighter than the face, the first the palest
+        const [palest, pale] = palette.pieces.map(hex => chroma(hex))
+        expect(Math.abs(palest!.get('hsl.h') - chroma(c1).get('hsl.h'))).toBeLessThan(3)
+        expect(palest!.luminance()).toBeGreaterThan(pale!.luminance())
+        expect(pale!.luminance()).toBeGreaterThan(chroma(c1).luminance())
     })
 
     it('draws light tones of C2 and C3 on a C1 face for a medallion with hues', () => {
         const hues = [BASE, '#be89b3', '#76538e']
-        expect(icon_palette(BASE, hues, true, '#ffffff').pieces)
+        expect(icon_palette(BASE, hues, true).pieces)
             .toEqual([slot_tones(hues[1]!)[2], slot_tones(hues[2]!)[2]])
     })
 })
