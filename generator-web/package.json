@@ -1,6 +1,6 @@
 {
     "name": "bookcover-web",
-    "version": "0.28.1",
+    "version": "0.29.0",
     "license": "MIT-0",
     "repository": {
         "type": "git",
@@ -44,7 +44,7 @@
         "@myriaddreamin/typst-ts-renderer": "0.7.0",
         "@myriaddreamin/typst-ts-web-compiler": "0.7.0",
         "@myriaddreamin/typst.ts": "0.7.0",
-        "bookcover-core": "^0.28.1",
+        "bookcover-core": "^0.29.0",
         "typst-fonts": "^0.1.4"
     },
     "sideEffects": false
