@@ -81,9 +81,9 @@ test('the title style popover changes the cover', async ({page}) => {
     await popover.getByRole('button', {name: 'Align left'}).click()
     svg = await wait_for_new_cover(page, svg)
 
-    // Position on the cover (a USelect inside the popover)
-    await popover.getByRole('combobox', {name: 'Position on cover'}).click()
-    await page.getByRole('option', {name: 'Bottom', exact: true}).click()
+    // Position on the cover (toggle buttons inside the popover)
+    await popover.getByRole('group', {name: 'Position on cover'})
+        .getByRole('button', {name: 'Bottom', exact: true}).click()
     await wait_for_new_cover(page, svg)
 })
 
@@ -95,15 +95,15 @@ test('the weight and letter spacing choices change the cover', async ({page}) =>
     const popover = page.getByRole('dialog')
 
     // The demo title is bold, so Regular lightens it
-    await popover.getByRole('combobox', {name: 'Weight'}).click()
-    await page.getByRole('option', {name: 'Regular', exact: true}).click()
+    await popover.getByRole('group', {name: 'Weight'})
+        .getByRole('button', {name: 'Regular', exact: true}).click()
     svg = await wait_for_new_cover(page, svg)
 
     // Spacing starts at Normal; Wider spaces the letters out
-    const spacing = popover.getByRole('combobox', {name: 'Letter spacing'})
-    await expect(spacing).toHaveText(/Normal/)
-    await spacing.click()
-    await page.getByRole('option', {name: 'Wider', exact: true}).click()
+    const spacing = popover.getByRole('group', {name: 'Letter spacing'})
+    await expect(spacing.getByRole('button', {name: 'Normal', exact: true}))
+        .toHaveAttribute('aria-pressed', 'true')
+    await spacing.getByRole('button', {name: 'Wider', exact: true}).click()
     await wait_for_new_cover(page, svg)
     expect(log.errors).toEqual([])
 })

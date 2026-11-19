@@ -623,23 +623,12 @@ div(class="flex flex-col gap-1")
         )
 
 //- Icon position — the same top/middle/bottom boxes as the text, plus the offset corner
-UFieldGroup(
+ToggleGroup(
     v-if="form.icon_id"
-    role="group"
-    :aria-label="t('font_style.position_label')"
-    class="w-full"
+    v-model="form.icon_position"
+    :items="icon_position_items"
+    :label="t('font_style.position_label')"
 )
-    UButton(
-        v-for="item in icon_position_items"
-        :key="item.value"
-        type="button"
-        color="neutral"
-        :variant="form.icon_position === item.value ? 'solid' : 'outline'"
-        :aria-pressed="form.icon_position === item.value"
-        size="sm"
-        class="flex-1 justify-center"
-        @click="form.icon_position = item.value"
-    ) {{ item.label }}
 
 //- Icon style: on a disc of colour, and in three hues derived from its colour rather than tones
 div(v-if="form.icon_id" class="flex flex-wrap gap-x-4 gap-y-1")
@@ -701,6 +690,8 @@ import {clipboard_read_possible} from '../../clipboard'
 import ColorPicker from './ColorPicker.vue'
 import ColorSwatch from './ColorSwatch.vue'
 import LogSlider from '../LogSlider.vue'
+import ToggleGroup from '../ToggleGroup.vue'
+import type {ToggleItem} from '../ToggleGroup.vue'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import SidebarPickerDialog from './SidebarPickerDialog.vue'
 
@@ -1052,7 +1043,7 @@ function on_custom_icon_input(e:Event): void {
 
 // Icon position options, sharing the text fields' top/middle/bottom labels
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
-const icon_position_items = computed<{label:string, value:FormState['icon_position']}[]>(() => [
+const icon_position_items = computed<ToggleItem<FormState['icon_position']>[]>(() => [
     {label: t('font_style.position_top'), value: 'top'},
     {label: t('font_style.position_middle'), value: 'middle'},
     {label: t('font_style.position_bottom'), value: 'bottom'},

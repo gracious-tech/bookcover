@@ -27,13 +27,12 @@ div(class="p-3 flex flex-col gap-4 w-100")
 
     //- Weight (Light only where the font has a Light cut) and italic
     div(class="flex items-end gap-4")
-        div(class="flex flex-col gap-1 w-36")
+        div(class="flex flex-col gap-1")
             span(class="text-xs font-semibold") {{ t('font_style.weight_label') }}
-            USelect(
+            ToggleGroup(
                 :modelValue="weight_option"
                 :items="WEIGHT_ITEMS"
-                :aria-label="t('font_style.weight_label')"
-                size="sm"
+                :label="t('font_style.weight_label')"
                 @update:modelValue="$emit('update:weight', $event)"
             )
         UCheckbox(
@@ -44,14 +43,13 @@ div(class="p-3 flex flex-col gap-4 w-100")
         )
 
     //- Letter spacing — only for fields that have it, and never for a connected script font
-    div(v-if="tracking !== undefined" class="flex flex-col gap-1 w-36")
+    div(v-if="tracking !== undefined" class="flex flex-col gap-1")
         span(class="text-xs font-semibold") {{ t('font_style.tracking_label') }}
-        USelect(
+        ToggleGroup(
             :modelValue="tracking_option"
             :items="TRACKING_ITEMS"
             :disabled="connected"
-            :aria-label="t('font_style.tracking_label')"
-            size="sm"
+            :label="t('font_style.tracking_label')"
             @update:modelValue="$emit('update:tracking', $event)"
         )
 
@@ -64,14 +62,13 @@ div(class="p-3 flex flex-col gap-4 w-100")
             @update:modelValue="$emit('update:color', $event)"
         )
 
-    //- Position selector (top / middle / bottom) — only shown when prop is provided
-    div(v-if="position !== undefined" class="flex flex-col gap-1 w-50")
+    //- Position toggle buttons (top / middle / bottom) — only shown when prop is provided
+    div(v-if="position !== undefined" class="flex flex-col gap-1")
         span(class="text-xs font-semibold") {{ t('font_style.position_label') }}
-        USelect(
+        ToggleGroup(
             :modelValue="position"
             :items="POSITION_OPTIONS"
-            :aria-label="t('font_style.position_label')"
-            size="sm"
+            :label="t('font_style.position_label')"
             @update:modelValue="$emit('update:position', $event)"
         )
 
@@ -119,6 +116,9 @@ import {TRACKING_OPTIONS, is_connected_font} from 'bookcover-web'
 import FontChooser from './FontChooser.vue'
 import ColorPicker from './ColorPicker.vue'
 import LogSlider from '../LogSlider.vue'
+import ToggleGroup from '../ToggleGroup.vue'
+
+import type {ToggleItem} from '../ToggleGroup.vue'
 
 const props = defineProps<{
     size:number
@@ -154,7 +154,7 @@ const has_light = computed(() =>
 
 // Weight choices: Light, Regular and Bold
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
-const WEIGHT_ITEMS = computed(() => [
+const WEIGHT_ITEMS = computed<ToggleItem<number>[]>(() => [
     {label: t('font_style.weight_light'), value: 300, disabled: !has_light.value},
     {label: t('font_style.weight_regular'), value: 400},
     {label: t('font_style.weight_bold'), value: 700},
@@ -170,7 +170,7 @@ const connected = computed(() => is_connected_font(family.value))
 
 // Letter spacing choices, from slightly tight to wider
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
-const TRACKING_ITEMS = computed(() => [
+const TRACKING_ITEMS = computed<ToggleItem<number>[]>(() => [
     {label: t('font_style.tracking_tight'), value: TRACKING_OPTIONS.tight},
     {label: t('font_style.tracking_normal'), value: TRACKING_OPTIONS.normal},
     {label: t('font_style.tracking_wide'), value: TRACKING_OPTIONS.wide},
@@ -187,7 +187,7 @@ const tracking_option = computed(() => {
 
 // Position options for the front cover box
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
-const POSITION_OPTIONS = computed(() => [
+const POSITION_OPTIONS = computed<ToggleItem<'top' | 'middle' | 'bottom'>[]>(() => [
     {label: t('font_style.position_top'), value: 'top'},
     {label: t('font_style.position_middle'), value: 'middle'},
     {label: t('font_style.position_bottom'), value: 'bottom'},
