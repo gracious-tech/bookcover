@@ -4,10 +4,10 @@
 import {get_bundled_font} from 'typst-fonts'
 
 
-/** The letter-spacing options an editor offers, in em. Tight stops just short of where heavy
- *  capitals (Bevan, bold Raleway) start to touch */
+/** The letter-spacing options an editor offers, in em. Tight is a visible step in from normal
+ *  for most fonts, though heavy serif capitals (Bevan) start to touch at it */
 export const TRACKING_OPTIONS = {
-    tight: -0.03,
+    tight: -0.05,
     normal: 0,
     wide: 0.15,
     wider: 0.22,

@@ -663,7 +663,7 @@ Full contract in that file's header.
   `collect_light_fonts()` names (the rest of a cover never downloads them). The widget's weight
   choice is Light / Regular / Bold, with Light greyed out for a family without it. Title lines,
   subtitle and author carry a `*_tracking` (em) field, offered as `TRACKING_OPTIONS` (tight
-  -0.03, normal 0, wide 0.15, wider 0.22); `effective_tracking()` (`tracking.ts`) emits 0 for a
+  -0.05, normal 0, wide 0.15, wider 0.22); `effective_tracking()` (`tracking.ts`) emits 0 for a
   connected script font (`connected` in `font_config.json`) and for text in a script whose
   letters join or stack (Arabic, Indic, Thai...), so a host's or user's choice can't break them.
   Front text and spine text always use lining figures (Raleway's default ones are old-style).

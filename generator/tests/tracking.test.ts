@@ -11,7 +11,7 @@ beforeAll(init_test_fonts)
 describe('TRACKING_OPTIONS', () => {
 
     it('runs from slightly tight to wide, with normal as none', () => {
-        expect(TRACKING_OPTIONS).toEqual({tight: -0.03, normal: 0, wide: 0.15, wider: 0.22})
+        expect(TRACKING_OPTIONS).toEqual({tight: -0.05, normal: 0, wide: 0.15, wider: 0.22})
     })
 })
 
