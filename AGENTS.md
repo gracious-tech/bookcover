@@ -730,6 +730,10 @@ For anyone choosing defaults, swatches or palettes, or drawing backgrounds, icon
   colours go through `avoid_olive()` in `design.ts`, which moves them toward amber or green
   (`generate_accent_tones()`, `slot_tones()`), and gradient ends never turn into that band.
   Run any new derivation of darker tones through it too.
+- **Spread greens**: greens are the hardest hues to tell apart, so accent tones near a green or
+  teal base read as one colour and the scene looks flat. On those bases the second tone is
+  terracotta and the third a blue 90° round from the first (`spread_green_tones()`), which the
+  user chose over keeping them near the base.
 - **Solid colours only**: the vector backgrounds' no-transparency rule (see Build) applies to
   anything drawn for a cover. Two heropatterns, `graph-paper` and `overcast`, still use
   `opacity=".5"`.

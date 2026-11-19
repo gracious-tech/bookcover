@@ -456,6 +456,18 @@ describe('generate_palette', () => {
         }
     })
 
+    it('spreads a green or teal base\'s accent_tones into warm, own and cool colors', () => {
+        // Three tones near a green read as one green, so the scene looked flat
+        for (const base of ['#c8e6c9', '#b2dfdb']) {
+            const [first, second, third] = generate_palette(base, 3, 'accent_tones').map(oklch_hue)
+            expect(Math.abs(second - 40), base).toBeLessThan(1.5)
+            expect(Math.abs(third - (first + 90)), base).toBeLessThan(1.5)
+        }
+        // Other bases keep their own tones
+        const blue = generate_palette('#bbdefb', 3, 'accent_tones').map(oklch_hue)
+        expect(Math.abs(blue[1] - 40)).toBeGreaterThan(20)
+    })
+
     it('produces valid hex for every scheme', () => {
         const schemes:PaletteScheme[] = ['triadic', 'analogous', 'split_complementary',
             'complementary', 'accent_tones']

@@ -186,13 +186,20 @@ const ACCENT_DARK_MIX_TARGET_WHITE = 0.35 // against a dark base, soften toward 
 // The least OKLCH hue difference kept between the first two accent tones once avoid_olive() has
 // moved either of them, which can otherwise land one right beside the other
 const ACCENT_MIN_HUE_GAP = 50
+// OKLCH hues of the green and teal bases whose accent tones spread wider (see
+// spread_green_tones): greens are hard to tell apart, so three tones near the base read as one
+const ACCENT_GREEN_HUES:[number, number] = [135, 200]
+// On those bases, the second tone's OKLCH hue (a warm terracotta) and how far round from the
+// first tone the third sits on the cool side (a blue)
+const ACCENT_GREEN_WARM_HUE = 40
+const ACCENT_GREEN_COOL_GAP = 90
 
 /**
  * Derive 'accent_tones' colors — a small fixed set of tones (see ACCENT_TONES) rather than an
  * evenly-spaced hue-harmony wheel, each softened by mixing back toward the base color so the
  * result reads as coordinated with it rather than clashing. Against a dark base, tones are
  * boosted lighter and mixed toward white instead, so pattern fills stay legible. Every tone is
- * kept out of olive (see avoid_olive).
+ * kept out of olive (see avoid_olive), and a green or teal base's tones are spread wider.
  */
 function generate_accent_tones(base:string, count:number):string[] {
     const base_color = parse_color(base)
@@ -208,11 +215,29 @@ function generate_accent_tones(base:string, count:number):string[] {
         raw.push(chroma.mix(tone_color, mix_target, ACCENT_TONE_MIX, 'rgb').hex())
     }
     const colors = raw.map(avoid_olive)
+    const [, base_c, base_oklch_h] = base_color.oklch()
+    if (base_c > 0.02 && base_oklch_h >= ACCENT_GREEN_HUES[0] && base_oklch_h <= ACCENT_GREEN_HUES[1]) {
+        return spread_green_tones(colors)
+    }
     // Where that moved either of the first two tones, keep the second apart from the first
     if (count >= 2 && (colors[0] !== raw[0] || colors[1] !== raw[1])) {
         colors[1] = hue_apart(colors[1], colors[0], ACCENT_MIN_HUE_GAP)
     }
     return colors
+}
+
+/** A green or teal base's accent tones with the second turned warm and the third cool (see
+ *  ACCENT_GREEN_WARM_HUE), each keeping its OKLCH lightness and chroma, so the three read as
+ *  three colours: the base's own, terracotta and blue */
+function spread_green_tones(colors:string[]):string[] {
+    const first_h = chroma(colors[0]).oklch()[2]
+    return colors.map((color, i) => {
+        const [l, c] = chroma(color).oklch()
+        const slot = i % ACCENT_TONES.length
+        if (slot === 1) return oklch_in_gamut(l, c, ACCENT_GREEN_WARM_HUE).hex()
+        if (slot === 2) return oklch_in_gamut(l, c, (first_h + ACCENT_GREEN_COOL_GAP) % 360).hex()
+        return color
+    })
 }
 
 /** A hex colour turned in hue (OKLCH, keeping lightness and chroma) to at least `gap` degrees
