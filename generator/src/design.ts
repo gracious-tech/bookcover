@@ -703,13 +703,17 @@ export function resolve_colors(schema:CoverSchema, image_regions?:ImageRegions |
         ? {back: chroma(region_hex(image_regions.back)), spine: chroma(region_hex(image_regions.spine))}
         : undefined
 
-    // Vivid image-sampled tint for a front-panel text field at the given position — null when
-    // there's no image (falls through to plain auto-contrast below)
+    // Vivid image-sampled tint for a front-panel text field at the given position, or plain white
+    // or near-black against what it sits on when auto_text_tint is off — null when there's no
+    // image (falls through to plain auto-contrast below)
     const front_bg_region = color_to_region(front_bg_color)
+    const tinted = schema.auto_text_tint ?? SCHEMA_DEFAULTS.auto_text_tint
     const tint_for = (position:TitlePosition):string | null => {
         if (!image_regions) return null
         const {top, bottom} = front_pair(coverage, image_regions)
         const backdrop = image_backdrop_for_position(position, coverage, image_regions, front_bg_region)
+        if (!tinted)
+            return auto_contrast_hex(region_hex(backdrop))
         return pick_vivid_tint([top, bottom], backdrop, min_contrast_for(position, backdrop))
     }
 

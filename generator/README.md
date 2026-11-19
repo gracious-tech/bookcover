@@ -46,6 +46,11 @@ Three title lines (`title1`, `title2`, `title3`) each share the same set of opti
 | `title_spacing` | `number?` | Gap between title lines as % of trim height |
 | `title_margin_top` | `number?` | Top margin as % of trim height |
 | `title_margin_bottom` | `number?` | Bottom margin as % of trim height |
+| `title_shrink_together` | `boolean?` | When one of the largest lines is too wide, every line and gap shrinks with it, keeping their relative sizes (default false: each line shrinks on its own) |
+| `auto_text_tint` | `boolean?` | Unset title/subtitle/author colours take a tint sampled from the image (default true); false makes them white or near-black, whichever reads better |
+
+A top title never reaches into a picture that starts a third of the way down the front
+(`front_partial`, `painted`, `feature`): it shrinks until its box ends above the picture.
 
 `title2` and `title3` have the same `_font`, `_size`, `_weight`, `_italic`, `_color` fields;
 `title2`/`title3` color defaults to `title1_color`.

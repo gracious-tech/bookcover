@@ -56,6 +56,10 @@ export interface EmbedFormState {
     title_spacing:number
     title_margin_top:number
     title_margin_bottom:number
+    // Lines keep their sizes relative to each other when one is too wide (see CoverSchema)
+    title_shrink_together:boolean
+    // Auto front text is tinted from the image, else plain white or near-black
+    auto_text_tint:boolean
 
     subtitle: string
     subtitle_font: string
