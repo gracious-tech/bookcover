@@ -443,6 +443,15 @@ third parties, and a non-browser client has to decode `br` (`curl` needs `--comp
   stands in front of the frame
 - `_helpers.typ` — `fit-to-width` and `shrink-to-width` scaling helpers used by cover.typ
 
+Title lines each shrink on their own when too wide, unless `title_shrink_together` is set: then
+the factor the widest of the largest lines needs scales every line and the gaps between them,
+so a host can set a hierarchy (big lines, small lead-ins) by relative size and have it hold at
+any book size, font or language. A top box whose picture starts a third of the way down
+(`front_partial`, `painted`, `feature`) is measured, and its title scaled down until the box
+ends above the picture, never below a quarter of its size.
+`auto_text_tint: false` swaps the image-sampled tint of unset front text for plain white or
+near-black against the same backdrop.
+
 ### Font logic (`typst/typst-fonts/` workspace)
 
 Generic, cover-app-agnostic font manifest/fallback logic, maintained here as a workspace and

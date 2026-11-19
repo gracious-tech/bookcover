@@ -261,6 +261,8 @@ export function build_schema(
         title_spacing: form.title_spacing,
         title_margin_top: form.title_margin_top,
         title_margin_bottom: form.title_margin_bottom,
+        title_shrink_together: form.title_shrink_together,
+        auto_text_tint: form.auto_text_tint,
 
         subtitle: q(form.subtitle),
         subtitle_font: build_font_config(form.subtitle_font, custom_fonts),

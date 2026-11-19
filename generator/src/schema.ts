@@ -55,6 +55,12 @@ export interface CoverSchema {
     title_spacing?:number  // Gap between title1/title2 and title2/title3 as percent of trim height
     title_margin_top?:number  // All margins are a percent of trim height
     title_margin_bottom?:number
+    // When a title line is too wide, shrink every line (and the gaps) with it, so lines keep
+    // their sizes relative to each other (default false: each line shrinks on its own)
+    title_shrink_together?:boolean
+    // Unset front text colours (titles, subtitle, author) take a tint sampled from the image
+    // (default true); false makes them plain white or near-black, whichever reads better
+    auto_text_tint?:boolean
 
     subtitle:string
     subtitle_font?:FontConfig
@@ -211,6 +217,8 @@ export const cover_schema = z.object({
     title_spacing: z.number().nonnegative().max(50).optional(),
     title_margin_top: z.number().nonnegative().max(50).optional(),
     title_margin_bottom: z.number().nonnegative().max(50).optional(),
+    title_shrink_together: z.boolean().optional(),
+    auto_text_tint: z.boolean().optional(),
 
     subtitle: z.string().default(''),
     subtitle_font: font_config.optional(),

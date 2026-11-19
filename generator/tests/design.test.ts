@@ -251,6 +251,29 @@ describe('resolve_colors with an image', () => {
             .front_author).toBe(WHITE)
     })
 
+    it('makes auto front text plain white or near-black with auto_text_tint off', () => {
+        // Saturated regions, where the tint would otherwise be a vivid hue
+        for (const [backdrop, expected] of [[region(220, 0.8, 0.2), WHITE],
+            [region(40, 0.8, 0.8), NEAR_BLACK]] as const) {
+            const colors = resolve_colors(make_schema(
+                {bg_image_coverage: 'front', auto_text_tint: false}), uniform_regions(backdrop))
+            expect(colors.front_title1).toBe(expected)
+            expect(colors.front_subtitle).toBe(expected)
+            expect(colors.front_author).toBe(expected)
+        }
+        // A tint is still the default
+        const tinted = resolve_colors(make_schema({bg_image_coverage: 'front'}),
+            uniform_regions(region(220, 0.8, 0.2)))
+        expect([WHITE, NEAR_BLACK]).not.toContain(tinted.front_title1)
+    })
+
+    it('contrasts plain text with the band above a front_partial picture', () => {
+        // A dark picture under a white band: the top title sits on the band, so it's dark
+        const colors = resolve_colors(make_schema({bg_image_coverage: 'front_partial',
+            bg_color: 'hsl(0deg, 0%, 100%)', auto_text_tint: false}), uniform_regions(region(0, 0, 0.05)))
+        expect(colors.front_title1).toBe(NEAR_BLACK)
+    })
+
     it('still honours explicit colors when an image is present', () => {
         const colors = resolve_colors(
             make_schema({title1_color: 'hsl(300deg, 50%, 50%)'}), uniform_regions(region(0, 0, 0.5)))

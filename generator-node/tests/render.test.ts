@@ -425,3 +425,84 @@ describe.skipIf(!have_typst || !have_fonts)('failure handling', () => {
         }
     })
 })
+
+
+/** Bounds of the pixels close to a pure colour in a rendered PNG, within the front panel */
+async function colour_bounds(file:string, schema:Record<string, unknown>, rgb:[number, number, number],
+    ppi:number):Promise<{top:number, bottom:number, height:number}> {
+    const front = calculate_pixel_crop_regions(resolve_dimensions(schema), ppi)
+        .find(region => region.label === 'front')!
+    const {data, info} = await sharp(file).removeAlpha().raw().toBuffer({resolveWithObject: true})
+    let [top, bottom] = [Infinity, -1]
+    for (let y = front.y; y < front.y + front.height; y++) {
+        for (let x = front.x; x < front.x + front.width; x++) {
+            const i = (y * info.width + x) * 3
+            if (rgb.every((value, c) => Math.abs(data[i + c] - value) < 20)) {
+                top = Math.min(top, y)
+                bottom = Math.max(bottom, y)
+            }
+        }
+    }
+    return {top, bottom, height: bottom - top + 1}
+}
+
+const RED:[number, number, number] = [255, 0, 0]
+const BLUE:[number, number, number] = [0, 0, 255]
+const GREEN:[number, number, number] = [0, 255, 0]
+
+
+describe.skipIf(!have_typst || !have_fonts)('fitting the title', () => {
+
+    // Capitals only, so every line's ink is exactly cap height tall
+    const LINES = {
+        bg_color: 'hsl(0deg, 0%, 100%)',
+        subtitle: '', author: '',
+        title1: 'HHH', title1_size: 1.5, title1_color: 'hsl(0deg, 100%, 50%)',
+        title2: 'HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH', title2_size: 1.5,
+        title2_color: 'hsl(240deg, 100%, 50%)',
+        title3: 'HH', title3_size: 0.75, title3_color: 'hsl(120deg, 100%, 50%)',
+    }
+
+    it('shrinks each line on its own by default', {timeout: RENDER_TIMEOUT}, async () => {
+        const schema = {...SCHEMA, ...LINES}
+        const result = await render('apart.png', {format: 'png', ppi: 100, schema})
+        const short = await colour_bounds(result.output_path, schema, RED, 100)
+        const long = await colour_bounds(result.output_path, schema, BLUE, 100)
+        // The long line shrinks to fit; the short one keeps its size
+        expect(short.height).toBeGreaterThan(long.height * 2)
+    })
+
+    it('keeps the lines\' relative sizes with title_shrink_together', {timeout: RENDER_TIMEOUT},
+        async () => {
+            const schema = {...SCHEMA, ...LINES, title_shrink_together: true}
+            // At a resolution where the small line is tall enough to measure its ratio
+            const result = await render('together.png', {format: 'png', ppi: 300, schema})
+            const short = await colour_bounds(result.output_path, schema, RED, 300)
+            const long = await colour_bounds(result.output_path, schema, BLUE, 300)
+            const small = await colour_bounds(result.output_path, schema, GREEN, 300)
+            // The two largest lines stay one size, and the small line half of it, within the
+            // pixel or two anti-aliasing adds
+            expect(Math.abs(short.height - long.height)).toBeLessThanOrEqual(2)
+            expect(small.height / short.height).toBeCloseTo(0.5, 1)
+        })
+
+    it('shrinks a top title that would reach into a lower-two-thirds picture',
+        {timeout: RENDER_TIMEOUT}, async () => {
+            const input_path = path.join(work_dir, 'input_band')
+            await fs.mkdir(input_path, {recursive: true})
+            const png = await sharp({create: {width: 60, height: 40, channels: 3,
+                background: {r: 0, g: 0, b: 255}}}).png().toBuffer()
+            await fs.writeFile(path.join(input_path, 'background.png'), png)
+            // Three big red lines, far taller than the band above the picture
+            const schema = {...SCHEMA, bg_color: 'hsl(0deg, 0%, 100%)', bg_image_coverage: 'front_partial',
+                subtitle: '', author: '', title_position: 'top', title_spacing: 6,
+                title1: 'HH', title2: 'HH', title3: 'HH', title1_size: 2, title2_size: 2,
+                title3_size: 2, title1_color: 'hsl(0deg, 100%, 50%)'}
+            const result = await render('band.png', {format: 'png', ppi: 100, input_path, schema})
+            const title = await colour_bounds(result.output_path, schema, RED, 100)
+            const picture = await colour_bounds(result.output_path, schema, BLUE, 100)
+            expect(title.bottom).toBeLessThan(picture.top)
+            // Still three lines' worth of title, not shrunk to nothing
+            expect(title.height).toBeGreaterThan((picture.top - title.top) / 2)
+        })
+})

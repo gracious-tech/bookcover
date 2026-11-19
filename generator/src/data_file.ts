@@ -315,6 +315,8 @@ export function build_data_file(
     lines.push(num('title_spacing', schema.title_spacing ?? SCHEMA_DEFAULTS.title_spacing))
     lines.push(num('title_margin_top', schema.title_margin_top ?? SCHEMA_DEFAULTS.title_margin_top))
     lines.push(num('title_margin_bottom', schema.title_margin_bottom ?? SCHEMA_DEFAULTS.title_margin_bottom))
+    lines.push(bool('title_shrink_together',
+        schema.title_shrink_together ?? SCHEMA_DEFAULTS.title_shrink_together))
     lines.push(num('subtitle_spacing', schema.subtitle_spacing ?? SCHEMA_DEFAULTS.subtitle_spacing))
     lines.push(num('subtitle_margin_top', schema.subtitle_margin_top ?? SCHEMA_DEFAULTS.subtitle_margin_top))
     lines.push(num('subtitle_margin_bottom', schema.subtitle_margin_bottom ?? SCHEMA_DEFAULTS.subtitle_margin_bottom))

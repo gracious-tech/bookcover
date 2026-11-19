@@ -378,40 +378,54 @@
 #let fs_subtitle = face_height * 0.025 * subtitle_size
 #let fs_author = face_height * 0.035 * author_size
 
-// Render a single title line with its per-title styling, shrunk to fit if too wide. Aligned
-// outside the shrink so a scaled-down line (narrower than the box) still sits where it should.
-// Figures are always lining, so numbers sit on the line with capitals (1 & 2 PETER)
-#let render_title(txt, font_family, size_mod, weight, is_italic, tracking, color, txt_dir) = {
-    if txt != "" {
-        box(
-            width: front_content_w,
-            align(title_alignment, shrink-to-width(
-                text(
-                    dir: txt_dir,
-                    font: font_family,
-                    size: fs_title_base * size_mod,
-                    fill: color,
-                    weight: weight,
-                    style: if is_italic { "italic" } else { "normal" },
-                    tracking: tracking,
-                    number-type: "lining",
-                    txt,
-                ),
-            )),
-        )
-    }
-}
+// Each title line's text and styling, leaving out empty ones so they don't create stack spacing
+// gaps
+#let title_lines = (
+    (txt: title1, family: font_title1_family, size: title1_size, weight: title1_weight,
+        italic: title1_italic, tracking: title1_tracking, color: color_front_title1, dir: title1_dir),
+    (txt: title2, family: font_title2_family, size: title2_size, weight: title2_weight,
+        italic: title2_italic, tracking: title2_tracking, color: color_front_title2, dir: title2_dir),
+    (txt: title3, family: font_title3_family, size: title3_size, weight: title3_weight,
+        italic: title3_italic, tracking: title3_tracking, color: color_front_title3, dir: title3_dir),
+).filter(line => line.txt != "")
 
-// Render each title line, then filter out empty ones so they don't create stack spacing gaps
-#let title_lines_rendered = stack(
-    dir: ttb,
-    spacing: face_height * title_spacing / 100,
-    ..(
-        render_title(title1, font_title1_family, title1_size, title1_weight, title1_italic, title1_tracking, color_front_title1, title1_dir),
-        render_title(title2, font_title2_family, title2_size, title2_weight, title2_italic, title2_tracking, color_front_title2, title2_dir),
-        render_title(title3, font_title3_family, title3_size, title3_weight, title3_italic, title3_tracking, color_front_title3, title3_dir),
-    ).filter(x => x != none),
+// A title line's text at a size multiplier. Figures are always lining, so numbers sit on the
+// line with capitals (1 & 2 PETER)
+#let title_text(line, size_mod) = text(
+    dir: line.dir,
+    font: line.family,
+    size: fs_title_base * size_mod,
+    fill: line.color,
+    weight: line.weight,
+    style: if line.italic { "italic" } else { "normal" },
+    tracking: line.tracking,
+    number-type: "lining",
+    line.txt,
 )
+
+// Render the title lines, each shrunk to fit if too wide and aligned outside the shrink so a
+// scaled-down line (narrower than the box) still sits where it should. With
+// title_shrink_together, the lines keep their sizes relative to each other: when one of the
+// largest lines is too wide, every line and the gaps between them shrink by the same amount,
+// and only then does any line still too wide shrink further on its own
+#let title_lines_rendered = context {
+    let together = if title_shrink_together and title_lines.len() > 0 {
+        let largest = calc.max(..title_lines.map(line => line.size))
+        let fits = title_lines.filter(line => line.size == largest).map(line => {
+            let width = measure(title_text(line, line.size)).width
+            if width > front_content_w { front_content_w / width } else { 1.0 }
+        })
+        calc.min(..fits)
+    } else { 1.0 }
+    stack(
+        dir: ttb,
+        spacing: face_height * title_spacing / 100 * together,
+        ..title_lines.map(line => box(
+            width: front_content_w,
+            align(title_alignment, shrink-to-width(title_text(line, line.size * together))),
+        )),
+    )
+}
 
 // All subtitle lines in one container — shrink-to-width scales them all together uniformly
 // text() wraps shrink-to-width so inner content inherits the scaled size (no explicit size inside)
@@ -480,13 +494,18 @@
 #let bot_has_any = bot_has_title or bot_has_subtitle or bot_has_author
 
 // Build a content group for a position box (order within box: title | subtitle | author)
-// Each element gets its own vertical margins inside the box
-#let make_pos_box(has_t, has_s, has_a) = box(
+// Each element gets its own vertical margins inside the box. The title is drawn at title_scale
+// of its size (gaps included), staying aligned within the box when scaled down
+#let make_pos_box(has_t, has_s, has_a, title_scale: 1.0) = box(
     width: front_content_w,
     stack(
         dir: ttb,
         if has_t { v(face_height * title_margin_top / 100) },
-        if has_t { title_group },
+        if has_t {
+            if title_scale < 1.0 {
+                align(title_alignment, scale(title_scale * 100%, reflow: true, title_group))
+            } else { title_group }
+        },
         if has_t { v(face_height * title_margin_bottom / 100) },
         if has_s { v(face_height * subtitle_margin_top / 100) },
         if has_s { subtitle_lines_rendered },
@@ -497,14 +516,36 @@
     ),
 )
 
-// Place each non-empty position box on the front panel (within panel margin on all sides)
+// Where the picture starts on the front, measured from the top of the face, when it's inset or
+// covers only the lower part, so the top box has a band of its own above it (see Layer 2)
+#let picture_top = if has_image and image_coverage in ("front_partial", "painted", "feature") {
+    face_height / 3
+} else { none }
+
+// Place each non-empty position box on the front panel (within panel margin on all sides). The
+// top box ends above the picture: if it would reach into it, its title shrinks (never below a
+// quarter of its size) until the box fits
 #if top_has_any {
-    place(
-        top + left,
-        dx: front_x + front_margin_x + spiral_margin,
-        dy: bleed + front_margin_y,
-        make_pos_box(top_has_title, top_has_subtitle, top_has_author),
-    )
+    context {
+        let pos_box = make_pos_box(top_has_title, top_has_subtitle, top_has_author)
+        let title_scale = 1.0
+        if top_has_title and picture_top != none {
+            let room = picture_top - front_margin_y
+            let overflow = measure(pos_box).height - room
+            let title_h = measure(title_group).height
+            if overflow > 0mm and title_h > 0mm {
+                title_scale = calc.max(0.25, (title_h - overflow) / title_h)
+                pos_box = make_pos_box(top_has_title, top_has_subtitle, top_has_author,
+                    title_scale: title_scale)
+            }
+        }
+        place(
+            top + left,
+            dx: front_x + front_margin_x + spiral_margin,
+            dy: bleed + front_margin_y,
+            pos_box,
+        )
+    }
 }
 #if mid_has_any {
     place(
