@@ -63,6 +63,26 @@ const GRADIENT_STEP_RANGE:[number, number] = [0.06, 0.125]
 const GRADIENT_WARM_HUE = 80
 const GRADIENT_COOL_HUE = 275
 
+// How far the light end is blended back toward the base colour once found: it falls on the
+// front's top-right, and the front should read as the colour the user picked
+const GRADIENT_LIGHT_SOFTEN = 0.25
+
+// A green or teal base's gradient spreads a little wider than other colours' (see GREEN_HUES):
+// its dark end turns this far toward blue, and its light end becomes a pale lime of this OKLCH
+// hue and at least this lightness, light enough to read as fresh rather than olive
+const GRADIENT_GREEN_COOL_TURN = 70
+const GRADIENT_GREEN_LIGHT_HUE = 115
+const GRADIENT_GREEN_LIGHT_LIGHTNESS = 0.94
+
+// OKLCH hues of the green and teal bases given wider-spread colours, by the gradient and by the
+// accent tones: greens are the hardest hues to tell apart, so tones near one read as one colour
+const GREEN_HUES:[number, number] = [135, 200]
+
+/** Whether an OKLCH chroma and hue make a green or teal (see GREEN_HUES) */
+function is_green(c:number, h:number):boolean {
+    return c > 0.02 && h >= GREEN_HUES[0] && h <= GREEN_HUES[1]
+}
+
 /** The OKLCH colour, with its chroma reduced as little as needed to fit in sRGB */
 function oklch_in_gamut(l:number, c:number, h:number):chroma.Color {
     const lightness = Math.min(0.985, Math.max(0.03, l))
@@ -128,7 +148,9 @@ function oklab_distance(a:chroma.Color, b:chroma.Color):number {
  *  and cooler) until it sits a set distance from it in OKLab, larger for lighter bases.
  *  Neutrals only change lightness, so a grey or black cover stays colourless. A yellowish base
  *  darkens toward amber instead, and no end turns into the olive band from outside it, since a
- *  cool shadow on yellow or a warm highlight on green both pass through olive */
+ *  cool shadow on yellow or a warm highlight on green both pass through olive. A green's ends
+ *  spread a little wider, and the light end is eased back toward the base (see
+ *  GRADIENT_LIGHT_SOFTEN) */
 export function gradient_end(base_str:string, end:'light' | 'dark'):string {
     const base = parse_color(base_str)
     const [l, c, h_raw] = base.oklch()
@@ -152,6 +174,17 @@ export function gradient_end(base_str:string, end:'light' | 'dark'):string {
         result = oklch_in_gamut(l + dl, chroma_value, turn_outside_olive(h, turn * t))
         if (oklab_distance(base, result) >= step) break
     }
+    // A green's dark end turns bluer and its light end becomes a pale lime, keeping the walk's
+    // chroma (see GRADIENT_GREEN_COOL_TURN)
+    if (is_green(c, h)) {
+        const [result_l, result_c] = result.oklch()
+        result = end === 'dark'
+            ? oklch_in_gamut(result_l, result_c, h + GRADIENT_GREEN_COOL_TURN)
+            : oklch_in_gamut(Math.max(result_l, GRADIENT_GREEN_LIGHT_LIGHTNESS), result_c,
+                GRADIENT_GREEN_LIGHT_HUE)
+    }
+    // The light end eased back toward the base, so the front reads as the chosen colour
+    if (end === 'light') result = chroma.mix(result, base, GRADIENT_LIGHT_SOFTEN, 'oklab')
     return to_hsl(result)
 }
 
@@ -186,10 +219,7 @@ const ACCENT_DARK_MIX_TARGET_WHITE = 0.35 // against a dark base, soften toward 
 // The least OKLCH hue difference kept between the first two accent tones once avoid_olive() has
 // moved either of them, which can otherwise land one right beside the other
 const ACCENT_MIN_HUE_GAP = 50
-// OKLCH hues of the green and teal bases whose accent tones spread wider (see
-// spread_green_tones): greens are hard to tell apart, so three tones near the base read as one
-const ACCENT_GREEN_HUES:[number, number] = [135, 200]
-// On those bases, the second tone's OKLCH hue (a warm terracotta) and how far round from the
+// On green and teal bases (see GREEN_HUES), the second tone's OKLCH hue (a warm terracotta) and how far round from the
 // first tone the third sits on the cool side (a blue)
 const ACCENT_GREEN_WARM_HUE = 40
 const ACCENT_GREEN_COOL_GAP = 90
@@ -216,7 +246,7 @@ function generate_accent_tones(base:string, count:number):string[] {
     }
     const colors = raw.map(avoid_olive)
     const [, base_c, base_oklch_h] = base_color.oklch()
-    if (base_c > 0.02 && base_oklch_h >= ACCENT_GREEN_HUES[0] && base_oklch_h <= ACCENT_GREEN_HUES[1]) {
+    if (is_green(base_c, base_oklch_h)) {
         return spread_green_tones(colors)
     }
     // Where that moved either of the first two tones, keep the second apart from the first

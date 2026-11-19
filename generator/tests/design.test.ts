@@ -127,16 +127,30 @@ describe('resolve_colors without an image', () => {
     })
 
     it('never turns a green or teal gradient toward olive, and darkens yellow toward amber', () => {
-        // Their light ends once turned toward the warm target through khaki and lime
+        // Their light ends once turned toward the warm target through khaki. A green's light end
+        // is now a pale lime on purpose, which only reads as olive if it isn't light
         for (const bg of ['#c8e6c9', '#b2dfdb', '#bbdefb']) {
             const colors = resolve_colors(make_schema({bg_color: bg, bg_color_gradient: true}))
             for (const end of [colors.front_gradient_start, colors.front_gradient_end]) {
-                expect(oklch_hue(end), `${bg} ${end}`).not.toSatisfy(in_olive_hues)
+                if (chroma(end).oklch()[0] < 0.9) {
+                    expect(oklch_hue(end), `${bg} ${end}`).not.toSatisfy(in_olive_hues)
+                }
             }
         }
         // A yellow's dark end once turned cool, through olive
         const yellow = resolve_colors(make_schema({bg_color: '#fff9c4', bg_color_gradient: true}))
         expect(oklch_hue(yellow.front_gradient_start)).toBeLessThan(oklch_hue('#fff9c4'))
+    })
+
+    it('spreads a green or teal gradient a little wider: a bluer dark end, a pale lime light end', () => {
+        // Green ends once stayed green, so the gradient looked flat
+        for (const bg of ['#c8e6c9', '#b2dfdb']) {
+            const colors = resolve_colors(make_schema({bg_color: bg, bg_color_gradient: true}))
+            expect(oklch_hue(colors.front_gradient_start), bg)
+                .toBeGreaterThan(oklch_hue(bg) + 50)
+            expect(oklch_hue(colors.front_gradient_end), bg).toBeLessThan(135)
+            expect(chroma(colors.front_gradient_end).oklch()[0], bg).toBeGreaterThan(0.9)
+        }
     })
 
     it('keeps a neutral background\'s gradient neutral', () => {
