@@ -18,7 +18,7 @@ export interface FontConfig {
     style?:'serif' | 'sans'
 }
 
-export type IconMode = 'center' | 'offset'
+export type IconPosition = 'top' | 'middle' | 'bottom' | 'offset'
 
 // -- Flat top-level schema --
 
@@ -133,8 +133,12 @@ export interface CoverSchema {
     bg_color_gradient?:boolean
 
     icon_id?:string          // Iconify ID (e.g. 'game-icons:sailboat') or raw SVG
-    icon_mode?:IconMode
-    icon_size?:number        // Relative size multiplier (default 1.0, range 0.25–4)
+    icon_position?:IconPosition  // A front box it stacks in above the text, or 'offset' (corner)
+    icon_margin_top?:number      // Percent of trim height, like the text margins; not for 'offset'
+    icon_margin_bottom?:number
+    icon_size?:number        // Relative size multiplier (default 1.0; the widget offers 0.2–2.5)
+    icon_medallion?:boolean  // Set the icon on a disc in its base colour
+    icon_hues?:boolean       // Colour its pieces in the palette's three hues, not C1's tones
     icon_color?:string
     icon_spine?:boolean
 
@@ -286,11 +290,12 @@ export const cover_schema = z.object({
     bg_color_gradient: z.boolean().optional(),
 
     icon_id: z.string().optional(),
-    // Records saved before the 'echo' mode was removed still name it; it read as offset plus two
-    // faint copies, so offset is its closest match
-    icon_mode: z.preprocess(mode => mode === 'echo' ? 'offset' : mode,
-        z.enum(['center', 'offset'])).optional(),
+    icon_position: z.enum(['top', 'middle', 'bottom', 'offset']).optional(),
+    icon_margin_top: z.number().nonnegative().max(50).optional(),
+    icon_margin_bottom: z.number().nonnegative().max(50).optional(),
     icon_size: z.number().optional(),
+    icon_medallion: z.boolean().optional(),
+    icon_hues: z.boolean().optional(),
     icon_color: z.string().optional(),
     icon_spine: z.boolean().optional(),
 

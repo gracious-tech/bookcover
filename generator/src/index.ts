@@ -8,12 +8,15 @@ import type {CoverSchema} from './schema.js'
 import {default_spine_title, warn_unknown} from './utils.js'
 import {calculate_font_sizes} from './font_sizes.js'
 import {resolve_colors, resolve_font_configs, darken_hsl, auto_pattern_color, generate_palette,
-    synthesize_fill, all_image_regions} from './design.js'
+    synthesize_fill, all_image_regions, parse_color} from './design.js'
 import type {ImageRegions} from './design.js'
 import {build_cover_files} from './build_files.js'
 import type {Templates, ImageInput} from './build_files.js'
 import {DEFAULT_TEMPLATES} from './generated/templates_data.js'
-import {resolve_icon} from './icon_cache.js'
+import {SCHEMA_DEFAULTS} from './defaults.js'
+import {resolve_icon, load_icon} from './icon_cache.js'
+import {style_icon, icon_palette} from './icon_style.js'
+import {find_preset_icon_split} from './preset_icons_svg.js'
 import {find_pattern_svg} from './patterns_svg.js'
 import {find_vector_background, load_vector_background_svg, recolor_vector_svg} from './vector_backgrounds.js'
 import type {FrameImageFn} from './frame.js'
@@ -53,7 +56,7 @@ export type {PaletteScheme} from './design.js'
 export {tinted_contrast_text, pick_vivid_tint, synthesize_fill, blend_regions, region_hex,
     all_image_regions, VECTOR_BG_AUTO_COLOR} from './design.js'
 export type {RegionStats, ImageRegions} from './design.js'
-export {make_blank_form_values} from './form_state.js'
+export {make_blank_form_values, upgrade_record} from './form_state.js'
 export type {FormState, EmbedFormState} from './form_state.js'
 export {SCHEMA_VERSION, RENDER_VERSION, SCHEMA_DEFAULTS, FORM_DEFAULTS} from './defaults.js'
 export {warn_unknown} from './utils.js'
@@ -214,19 +217,29 @@ export async function build(
     let icon_spine:{data:Uint8Array, ext:string} | undefined
 
     if (schema_resolved.icon_id) {
-        // Main icon: explicit icon_color wins; else a punchier accent sampled straight from the
-        // image, when one is active; else 50% darker than front. Spine: derived from spine bg
+        // The icon's base colour (its C1): explicit icon_color wins; else a punchier accent
+        // sampled straight from the image, when one is active; else the C1 of the palette the
+        // vector backgrounds use, derived from the front background
         const image_accent_color = image_regions
             ? synthesize_fill(all_image_regions(image_regions), 0.45) : undefined
-        const color_main = schema_resolved.icon_color ?? image_accent_color
-            ?? darken_hsl(colors.front_background, 0.4)
-        const color_spine = darken_hsl(colors.spine_background ?? colors.front_background, 0.5)
-        const [svg_main, svg_spine] = await Promise.all([
-            resolve_icon(schema_resolved.icon_id, color_main),
-            resolve_icon(schema_resolved.icon_id, color_spine),
-        ])
-        icon_main = {data: encoder.encode(svg_main), ext: '.svg'}
-        icon_spine = {data: encoder.encode(svg_spine), ext: '.svg'}
+        const color_main = parse_color(schema_resolved.icon_color ?? image_accent_color
+            ?? generate_palette(colors.front_background, 3, 'accent_tones')[0]!).hex()
+
+        // It's drawn in C1's tones, or in three hues when asked: C1 and the accent tones derived
+        // from it, as the vector backgrounds derive theirs from a base (see icon_style.ts)
+        const medallion = schema_resolved.icon_medallion ?? SCHEMA_DEFAULTS.icon_medallion
+        const icon_tones = generate_palette(color_main, 3, 'accent_tones')
+        const hues = (schema_resolved.icon_hues ?? SCHEMA_DEFAULTS.icon_hues)
+            ? [color_main, icon_tones[1]!, icon_tones[2]!] : null
+
+        // A curated icon whose parts are merged in the original comes cut into pieces by hand
+        const split = find_preset_icon_split(schema_resolved.icon_id)
+
+        // The spine shows the same styled icon as the front, only smaller
+        const svg = style_icon(await load_icon(schema_resolved.icon_id), icon_palette(color_main,
+            hues, medallion, parse_color(colors.front_background).hex()), medallion, split)
+        icon_main = {data: encoder.encode(svg), ext: '.svg'}
+        icon_spine = icon_main
     }
 
     // Resolve and recolor pattern SVG when a pattern is specified

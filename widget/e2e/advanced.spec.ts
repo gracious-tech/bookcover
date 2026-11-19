@@ -70,6 +70,30 @@ test('the icon-on-spine option appears only once an icon is chosen', async ({pag
     await expect(checkbox).toBeVisible()
 })
 
+test('icon margins appear only for an icon stacked with the text', async ({page}) => {
+    await open_widget(page)
+    await show_advanced(page)
+    const label = page.getByText('Icon margins', {exact: true})
+    await expect(label).toBeHidden()
+    let svg = await print_svg(page)
+    await page.getByRole('button', {name: 'Choose an icon...'}).click()
+    await page.getByRole('button', {name: 'game-icons:big-wave', exact: true}).click()
+    await page.getByRole('button', {name: 'Done', exact: true}).click()
+    svg = await wait_for_new_cover(page, svg)
+    await expect(label).toBeVisible()
+
+    // Nudging the top margin changes the cover
+    const slider = label.locator('..').getByRole('slider').first()
+    await slider.focus()
+    await slider.press('ArrowRight')
+    await wait_for_new_cover(page, svg)
+
+    // An icon offset into the corner sits clear of the text, so it has no margins
+    await page.getByRole('group', {name: 'Position on cover'})
+        .getByRole('button', {name: 'Offset', exact: true}).click()
+    await expect(label).toBeHidden()
+})
+
 test('Reset all asks first, and Cancel keeps everything', async ({page}) => {
     await open_widget(page)
     await show_advanced(page)

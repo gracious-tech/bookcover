@@ -433,6 +433,19 @@ third parties, and a non-browser client has to decode `br` (`curl` needs `--comp
   this app that still calls that API. There is deliberately no upload of a user's own SVG icon
   (a decision, not a gap — someone wanting that much control can upload a background image);
   don't add one without asking
+- `icon_style.ts` — Draws the front icon in several colours (the spine's stays flat). Separate
+  outlines in the icon's path become pieces, and each piece gets a tone of C1, or C1/C2/C3 with
+  `icon_hues`. An icon whose largest piece covers at least 97% of it reads as one shape, so it
+  gets a slight drop shadow in C1's dark tone instead (a 3D extrusion looked too heavy). Some curated icons draw distinct parts as one outline (a clef merged with its
+  stave lines, scales' pans with the beam), so those are cut by hand into
+  `generator/preset_icon_splits/<collection>/<name>.svg`: the same artwork, one `<path>` per
+  piece, in colour order (C1, dark, light). Edit them in any SVG editor, but the pieces must meet
+  edge to edge and add up to the original exactly, except a piece marked `data-fills-hole`,
+  which fills a gap in the original on purpose (burning-book's pages and the gap round them).
+  `tests/icon_style.test.ts` checks that by area, and `gen_preset_icons` bundles them and fails
+  on a split with no preset icon. They're
+  drawn over the whole icon in the first colour, so anti-aliasing shows no seam along the cuts.
+  A new split, or a changed one, changes rendered covers, so it needs a `RENDER_VERSION` bump
 
 ### Typst templates (`generator/typst/`, baked in via `generator/src/generated/templates_data.ts`)
 
@@ -814,7 +827,7 @@ consumers, but note that embeds every source into the maps (bookcover-core: 213 
 | `gen_border_cutouts` | MAINTAINER-ONLY. Merge the cut-out motifs some borders punch out of solid blocks into generator/borders/cutouts.typ (committed) |
 | `gen_border_twist` | MAINTAINER-ONLY. Work out deco's twist (generator/borders/twist_build.typ) once into generator/borders/twist.typ (committed) |
 | `fetch_preset_icons` | MAINTAINER-ONLY. Downloads preset_icons.ts's icon ids from Iconify into generator/preset_icon_svgs/ |
-| `gen_preset_icons` | Bundle generator/preset_icon_svgs/**/*.svg into generator/src/generated/preset_icons_svg_data.ts |
+| `gen_preset_icons` | Bundle generator/preset_icon_svgs/**/*.svg and the hand splits in generator/preset_icon_splits/ into generator/src/generated/preset_icons_svg_data.ts |
 
 ## Gotchas
 

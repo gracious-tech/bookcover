@@ -5,6 +5,8 @@ import {build_schema, curly_quotes, parse_font_family, normalize_font_family,
     font_families_in_form} from '../src/form_schema.js'
 import {cover_schema} from '../src/schema.js'
 import {FORM_DEFAULTS} from '../src/defaults.js'
+import {upgrade_record} from '../src/form_state.js'
+import type {EmbedFormState} from '../src/form_state.js'
 import {make_form} from './helpers.js'
 
 /** A blurb document with a single paragraph of the given text */
@@ -19,7 +21,8 @@ const DERIVED_FIELDS = new Set([
     'blurb_color', 'blurb_bg_color', 'spine_title_color', 'spine_author_color',
     'title1_font', 'title2_font', 'title3_font', 'subtitle_font', 'author_font', 'blurb_font',
     'spine_title_font', 'spine_author_font',
-    'spine_title', 'spine_author', 'blurb', 'bg_color', 'icon_id', 'icon_mode', 'icon_color',
+    'spine_title', 'spine_author', 'blurb', 'bg_color', 'icon_id', 'icon_position', 'icon_margin_top',
+    'icon_margin_bottom', 'icon_medallion', 'icon_hues', 'icon_color',
     'pattern_id', 'pattern_scale', 'pattern_color', 'bg_vector_id', 'ink_type', 'paper_type',
     'cjk_variant',
 ])
@@ -240,13 +243,36 @@ describe('build_schema derivation sentinels', () => {
         expect(build_schema(make_form({cjk_variant: 'JP'}))['cjk_variant']).toBe('JP')
     })
 
-    it('sends icon_mode only alongside an icon', () => {
-        const none = build_schema(make_form({icon_id: null, icon_mode: 'offset'}))
+    it('sends the icon\'s position and margins only alongside an icon', () => {
+        const placement = {icon_position: 'top', icon_margin_top: 5, icon_margin_bottom: 2} as const
+        const none = build_schema(make_form({icon_id: null, ...placement}))
         expect(none['icon_id']).toBeUndefined()
-        expect(none['icon_mode']).toBeUndefined()
-        const some = build_schema(make_form({icon_id: 'game-icons:sailboat', icon_mode: 'offset'}))
+        expect(none['icon_position']).toBeUndefined()
+        expect(none['icon_margin_top']).toBeUndefined()
+        const some = build_schema(make_form({icon_id: 'game-icons:sailboat', ...placement}))
         expect(some['icon_id']).toBe('game-icons:sailboat')
-        expect(some['icon_mode']).toBe('offset')
+        expect(some).toMatchObject(placement)
+    })
+
+    it('upgrades a record that still places its icon with the old icon_mode', () => {
+        // A record saved before icon_position existed: no position or icon margins at all
+        const legacy = (icon_mode:string) => {
+            const {icon_position: _p, icon_margin_top: _t, icon_margin_bottom: _b, ...rest} =
+                make_form({icon_id: 'game-icons:sailboat'})
+            return {...rest, icon_mode} as unknown as EmbedFormState
+        }
+        for (const [mode, position] of [['center', 'middle'], ['offset', 'offset'], ['echo', 'offset']]) {
+            const schema = build_schema(legacy(mode))
+            expect(schema['icon_position'], mode).toBe(position)
+            expect(schema['icon_margin_top']).toBe(FORM_DEFAULTS.icon_margin_top)
+            expect(schema['icon_margin_bottom']).toBe(FORM_DEFAULTS.icon_margin_bottom)
+            expect(schema).not.toHaveProperty('icon_mode')
+        }
+    })
+
+    it('leaves a current record exactly as it was when upgrading', () => {
+        const form = make_form({icon_id: 'game-icons:sailboat'})
+        expect(upgrade_record(form)).toBe(form)
     })
 })
 

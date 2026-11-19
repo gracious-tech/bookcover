@@ -37,7 +37,7 @@ export {tinted_contrast_text, pick_vivid_tint, synthesize_fill, blend_regions, r
 export type {RegionStats, ImageRegions, ResolvedColors, BuiltinBg} from 'bookcover-core'
 
 // Form state + form->schema conversion, so hosts can derive the renderable schema themselves
-export {make_blank_form_values, build_schema, curly_quotes,
+export {make_blank_form_values, upgrade_record, build_schema, curly_quotes,
     parse_font_family, find_pattern, derive_colors, hex_override_to_hsl, hex_to_hsl,
     is_dark_color, warn_unknown} from 'bookcover-core'
 export type {FormState, EmbedFormState, CustomFontStyle, BuildSchemaOptions, DerivedColors}

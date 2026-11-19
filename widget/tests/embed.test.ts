@@ -3,6 +3,7 @@ import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest'
 import {nextTick, watch} from 'vue'
 import type {CustomFont} from 'typst-fonts'
 import type {FormState} from '../src/form_state'
+import type {EmbedFormState} from 'bookcover-web'
 
 // assets.ts reads window.location in dev, which the node test environment doesn't have
 vi.mock('../src/assets', () => ({assets_prefix: 'https://assets.test/'}))
@@ -259,13 +260,16 @@ describe('init_embed — applying the preset', () => {
         expect(form.bg_vector_id).toBe('boat')
     })
 
-    it('upgrades an older record\'s removed echo icon mode to offset', async () => {
+    it('upgrades a preset saved in an older shape before applying it', async () => {
         const {wait_for_embed_init, init_embed, make_blank_form} = await load()
         void wait_for_embed_init()
-        send({type: 'init', preset: {icon_mode: 'echo' as unknown as 'offset'}})
+        const legacy = {icon_mode: 'center'} as unknown as Partial<EmbedFormState>
+        send({type: 'init', preset: legacy})
         const form = make_blank_form()
+        form.icon_position = 'offset'
         init_embed(form)
-        expect(form.icon_mode).toBe('offset')
+        expect(form.icon_position).toBe('middle')
+        expect(form).not.toHaveProperty('icon_mode')
     })
 
     it('holds a known built-in by ID, dropping any bytes sent beside it', async () => {

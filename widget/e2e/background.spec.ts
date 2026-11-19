@@ -218,15 +218,25 @@ test('a front cover icon can be chosen, placed and removed', async ({page}) => {
     svg = await wait_for_new_cover(page, svg)
     await expect(page.getByRole('img', {name: 'game-icons:big-wave'})).toBeVisible()
 
-    // Placement modes
-    for (const mode of ['Offset', 'Echo', 'Center']) {
-        await page.getByRole('button', {name: mode, exact: true}).click()
+    // Placement: each position in turn (Middle is the default, so it comes last)
+    const position = page.getByRole('group', {name: 'Position on cover'})
+    for (const name of ['Top', 'Bottom', 'Offset', 'Middle']) {
+        const button = position.getByRole('button', {name, exact: true})
+        await button.click()
+        await expect(button).toHaveAttribute('aria-pressed', 'true')
+        svg = await wait_for_new_cover(page, svg)
+    }
+
+    // Style: on a background disc, and in several colours
+    for (const name of ['Icon background', 'Multicolor']) {
+        await page.getByRole('checkbox', {name}).click()
         svg = await wait_for_new_cover(page, svg)
     }
 
     await page.getByRole('button', {name: 'Remove icon'}).click()
     await wait_for_new_cover(page, svg)
-    await expect(page.getByRole('button', {name: 'Echo', exact: true})).toBeHidden()
+    await expect(position).toBeHidden()
+    await expect(page.getByRole('checkbox', {name: 'Icon background'})).toBeHidden()
     // Curated icons come from the bundle, never the Iconify API
     expect(log.urls.filter(url => url.includes('api.iconify.design'))).toEqual([])
 })

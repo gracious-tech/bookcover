@@ -168,31 +168,18 @@
 // Layer 2b — Icon on front cover
 // ============================================================
 
-#if has_icon {
-    let icon_size = calc.min(face_height * 0.4, face_width * 0.8)
-    if icon_mode != "center" {
-        icon_size = calc.min(face_height * 0.5, face_width * 0.8)
-    }
-    // Apply user-controlled size multiplier (1.0 = default)
-    icon_size = icon_size * icon_size_mod
-
-    if icon_mode == "center" {
-        // Center — large icon centered horizontally, positioned in the lower/mid section
-        place(
-            bottom + left,
-            dx: front_x + (face_width - icon_size) / 2,
-            dy: (face_height * 0.2 + bleed) * -1,
-            image("icon_main.svg", width: icon_size, height: icon_size),
-        )
-    } else {
-        // Offset: large icon offset towards bottom-right, slightly overflowing the trim edge
-        place(
-            bottom + left,
-            dx: front_x + (face_width - icon_size) + (icon_size * 0.15),
-            dy: bleed * -1 + (icon_size * 0.15),
-            image("icon_main.svg", width: icon_size, height: icon_size),
-        )
-    }
+// Only the offset icon is drawn here, behind the text; one in a top/middle/bottom box is stacked
+// with that box's text in Layer 5
+#if has_icon and icon_position == "offset" {
+    // Large, scaled by the user's size multiplier (1.0 = default)
+    let icon_size = calc.min(face_height * 0.375, face_width * 0.6) * icon_size_mod
+    // Towards the bottom-right, slightly overflowing the trim edge
+    place(
+        bottom + left,
+        dx: front_x + (face_width - icon_size) + (icon_size * 0.15),
+        dy: bleed * -1 + (icon_size * 0.15),
+        image("icon_main.svg", width: icon_size, height: icon_size),
+    )
 }
 
 
@@ -463,64 +450,91 @@
     title_lines_rendered,
 )
 
+// Icon stacked in a position box: centred, scaled by the user's size multiplier, a medallion
+// larger than a bare icon (it has its disc round it), but never wider than the text column
+#let icon_flow_size = calc.min(
+    face_height * 0.225 * icon_size_mod * (if icon_medallion { 1.25 } else { 1 }), front_content_w)
+#let icon_rendered = if has_icon {
+    align(center, image("icon_main.svg", width: icon_flow_size, height: icon_flow_size))
+}
+
 // Check which elements belong to each position box
+#let top_has_icon = has_icon and icon_position == "top"
 #let top_has_title = title_position == "top"
 #let top_has_subtitle = has_subtitle and subtitle_position == "top"
 #let top_has_author = has_author and author_position == "top"
-#let top_has_any = top_has_title or top_has_subtitle or top_has_author
+#let top_has_any = top_has_icon or top_has_title or top_has_subtitle or top_has_author
 
+#let mid_has_icon = has_icon and icon_position == "middle"
 #let mid_has_title = title_position == "middle"
 #let mid_has_subtitle = has_subtitle and subtitle_position == "middle"
 #let mid_has_author = has_author and author_position == "middle"
-#let mid_has_any = mid_has_title or mid_has_subtitle or mid_has_author
+#let mid_has_any = mid_has_icon or mid_has_title or mid_has_subtitle or mid_has_author
 
+#let bot_has_icon = has_icon and icon_position == "bottom"
 #let bot_has_title = title_position == "bottom"
 #let bot_has_subtitle = has_subtitle and subtitle_position == "bottom"
 #let bot_has_author = has_author and author_position == "bottom"
-#let bot_has_any = bot_has_title or bot_has_subtitle or bot_has_author
+#let bot_has_any = bot_has_icon or bot_has_title or bot_has_subtitle or bot_has_author
 
-// Build a content group for a position box (order within box: title | subtitle | author)
-// Each element gets its own vertical margins inside the box
-#let make_pos_box(has_t, has_s, has_a) = box(
+// Show an element in this layer's pass, or keep its space without drawing it (see below)
+#let in_layer(is_shown, body) = if is_shown { body } else { hide(body) }
+
+// Build a content group for a position box (order within box: icon | title | subtitle | author)
+// Each element gets its own vertical margins inside the box. `layer` is "icon" or "text": only
+// that kind of element is drawn, the other only takes up its space
+#let make_pos_box(has_i, has_t, has_s, has_a, layer) = box(
     width: front_content_w,
     stack(
         dir: ttb,
+        if has_i { v(face_height * icon_margin_top / 100) },
+        if has_i { in_layer(layer == "icon", icon_rendered) },
+        if has_i { v(face_height * icon_margin_bottom / 100) },
         if has_t { v(face_height * title_margin_top / 100) },
-        if has_t { title_group },
+        if has_t { in_layer(layer == "text", title_group) },
         if has_t { v(face_height * title_margin_bottom / 100) },
         if has_s { v(face_height * subtitle_margin_top / 100) },
-        if has_s { subtitle_lines_rendered },
+        if has_s { in_layer(layer == "text", subtitle_lines_rendered) },
         if has_s { v(face_height * subtitle_margin_bottom / 100) },
         if has_a { v(face_height * author_margin_top / 100) },
-        if has_a { author_rendered },
+        if has_a { in_layer(layer == "text", author_rendered) },
         if has_a { v(face_height * author_margin_bottom / 100) },
     ),
 )
 
-// Place each non-empty position box on the front panel (within panel margin on all sides)
-#if top_has_any {
-    place(
-        top + left,
-        dx: front_x + front_margin_x + spiral_margin,
-        dy: bleed + front_margin_y,
-        make_pos_box(top_has_title, top_has_subtitle, top_has_author),
-    )
+// Place each non-empty position box on the front panel (within panel margin on all sides). The
+// boxes are placed independently, so the middle one stays at the true centre of the panel even
+// if that means meeting another box. They're placed twice with identical layout, first drawing
+// only the icon, then only the text, so the icon always sits under the text wherever they meet
+#let place_pos_boxes(layer) = {
+    if top_has_any {
+        place(
+            top + left,
+            dx: front_x + front_margin_x + spiral_margin,
+            dy: bleed + front_margin_y,
+            make_pos_box(top_has_icon, top_has_title, top_has_subtitle, top_has_author, layer),
+        )
+    }
+    if mid_has_any {
+        place(
+            horizon + left,
+            dx: front_x + front_margin_x + spiral_margin,
+            make_pos_box(mid_has_icon, mid_has_title, mid_has_subtitle, mid_has_author, layer),
+        )
+    }
+    if bot_has_any {
+        place(
+            bottom + left,
+            dx: front_x + front_margin_x + spiral_margin,
+            dy: (bleed + front_margin_y) * -1,
+            make_pos_box(bot_has_icon, bot_has_title, bot_has_subtitle, bot_has_author, layer),
+        )
+    }
 }
-#if mid_has_any {
-    place(
-        horizon + left,
-        dx: front_x + front_margin_x + spiral_margin,
-        make_pos_box(mid_has_title, mid_has_subtitle, mid_has_author),
-    )
+#if top_has_icon or mid_has_icon or bot_has_icon {
+    place_pos_boxes("icon")
 }
-#if bot_has_any {
-    place(
-        bottom + left,
-        dx: front_x + front_margin_x + spiral_margin,
-        dy: (bleed + front_margin_y) * -1,
-        make_pos_box(bot_has_title, bot_has_subtitle, bot_has_author),
-    )
-}
+#place_pos_boxes("text")
 
 
 // ============================================================

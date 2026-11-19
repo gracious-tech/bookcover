@@ -83,8 +83,12 @@ export const SCHEMA_DEFAULTS = {
 
     // Background
     bg_image_coverage: 'front',
-    icon_mode: 'center',
+    icon_position: 'middle',
+    icon_margin_top: 3,
+    icon_margin_bottom: 3,
     icon_size: 1,
+    icon_medallion: false,
+    icon_hues: false,
     icon_spine: false,
     pattern_tile_mm: 80,
 
@@ -212,8 +216,12 @@ export const FORM_DEFAULTS:FormState = {
     bg_color_gradient: false,
 
     icon_id: null,
-    icon_mode: 'center',
+    icon_position: 'middle',
+    icon_margin_top: 3,
+    icon_margin_bottom: 3,
     icon_size: 1,
+    icon_medallion: false,
+    icon_hues: false,
     icon_color: null,
     icon_spine: true,
 

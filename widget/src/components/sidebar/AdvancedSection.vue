@@ -133,6 +133,16 @@ div(class="flex flex-col gap-2")
         span(class="text-[11px] text-muted w-14 shrink-0") {{ t('advanced.margin_bottom') }}
         LogSlider(v-model="form.author_margin_bottom" :min="0" :max="30" :step="1" suffix="%" class="flex-1")
 
+//- Icon margins — only for an icon stacked with the text, not one offset into the corner
+div(v-if="form.icon_id && form.icon_position !== 'offset'" class="flex flex-col gap-2")
+    label(class="text-xs font-semibold tracking-[0.02em]") {{ t('advanced.icon_margins_label') }}
+    div(class="flex items-center gap-2")
+        span(class="text-[11px] text-muted w-14 shrink-0") {{ t('advanced.margin_top') }}
+        LogSlider(v-model="form.icon_margin_top" :min="0" :max="30" :step="1" suffix="%" class="flex-1")
+    div(class="flex items-center gap-2")
+        span(class="text-[11px] text-muted w-14 shrink-0") {{ t('advanced.margin_bottom') }}
+        LogSlider(v-model="form.icon_margin_bottom" :min="0" :max="30" :step="1" suffix="%" class="flex-1")
+
 //- Blurb sizing
 div(class="flex flex-col gap-2")
     label(class="text-xs font-semibold tracking-[0.02em]") {{ t('common.back_blurb') }}

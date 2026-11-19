@@ -329,8 +329,11 @@ export function build_data_file(
     lines.push(str('image_coverage', schema.bg_image_coverage ?? SCHEMA_DEFAULTS.bg_image_coverage))
     lines.push(bool('image_is_vector', image_is_vector))
     lines.push(bool('has_icon', has_icon))
-    lines.push(str('icon_mode', schema.icon_mode ?? SCHEMA_DEFAULTS.icon_mode))
+    lines.push(str('icon_position', schema.icon_position ?? SCHEMA_DEFAULTS.icon_position))
+    lines.push(num('icon_margin_top', schema.icon_margin_top ?? SCHEMA_DEFAULTS.icon_margin_top))
+    lines.push(num('icon_margin_bottom', schema.icon_margin_bottom ?? SCHEMA_DEFAULTS.icon_margin_bottom))
     lines.push(num('icon_size_mod', schema.icon_size ?? SCHEMA_DEFAULTS.icon_size))
+    lines.push(bool('icon_medallion', schema.icon_medallion ?? SCHEMA_DEFAULTS.icon_medallion))
     // Spine icon shown when icon_spine is enabled and the spine is wide enough for text
     lines.push(bool('has_spine_icon', has_icon && (schema.icon_spine ?? SCHEMA_DEFAULTS.icon_spine) && dims.cover_has_spine_text))
     lines.push(bool('has_barcode', has_barcode))

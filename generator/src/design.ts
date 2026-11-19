@@ -42,7 +42,7 @@ function from_hsl(hsl_str:string):chroma.Color {
 }
 
 /** Parse any supported color string — HSL format or hex/named via chroma */
-function parse_color(str:string):chroma.Color {
+export function parse_color(str:string):chroma.Color {
     return str.startsWith('hsl(') ? from_hsl(str) : chroma(str)
 }
 

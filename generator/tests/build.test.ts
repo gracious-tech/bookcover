@@ -8,10 +8,12 @@
 
 import {describe, it, expect, beforeAll, vi} from 'vitest'
 
-import {build, resolve_colors} from '../src/index.js'
+import {build, resolve_colors, generate_palette} from '../src/index.js'
 import type {FrameImageFn} from '../src/frame.js'
 import {make_schema, make_dims, init_test_fonts} from './helpers.js'
 import type {CoverSchema} from '../src/schema.js'
+import chroma from 'chroma-js'
+import {slot_tones} from '../src/vector_backgrounds.js'
 
 const decoder = new TextDecoder()
 
@@ -79,7 +81,9 @@ describe('_data.typ golden snapshots', () => {
             custom_bleed: 3,
             custom_spine: 12,
             icon_id: 'builtin:cross',
-            icon_mode: 'offset',
+            icon_position: 'top',
+            icon_margin_top: 5,
+            icon_margin_bottom: 2,
             icon_size: 1.5,
             icon_spine: true,
             pattern: 'bamboo',
@@ -131,22 +135,44 @@ describe('build output', () => {
         expect(none.has('barcode.svg')).toBe(false)
     })
 
-    it('emits a front and a spine variant for an icon, each recolored', async () => {
-        const {files} = await build(make_schema({icon_id: 'builtin:cross'}))
+    it('gives the spine the same styled icon as the front', async () => {
+        const {files} = await build(make_schema({icon_id: 'builtin:cross', icon_spine: true,
+            spine_color: 'hsl(200deg, 50%, 40%)'}))
         const icons = [...files.keys()].filter(name => name.startsWith('icon_')).sort()
         expect(icons).toEqual(['icon_main.svg', 'icon_spine.svg'])
-        // The spine's color derives from the spine background, so the two differ
         const svg = (name:string) => decoder.decode(files.get(name))
-        expect(svg('icon_main.svg')).not.toBe(svg('icon_spine.svg'))
         expect(svg('icon_main.svg')).toContain('<svg')
+        expect(svg('icon_spine.svg')).toBe(svg('icon_main.svg'))
     })
 
-    it('strips the deg suffix when recoloring an icon, which resvg cannot parse', async () => {
+    it('strips the deg suffix when recoloring a pattern, which resvg cannot parse', async () => {
+        const {files} = await build(make_schema({pattern: 'bamboo', pattern_tile_mm: 40,
+            pattern_color: 'hsl(200deg, 50%, 40%)'}))
+        const svg = decoder.decode(files.get('pattern.svg'))
+        expect(svg).toMatch(/hsl\(\d+, /)
+        expect(svg).not.toContain('deg')
+        expect(svg).not.toContain('currentColor')
+    })
+
+    it('draws an icon\'s three hues as accent tones of its own colour, not the background\'s',
+            async () => {
+        // A sailboat is several pieces, so its second piece takes the second hue
+        const icon_color = '#2e6b8a'
+        const {files} = await build(make_schema({icon_id: 'game-icons:sailboat', icon_color,
+            icon_hues: true, bg_color: '#f5d0a0'}))
+        const svg = decoder.decode(files.get('icon_main.svg'))
+        expect(svg).toContain(generate_palette(icon_color, 3, 'accent_tones')[1])
+        expect(svg).not.toContain(generate_palette('#f5d0a0', 3, 'accent_tones')[1])
+    })
+
+    it('draws the front icon in its colour\'s tones, as hex', async () => {
         const {files} = await build(make_schema({
             icon_id: 'builtin:cross', icon_color: 'hsl(200deg, 50%, 40%)'}))
         const svg = decoder.decode(files.get('icon_main.svg'))
-        expect(svg).toContain('hsl(200, 50%, 40%)')
-        expect(svg).not.toContain('currentColor')
+        const [base, dark] = slot_tones(chroma.hsl(200, 0.5, 0.4).hex())
+        expect(svg).toContain(base)
+        expect(svg).toContain(dark)
+        expect(svg).not.toMatch(/currentColor|hsl\(/)
     })
 
     it('resolves a pattern id to a recolored tile and records its aspect ratio', async () => {

@@ -269,6 +269,37 @@ describe.skipIf(!have_typst || !have_fonts)('a multi-paragraph typst substitutio
 })
 
 
+/** How many text runs and images an SVG cover draws (Typst emits one typst-text group per run
+ *  and nothing at all for hidden content) */
+function drawn_counts(svg:string):{text:number, images:number} {
+    return {
+        text: svg.match(/class="typst-text"/g)?.length ?? 0,
+        images: svg.match(/<image\b/g)?.length ?? 0,
+    }
+}
+
+
+describe.skipIf(!have_typst || !have_fonts)('an icon stacked with the front text', () => {
+
+    // The front's position boxes are laid out twice, drawing the icon then the text, with
+    // everything else hidden in each pass (see cover.typ). Anything not hidden in one pass would
+    // be drawn twice, which looks the same but duplicates text in the PDF for search, copying
+    // and screen readers. SCHEMA has text in every box, so each position shares one with text
+    for (const icon_position of ['top', 'middle', 'bottom']) {
+        it(`draws each text run and the icon once, in the ${icon_position} box`,
+            {timeout: RENDER_TIMEOUT}, async () => {
+                const plain = await render(`stack_none_${icon_position}.svg`, {format: 'svg'})
+                const with_icon = await render(`stack_icon_${icon_position}.svg`, {format: 'svg',
+                    schema: {...SCHEMA, icon_id: 'builtin:cross', icon_position}})
+                const before = drawn_counts(await fs.readFile(plain.output_path, 'utf8'))
+                const after = drawn_counts(await fs.readFile(with_icon.output_path, 'utf8'))
+                expect(before.text).toBeGreaterThan(0)
+                expect(after).toEqual({text: before.text, images: before.images + 1})
+            })
+    }
+})
+
+
 describe.skipIf(!have_typst || !have_fonts)('splitting a rendered cover', () => {
 
     it('writes three SVG panels, each cropped to its own region',

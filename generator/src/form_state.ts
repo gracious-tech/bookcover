@@ -144,8 +144,14 @@ export interface EmbedFormState {
     // SVG. CoverSchema.icon_id additionally accepts raw SVG for direct API callers; keeping it
     // out of the stored record keeps records small and single-typed
     icon_id: string | null
-    icon_mode: 'center' | 'offset'
+    // Which front box the icon stacks in, above any text there; 'offset' instead places it large
+    // in the bottom corner, running off the edge, where the icon margins don't apply
+    icon_position: 'top' | 'middle' | 'bottom' | 'offset'
+    icon_margin_top: number
+    icon_margin_bottom: number
     icon_size: number  // Relative size multiplier
+    icon_medallion: boolean  // On a disc in its base colour
+    icon_hues: boolean  // Pieces in the palette's three hues rather than C1's tones
     icon_color: string | null
     icon_spine: boolean
 
@@ -195,4 +201,19 @@ export interface FormState extends EmbedFormState {
  *  own mutable ProseMirror doc. */
 export function make_blank_form_values(): FormState {
     return {...FORM_DEFAULTS, blurb: structuredClone(FORM_DEFAULTS.blurb)}
+}
+
+/** Bring a record saved in an older shape up to the current one, returning it untouched when
+ *  it's already current. Records once placed the icon with `icon_mode` ('center', 'offset' or
+ *  'echo'), before it became `icon_position` with its own margins */
+export function upgrade_record<T extends Partial<EmbedFormState>>(record:T):T {
+    if (!('icon_mode' in record))
+        return record
+    const {icon_mode, ...rest} = record as T & {icon_mode?:unknown}
+    return {
+        icon_position: icon_mode === 'center' ? 'middle' : 'offset',
+        icon_margin_top: FORM_DEFAULTS.icon_margin_top,
+        icon_margin_bottom: FORM_DEFAULTS.icon_margin_bottom,
+        ...rest,
+    } as unknown as T
 }

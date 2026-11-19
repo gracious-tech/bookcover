@@ -119,11 +119,13 @@ const en = {
         // label above the custom Iconify id field inside the icon picker dialog
         custom_icon_label: 'Enter a custom Iconify id',
         remove_icon_aria: 'Remove icon',
-        // The icon_mode_* labels share one row of buttons [max 10 each].
-        // icon_mode: icon centered on the front cover
-        icon_mode_center: 'Center',
-        // icon_mode: large icon pushed into the bottom corner, partly running off the edge
-        icon_mode_offset: 'Offset',
+        // icon position option, listed after Top/Middle/Bottom: a large icon pushed into the
+        // bottom corner, partly running off the edge
+        icon_position_offset: 'Offset',
+        // checkbox: set the icon on a round disc of colour, with a thin rim
+        icon_background_checkbox: 'Icon background',
+        // checkbox: colour the icon's parts in three different hues instead of shades of one
+        icon_multicolor_checkbox: 'Multicolor',
         // row labels in the image resolution dialog (pixel dimensions follow each)
         dpi_modal_image_size: 'Image size',
         dpi_modal_acceptable_size: 'Acceptable size',
@@ -332,6 +334,7 @@ const en = {
         margin_lines: 'Lines',
         subtitle_margins_label: 'Subtitle margins',
         author_margins_label: 'Author margins',
+        icon_margins_label: 'Icon margins',
         // blurb-sizing slider: internal padding
         margin_pad: 'Pad',
         // blurb-sizing slider: box width as % of panel (distinct from size.width_label, which is the trim width in mm/inch)

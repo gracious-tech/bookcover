@@ -589,8 +589,8 @@ div(class="flex flex-col gap-1")
                 div(v-if="form.icon_id && !is_mobile" class="flex items-center gap-2")
                     LogSlider(
                         v-model="form.icon_size"
-                        :min="0.4"
-                        :max="2"
+                        :min="0.2"
+                        :max="2.5"
                         log
                         suffix="x"
                         class="flex-1"
@@ -602,8 +602,8 @@ div(class="flex flex-col gap-1")
         LogSlider(
             v-if="form.icon_id"
             v-model="form.icon_size"
-            :min="0.4"
-            :max="2"
+            :min="0.2"
+            :max="2.5"
             log
             suffix="x"
             class="flex-1"
@@ -622,20 +622,29 @@ div(class="flex flex-col gap-1")
             @click="form.icon_id = null"
         )
 
-//- Icon mode toggle
-div(v-if="form.icon_id" class="flex flex-col gap-2")
-    div(class="flex")
-        UButton(
-            v-for="(m, i) in ICON_MODES"
-            :key="m.value"
-            type="button"
-            color="neutral"
-            :variant="form.icon_mode === m.value ? 'solid' : 'outline'"
-            size="sm"
-            class="flex-1"
-            :class="i === 0 ? 'rounded-e-none' : i === ICON_MODES.length - 1 ? 'rounded-s-none' : 'rounded-none'"
-            @click="form.icon_mode = m.value"
-        ) {{ t(`background.icon_mode_${m.value}`) }}
+//- Icon position — the same top/middle/bottom boxes as the text, plus the offset corner
+UFieldGroup(
+    v-if="form.icon_id"
+    role="group"
+    :aria-label="t('font_style.position_label')"
+    class="w-full"
+)
+    UButton(
+        v-for="item in icon_position_items"
+        :key="item.value"
+        type="button"
+        color="neutral"
+        :variant="form.icon_position === item.value ? 'solid' : 'outline'"
+        :aria-pressed="form.icon_position === item.value"
+        size="sm"
+        class="flex-1 justify-center"
+        @click="form.icon_position = item.value"
+    ) {{ item.label }}
+
+//- Icon style: on a disc of colour, and in three hues derived from its colour rather than tones
+div(v-if="form.icon_id" class="flex flex-wrap gap-x-4 gap-y-1")
+    UCheckbox(v-model="form.icon_medallion" :label="t('background.icon_background_checkbox')")
+    UCheckbox(v-model="form.icon_hues" :label="t('background.icon_multicolor_checkbox')")
 
 
 //- One-time low-resolution warning shown right after a new image is added
@@ -1041,12 +1050,14 @@ function on_custom_icon_input(e:Event): void {
     icon_id_check_timer = setTimeout(() => check_icon_id(val), 300)
 }
 
-// Icon placement mode options — display labels are translated in the template via
-// t(`background.icon_mode_${value}`)
-const ICON_MODES: {value:FormState['icon_mode']}[] = [
-    {value: 'center'},
-    {value: 'offset'},
-]
+// Icon position options, sharing the text fields' top/middle/bottom labels
+// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
+const icon_position_items = computed<{label:string, value:FormState['icon_position']}[]>(() => [
+    {label: t('font_style.position_top'), value: 'top'},
+    {label: t('font_style.position_middle'), value: 'middle'},
+    {label: t('font_style.position_bottom'), value: 'bottom'},
+    {label: t('background.icon_position_offset'), value: 'offset'},
+])
 
 // Preset primary swatches, weighted light since most covers here are upbeat Christian books.
 // Columns pair by hue: neutral, warm neutral, red, orange, green, teal, blue, purple.

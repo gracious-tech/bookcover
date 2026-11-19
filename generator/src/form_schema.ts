@@ -6,6 +6,7 @@ import type {PmDoc, PmNode} from 'pm-to-typst'
 import {escape_typst} from 'typst-utils'
 import type {FontStyle} from 'typst-fonts'
 import type {EmbedFormState} from './form_state.js'
+import {upgrade_record} from './form_state.js'
 import {hex_override_to_hsl} from './colors.js'
 import {find_pattern} from './patterns.js'
 import {is_border_id, BORDER_PATTERN_PREFIX} from './borders.js'
@@ -180,11 +181,14 @@ function build_font_config(
  * this render only (see BuildSchemaOptions).
  */
 export function build_schema(
-    form:EmbedFormState,
+    record:EmbedFormState,
     custom_fonts?:CustomFontStyle[],
     options:BuildSchemaOptions = {},
 ):Record<string, unknown> {
     const q = curly_quotes
+
+    // Hosts pass stored records straight in, so one saved in an older shape is upgraded first
+    const form = upgrade_record(record)
 
     // Size/print fields. A 'custom' service has no print spec, so bleed and spine come from the
     // form; every real service computes them from the page count instead
@@ -334,9 +338,16 @@ export function build_schema(
         bg_color: hex_override_to_hsl(form.bg_color) ?? undefined,
         bg_color_gradient: form.bg_color_gradient,
 
-        // icon_mode only means something with an icon; icon_color unset is derived from the
-        // image/background rather than defaulted
-        ...(form.icon_id ? {icon_id: form.icon_id, icon_mode: form.icon_mode} : {}),
+        // The icon's placement only means something with an icon; icon_color unset is derived
+        // from the image/background rather than defaulted
+        ...(form.icon_id ? {
+            icon_id: form.icon_id,
+            icon_position: form.icon_position,
+            icon_margin_top: form.icon_margin_top,
+            icon_margin_bottom: form.icon_margin_bottom,
+            icon_medallion: form.icon_medallion,
+            icon_hues: form.icon_hues,
+        } : {}),
         icon_size: form.icon_size,
         icon_color: form.icon_color || undefined,
         icon_spine: form.icon_spine,

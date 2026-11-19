@@ -97,10 +97,11 @@ function recolor_svg(svg:string, color:string):string {
  * instead. Don't add icon-upload UI without revisiting this decision with the user first.
  */
 export async function resolve_icon(id_or_svg:string, color:string):Promise<string> {
-    // Treat as raw SVG if the value looks like XML
-    const svg = id_or_svg.trimStart().startsWith('<')
-        ? id_or_svg
-        : await fetch_icon_svg(id_or_svg)
+    return recolor_svg(await load_icon(id_or_svg), color)
+}
 
-    return recolor_svg(svg, color)
+/** An icon's SVG as resolved (see resolve_icon), still filled with `currentColor` */
+export async function load_icon(id_or_svg:string):Promise<string> {
+    // Treat as raw SVG if the value looks like XML
+    return id_or_svg.trimStart().startsWith('<') ? id_or_svg : fetch_icon_svg(id_or_svg)
 }
