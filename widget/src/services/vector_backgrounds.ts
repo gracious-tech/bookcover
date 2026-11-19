@@ -52,7 +52,7 @@ const DESIGN_ORDER:string[] = [
     'shining-stars',
     'confetti',
     // Christian
-    'cross-v2',
+    'cross-v3',
     'calvary-hill-v2',
     'church-v2',
     'bethlehem-star-v2',
