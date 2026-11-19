@@ -5,6 +5,7 @@
 
 import {createHash} from 'node:crypto'
 import {describe, it, expect} from 'vitest'
+import chroma from 'chroma-js'
 import {list_vector_backgrounds, find_vector_background, load_vector_background_svg, recolor_vector_svg,
     PLACEHOLDER_COLORS, RENAMED_VECTOR_BACKGROUNDS, RETIRED_VECTOR_BACKGROUNDS, slot_tones}
     from '../src/vector_backgrounds.js'
@@ -50,6 +51,12 @@ describe('vector background placeholders', () => {
 
     it('writes out each variant placeholder as slot_tones() of its base', () => {
         expect(BASES.flatMap(slot_tones)).toEqual(PLACEHOLDER_COLORS)
+    })
+
+    it('keeps a slot\'s dark variant out of olive', () => {
+        // A mid khaki slot once darkened to a deep olive
+        const dark = slot_tones('#9a9359')[1]
+        expect(chroma(dark).oklch()[2]).toBeLessThanOrEqual(75)
     })
 
     it('uses only placeholder (or deliberately fixed) colors in every source SVG', () => {

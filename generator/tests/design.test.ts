@@ -4,7 +4,7 @@ import chroma from 'chroma-js'
 
 import {resolve_colors, resolve_font_configs, resolve_font_families, generate_palette,
     tinted_contrast_text, pick_vivid_tint, synthesize_fill, blend_regions, region_hex,
-    all_image_regions, darken_hsl, mix_hsl, VECTOR_BG_AUTO_COLOR} from '../src/design.js'
+    all_image_regions, darken_hsl, mix_hsl, avoid_olive, VECTOR_BG_AUTO_COLOR} from '../src/design.js'
 import type {RegionStats, ImageRegions, PaletteScheme} from '../src/design.js'
 import {make_schema} from './helpers.js'
 
@@ -31,6 +31,18 @@ function contrast(a:string, b:string):number {
 /** The lightness of a color as a 0-1 fraction */
 function lightness(color:string):number {
     return chroma(color).hsl()[2] || 0
+}
+
+/** A color's OKLCH hue in degrees */
+function oklch_hue(color:string):number {
+    return chroma(color).oklch()[2]
+}
+
+/** Whether an OKLCH hue is one that reads as olive or khaki when not light (see avoid_olive),
+ *  with a degree's slack at each edge, since a gradient end stopped at an edge comes back through
+ *  rounded hsl() text */
+function in_olive_hues(hue:number):boolean {
+    return hue > 76 && hue < 134
 }
 
 
@@ -112,6 +124,19 @@ describe('resolve_colors without an image', () => {
             const hue = chroma(end).hsl()[0]
             expect(Math.min(Math.abs(hue - 103), 360 - Math.abs(hue - 103))).toBeLessThan(90)
         }
+    })
+
+    it('never turns a green or teal gradient toward olive, and darkens yellow toward amber', () => {
+        // Their light ends once turned toward the warm target through khaki and lime
+        for (const bg of ['#c8e6c9', '#b2dfdb', '#bbdefb']) {
+            const colors = resolve_colors(make_schema({bg_color: bg, bg_color_gradient: true}))
+            for (const end of [colors.front_gradient_start, colors.front_gradient_end]) {
+                expect(oklch_hue(end), `${bg} ${end}`).not.toSatisfy(in_olive_hues)
+            }
+        }
+        // A yellow's dark end once turned cool, through olive
+        const yellow = resolve_colors(make_schema({bg_color: '#fff9c4', bg_color_gradient: true}))
+        expect(oklch_hue(yellow.front_gradient_start)).toBeLessThan(oklch_hue('#fff9c4'))
     })
 
     it('keeps a neutral background\'s gradient neutral', () => {
@@ -410,6 +435,27 @@ describe('generate_palette', () => {
         expect(Math.max(...dark)).toBeGreaterThan(Math.max(...light))
     })
 
+    it('keeps accent_tones that aren\'t light out of olive', () => {
+        // Yellow, orange and green bases once gave olive and khaki hills and crosses
+        for (const base of ['#fff9c4', '#ffe0b2', '#c8e6c9', '#f0f4c3']) {
+            for (const tone of generate_palette(base, 3, 'accent_tones')) {
+                if (chroma(tone).oklch()[0] < 0.75) {
+                    expect(oklch_hue(tone), `${base} ${tone}`).not.toSatisfy(in_olive_hues)
+                }
+            }
+        }
+    })
+
+    it('keeps the first two accent_tones apart in hue when moving one out of olive', () => {
+        // Moving a yellow's dark tone to amber once put it beside the terracotta second tone,
+        // and moving a green's second tone to green put it on the first
+        for (const base of ['#fff9c4', '#ffe0b2', '#c8e6c9']) {
+            const [first, second] = generate_palette(base, 3, 'accent_tones')
+            const gap = Math.abs(((oklch_hue(second) - oklch_hue(first) + 540) % 360) - 180)
+            expect(gap, base).toBeGreaterThanOrEqual(49.5)
+        }
+    })
+
     it('produces valid hex for every scheme', () => {
         const schemes:PaletteScheme[] = ['triadic', 'analogous', 'split_complementary',
             'complementary', 'accent_tones']
@@ -417,6 +463,26 @@ describe('generate_palette', () => {
             for (const color of generate_palette('#3366cc', 3, scheme))
                 expect(color, scheme).toMatch(/^#[0-9a-f]{6}$/)
         }
+    })
+})
+
+
+describe('avoid_olive', () => {
+
+    it('moves a dark yellow toward amber and a dark yellow-green toward green', () => {
+        expect(oklch_hue(avoid_olive('#9a9359'))).toBeLessThanOrEqual(75)
+        expect(oklch_hue(avoid_olive('#a0b06f'))).toBeGreaterThanOrEqual(135)
+    })
+
+    it('keeps the lightness of the color it moves', () => {
+        const [before] = chroma('#9a9359').oklch()
+        const [after] = chroma(avoid_olive('#9a9359')).oklch()
+        expect(Math.abs(after - before)).toBeLessThan(0.01)
+    })
+
+    it('leaves light tints, other hues and greys alone', () => {
+        for (const color of ['#fff9c4', '#f0f4c3', '#3366cc', '#b7757a', '#808080'])
+            expect(avoid_olive(color), color).toBe(color)
     })
 })
 

@@ -78,6 +78,45 @@ function oklch_in_gamut(l:number, c:number, h:number):chroma.Color {
     return chroma.oklch(lightness, low, h)
 }
 
+// OKLCH hues where a dark or mid tone reads as olive or khaki rather than as yellow or green
+// (yellow only looks yellow when light), and the hues such a tone moves to instead: amber below
+// the band's middle, as a painter warms a yellow's shadows, and green above it
+const OLIVE_HUES:[number, number] = [75, 135]
+const OLIVE_SPLIT_HUE = 108
+const OLIVE_WARM_HUE = 62
+const OLIVE_COOL_HUE = 145
+
+// OKLCH lightness at or below which an olive-band tone moves all the way out of the band, fading
+// to no move at OLIVE_FREE_LIGHTNESS, since light tints of those hues read as cream or lime
+const OLIVE_FULL_LIGHTNESS = 0.75
+const OLIVE_FREE_LIGHTNESS = 0.92
+
+/** Whether an OKLCH hue lies inside the olive band */
+function in_olive_band(h:number):boolean {
+    return h > OLIVE_HUES[0] && h < OLIVE_HUES[1]
+}
+
+/** A hex colour moved out of the olive band (see OLIVE_HUES), keeping its lightness and
+ *  chroma; near-greys and light tints are left as they are */
+export function avoid_olive(hex:string):string {
+    const [l, c, h] = chroma(hex).oklch()
+    if (isNaN(h) || c < 0.02 || !in_olive_band(h)) return hex
+    const weight = Math.min(1, Math.max(0,
+        (OLIVE_FREE_LIGHTNESS - l) / (OLIVE_FREE_LIGHTNESS - OLIVE_FULL_LIGHTNESS)))
+    if (weight === 0) return hex
+    const target = h < OLIVE_SPLIT_HUE ? OLIVE_WARM_HUE : OLIVE_COOL_HUE
+    return oklch_in_gamut(l, c, h + (target - h) * weight).hex()
+}
+
+/** A hue turned from `from` by `shift` degrees, stopped at the olive band's edge if the turn
+ *  would carry it into the band from outside */
+function turn_outside_olive(from:number, shift:number):number {
+    const start = ((from % 360) + 360) % 360
+    if (shift > 0 && start <= OLIVE_HUES[0] && start + shift > OLIVE_HUES[0]) return OLIVE_HUES[0]
+    if (shift < 0 && start >= OLIVE_HUES[1] && start + shift < OLIVE_HUES[1]) return OLIVE_HUES[1]
+    return start + shift
+}
+
 /** Distance between two colours in OKLab, roughly how different they look */
 function oklab_distance(a:chroma.Color, b:chroma.Color):number {
     const [l1, a1, b1] = a.oklab()
@@ -87,7 +126,9 @@ function oklab_distance(a:chroma.Color, b:chroma.Color):number {
 
 /** One end of the background gradient: the base colour walked lighter and warmer (or darker
  *  and cooler) until it sits a set distance from it in OKLab, larger for lighter bases.
- *  Neutrals only change lightness, so a grey or black cover stays colourless */
+ *  Neutrals only change lightness, so a grey or black cover stays colourless. A yellowish base
+ *  darkens toward amber instead, and no end turns into the olive band from outside it, since a
+ *  cool shadow on yellow or a warm highlight on green both pass through olive */
 export function gradient_end(base_str:string, end:'light' | 'dark'):string {
     const base = parse_color(base_str)
     const [l, c, h_raw] = base.oklch()
@@ -95,7 +136,9 @@ export function gradient_end(base_str:string, end:'light' | 'dark'):string {
     const neutral = c < 0.006 || isNaN(h_raw)
     const h = isNaN(h_raw) ? 0 : h_raw
     // Turn the hue toward the end's warm/cool target, at most 25° per unit step and never past it
-    const target_hue = end === 'light' ? GRADIENT_WARM_HUE : GRADIENT_COOL_HUE
+    const yellowish = h > OLIVE_WARM_HUE && h < OLIVE_HUES[1]
+    const target_hue = end === 'light' ? GRADIENT_WARM_HUE
+        : yellowish ? OLIVE_WARM_HUE : GRADIENT_COOL_HUE
     const hue_gap = ((target_hue - h + 540) % 360) - 180
     const turn = Math.sign(hue_gap) * Math.min(25, Math.abs(hue_gap) / 3)
     const lightness_step = end === 'light' ? 0.04 : -0.05
@@ -106,7 +149,7 @@ export function gradient_end(base_str:string, end:'light' | 'dark'):string {
         let dl = lightness_step * t
         if (l + dl > 0.975) dl = -Math.abs(dl) * 0.6
         const chroma_value = neutral ? 0 : Math.max(c * (1 + 0.3 * t), 0.03 * t)
-        result = oklch_in_gamut(l + dl, chroma_value, h + turn * t)
+        result = oklch_in_gamut(l + dl, chroma_value, turn_outside_olive(h, turn * t))
         if (oklab_distance(base, result) >= step) break
     }
     return to_hsl(result)
@@ -140,12 +183,16 @@ const ACCENT_DARK_LIGHTNESS_THRESHOLD = 0.45 // base lighter than this counts as
 const ACCENT_DARK_LIGHTNESS_BOOST = 0.28 // extra lightness added to each tone against a dark base
 const ACCENT_DARK_LIGHTNESS_CAP = 0.82
 const ACCENT_DARK_MIX_TARGET_WHITE = 0.35 // against a dark base, soften toward this much white instead
+// The least OKLCH hue difference kept between the first two accent tones once avoid_olive() has
+// moved either of them, which can otherwise land one right beside the other
+const ACCENT_MIN_HUE_GAP = 50
 
 /**
  * Derive 'accent_tones' colors — a small fixed set of tones (see ACCENT_TONES) rather than an
  * evenly-spaced hue-harmony wheel, each softened by mixing back toward the base color so the
  * result reads as coordinated with it rather than clashing. Against a dark base, tones are
- * boosted lighter and mixed toward white instead, so pattern fills stay legible.
+ * boosted lighter and mixed toward white instead, so pattern fills stay legible. Every tone is
+ * kept out of olive (see avoid_olive).
  */
 function generate_accent_tones(base:string, count:number):string[] {
     const base_color = parse_color(base)
@@ -153,14 +200,33 @@ function generate_accent_tones(base:string, count:number):string[] {
     const hue = base_h || 0
     const is_dark = (base_l || 0) < ACCENT_DARK_LIGHTNESS_THRESHOLD
     const mix_target = is_dark ? chroma.mix(base_color, '#ffffff', ACCENT_DARK_MIX_TARGET_WHITE, 'rgb') : base_color
-    const colors:string[] = []
+    const raw:string[] = []
     for (let i = 0; i < count; i++) {
         const tone = ACCENT_TONES[i % ACCENT_TONES.length]
         const l = is_dark ? Math.min(ACCENT_DARK_LIGHTNESS_CAP, tone.l + ACCENT_DARK_LIGHTNESS_BOOST) : tone.l
         const tone_color = chroma.hsl((hue + tone.dh + 360) % 360, tone.s, l)
-        colors.push(chroma.mix(tone_color, mix_target, ACCENT_TONE_MIX, 'rgb').hex())
+        raw.push(chroma.mix(tone_color, mix_target, ACCENT_TONE_MIX, 'rgb').hex())
+    }
+    const colors = raw.map(avoid_olive)
+    // Where that moved either of the first two tones, keep the second apart from the first
+    if (count >= 2 && (colors[0] !== raw[0] || colors[1] !== raw[1])) {
+        colors[1] = hue_apart(colors[1], colors[0], ACCENT_MIN_HUE_GAP)
     }
     return colors
+}
+
+/** A hex colour turned in hue (OKLCH, keeping lightness and chroma) to at least `gap` degrees
+ *  from `anchor`: further the way it already sits, or the other way if that lands in olive */
+function hue_apart(hex:string, anchor:string, gap:number):string {
+    const anchor_h = chroma(anchor).oklch()[2]
+    const [l, c, h] = chroma(hex).oklch()
+    if (isNaN(anchor_h) || isNaN(h)) return hex
+    const diff = ((h - anchor_h + 540) % 360) - 180
+    if (Math.abs(diff) >= gap) return hex
+    const side = diff === 0 ? -1 : Math.sign(diff)
+    let turned = (anchor_h + side * gap + 360) % 360
+    if (in_olive_band(turned)) turned = (anchor_h - side * gap + 360) % 360
+    return oklch_in_gamut(l, c, turned).hex()
 }
 
 /**

@@ -18,6 +18,7 @@
 // listed for pickers; find_vector_background() still resolves every version.
 
 import chroma from 'chroma-js'
+import {avoid_olive} from './design.js'
 import type {PaletteScheme} from './design.js'
 import {VECTOR_BG_IDS, VECTOR_BG_IMAGE_LOADERS} from './generated/vector_bg_images_data.js'
 
@@ -33,10 +34,12 @@ const VARIANT_DARKEN = 0.9
 const VARIANT_BRIGHTEN = 0.8
 
 /** A slot's [base, dark, light] tones, in PLACEHOLDER_COLORS order. The base passes through
- *  unchanged, so designs using only the three bases render exactly as they did before variants */
+ *  unchanged, so designs using only the three bases render exactly as they did before variants.
+ *  The variants are kept out of olive like the palette itself (see avoid_olive) */
 export function slot_tones(base:string):string[] {
     const color = chroma(base)
-    return [base, color.darken(VARIANT_DARKEN).hex(), color.brighten(VARIANT_BRIGHTEN).hex()]
+    return [base, avoid_olive(color.darken(VARIANT_DARKEN).hex()),
+        avoid_olive(color.brighten(VARIANT_BRIGHTEN).hex())]
 }
 
 // Placeholder colors used in the source SVGs (generator/vector_bg_images/*.svg): for each of

@@ -725,6 +725,11 @@ For anyone choosing defaults, swatches or palettes, or drawing backgrounds, icon
   `design.ts`). Mind the return types there: `auto_contrast_text()` returns an `hsl(...)` string,
   `auto_contrast_hex()` and `pick_vivid_tint()` return hex, and feeding one where the other is
   expected surfaces as malformed Typst in `_data.typ`.
+- **No olive**: a dark or mid tone with an OKLCH hue of about 75-135 reads as olive or khaki,
+  not yellow or green (yellow only looks yellow when light), and looks muddy. Derived palette
+  colours go through `avoid_olive()` in `design.ts`, which moves them toward amber or green
+  (`generate_accent_tones()`, `slot_tones()`), and gradient ends never turn into that band.
+  Run any new derivation of darker tones through it too.
 - **Solid colours only**: the vector backgrounds' no-transparency rule (see Build) applies to
   anything drawn for a cover. Two heropatterns, `graph-paper` and `overcast`, still use
   `opacity=".5"`.
