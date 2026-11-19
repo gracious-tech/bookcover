@@ -259,6 +259,15 @@ describe('init_embed — applying the preset', () => {
         expect(form.bg_vector_id).toBe('boat')
     })
 
+    it('upgrades an older record\'s removed echo icon mode to offset', async () => {
+        const {wait_for_embed_init, init_embed, make_blank_form} = await load()
+        void wait_for_embed_init()
+        send({type: 'init', preset: {icon_mode: 'echo' as unknown as 'offset'}})
+        const form = make_blank_form()
+        init_embed(form)
+        expect(form.icon_mode).toBe('offset')
+    })
+
     it('holds a known built-in by ID, dropping any bytes sent beside it', async () => {
         const {wait_for_embed_init, init_embed, make_blank_form} = await load()
         void wait_for_embed_init()

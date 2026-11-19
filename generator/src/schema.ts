@@ -18,7 +18,7 @@ export interface FontConfig {
     style?:'serif' | 'sans'
 }
 
-export type IconMode = 'center' | 'offset' | 'echo'
+export type IconMode = 'center' | 'offset'
 
 // -- Flat top-level schema --
 
@@ -286,7 +286,10 @@ export const cover_schema = z.object({
     bg_color_gradient: z.boolean().optional(),
 
     icon_id: z.string().optional(),
-    icon_mode: z.enum(['center', 'offset', 'echo']).optional(),
+    // Records saved before the 'echo' mode was removed still name it; it read as offset plus two
+    // faint copies, so offset is its closest match
+    icon_mode: z.preprocess(mode => mode === 'echo' ? 'offset' : mode,
+        z.enum(['center', 'offset'])).optional(),
     icon_size: z.number().optional(),
     icon_color: z.string().optional(),
     icon_spine: z.boolean().optional(),

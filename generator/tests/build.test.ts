@@ -79,7 +79,7 @@ describe('_data.typ golden snapshots', () => {
             custom_bleed: 3,
             custom_spine: 12,
             icon_id: 'builtin:cross',
-            icon_mode: 'echo',
+            icon_mode: 'offset',
             icon_size: 1.5,
             icon_spine: true,
             pattern: 'bamboo',
@@ -131,15 +131,13 @@ describe('build output', () => {
         expect(none.has('barcode.svg')).toBe(false)
     })
 
-    it('emits four recolored variants for an icon', async () => {
+    it('emits a front and a spine variant for an icon, each recolored', async () => {
         const {files} = await build(make_schema({icon_id: 'builtin:cross'}))
-        expect(files.has('icon_main.svg')).toBe(true)
-        expect(files.has('icon_ghost.svg')).toBe(true)
-        expect(files.has('icon_ghost2.svg')).toBe(true)
-        expect(files.has('icon_spine.svg')).toBe(true)
-        // The ghosts are faded toward the background, so no two variants are identical
+        const icons = [...files.keys()].filter(name => name.startsWith('icon_')).sort()
+        expect(icons).toEqual(['icon_main.svg', 'icon_spine.svg'])
+        // The spine's color derives from the spine background, so the two differ
         const svg = (name:string) => decoder.decode(files.get(name))
-        expect(svg('icon_main.svg')).not.toBe(svg('icon_ghost.svg'))
+        expect(svg('icon_main.svg')).not.toBe(svg('icon_spine.svg'))
         expect(svg('icon_main.svg')).toContain('<svg')
     })
 

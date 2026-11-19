@@ -87,7 +87,6 @@ const zh_hans:Messages = {
         remove_icon_aria: '移除图标',
         icon_mode_center: '居中',
         icon_mode_offset: '偏移',
-        icon_mode_echo: '叠影',
         dpi_modal_image_size: '图片尺寸',
         dpi_modal_acceptable_size: '可接受尺寸',
         dpi_modal_recommended_size: '建议尺寸',

@@ -241,12 +241,12 @@ describe('build_schema derivation sentinels', () => {
     })
 
     it('sends icon_mode only alongside an icon', () => {
-        const none = build_schema(make_form({icon_id: null, icon_mode: 'echo'}))
+        const none = build_schema(make_form({icon_id: null, icon_mode: 'offset'}))
         expect(none['icon_id']).toBeUndefined()
         expect(none['icon_mode']).toBeUndefined()
-        const some = build_schema(make_form({icon_id: 'game-icons:sailboat', icon_mode: 'echo'}))
+        const some = build_schema(make_form({icon_id: 'game-icons:sailboat', icon_mode: 'offset'}))
         expect(some['icon_id']).toBe('game-icons:sailboat')
-        expect(some['icon_mode']).toBe('echo')
+        expect(some['icon_mode']).toBe('offset')
     })
 })
 

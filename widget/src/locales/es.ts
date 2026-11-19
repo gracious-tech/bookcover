@@ -88,7 +88,6 @@ const es:Messages = {
         remove_icon_aria: 'Quitar icono',
         icon_mode_center: 'Centrado',
         icon_mode_offset: 'Desplazado',
-        icon_mode_echo: 'Eco',
         dpi_modal_image_size: 'Tamaño de la imagen',
         dpi_modal_acceptable_size: 'Tamaño aceptable',
         dpi_modal_recommended_size: 'Tamaño recomendado',

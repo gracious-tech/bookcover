@@ -87,7 +87,6 @@ const ko:Messages = {
         remove_icon_aria: '아이콘 삭제',
         icon_mode_center: '가운데',
         icon_mode_offset: '모서리',
-        icon_mode_echo: '잔상',
         dpi_modal_image_size: '이미지 크기',
         dpi_modal_acceptable_size: '허용 크기',
         dpi_modal_recommended_size: '권장 크기',

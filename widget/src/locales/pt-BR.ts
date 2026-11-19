@@ -88,7 +88,6 @@ const pt_br:Messages = {
         remove_icon_aria: 'Remover ícone',
         icon_mode_center: 'Centralizado',
         icon_mode_offset: 'Deslocado',
-        icon_mode_echo: 'Eco',
         dpi_modal_image_size: 'Tamanho da imagem',
         dpi_modal_acceptable_size: 'Tamanho aceitável',
         dpi_modal_recommended_size: 'Tamanho recomendado',

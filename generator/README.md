@@ -124,7 +124,7 @@ suppress spine text.
 | `bg_color_gradient` | `boolean?` | Apply gradient to background |
 | `bg_image_coverage` | `full\|front\|painted\|feature\|front_partial?` | How the background image is placed |
 | `icon_id` | `string?` | Iconify ID (e.g. `game-icons:sailboat`) or raw SVG |
-| `icon_mode` | `center\|offset\|echo\|background?` | |
+| `icon_mode` | `center\|offset?` | The removed `echo` is still accepted and read as `offset` |
 | `icon_size` | `number?` | Relative size multiplier, range 0.25–4 |
 | `icon_color` | `string?` | |
 | `icon_spine` | `boolean?` | Show icon on spine |

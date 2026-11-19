@@ -89,7 +89,6 @@ const ar:Messages = {
         remove_icon_aria: 'إزالة الأيقونة',
         icon_mode_center: 'في الوسط',
         icon_mode_offset: 'في الزاوية',
-        icon_mode_echo: 'صدى',
         dpi_modal_image_size: 'مقاس الصورة',
         dpi_modal_acceptable_size: 'المقاس المقبول',
         dpi_modal_recommended_size: 'المقاس الموصى به',

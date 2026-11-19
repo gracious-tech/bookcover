@@ -144,7 +144,7 @@ export interface EmbedFormState {
     // SVG. CoverSchema.icon_id additionally accepts raw SVG for direct API callers; keeping it
     // out of the stored record keeps records small and single-typed
     icon_id: string | null
-    icon_mode: 'center' | 'offset' | 'echo'
+    icon_mode: 'center' | 'offset'
     icon_size: number  // Relative size multiplier
     icon_color: string | null
     icon_spine: boolean

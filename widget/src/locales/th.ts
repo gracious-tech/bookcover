@@ -87,7 +87,6 @@ const th:Messages = {
         remove_icon_aria: 'ลบไอคอน',
         icon_mode_center: 'กึ่งกลาง',
         icon_mode_offset: 'ชิดมุม',
-        icon_mode_echo: 'เงาซ้อน',
         dpi_modal_image_size: 'ขนาดภาพ',
         dpi_modal_acceptable_size: 'ขนาดที่ใช้ได้',
         dpi_modal_recommended_size: 'ขนาดที่แนะนำ',

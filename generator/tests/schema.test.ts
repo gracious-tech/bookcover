@@ -107,7 +107,7 @@ describe('enum fields', () => {
             ['title_position', ['top', 'middle', 'bottom'], 'centre'],
             ['blurb_alignment', ['center', 'left', 'right', 'justified'], 'justify'],
             ['bg_image_coverage', ['full', 'front', 'painted', 'feature', 'front_partial'], 'half'],
-            ['icon_mode', ['center', 'offset', 'echo'], 'tiled'],
+            ['icon_mode', ['center', 'offset'], 'tiled'],
             ['cjk_variant', ['auto', 'JP', 'KR', 'SC', 'TC', 'HK'], 'CN'],
         ]
         for (const [field, valid, invalid] of cases) {
@@ -116,6 +116,11 @@ describe('enum fields', () => {
                 expect(() => cover_schema.parse(with_field(value)), value).not.toThrow()
             expect(() => cover_schema.parse(with_field(invalid)), invalid).toThrow()
         }
+    })
+
+    it('reads the removed echo icon mode as offset, so older records still render', () => {
+        const echo = make_schema({icon_mode: 'echo' as unknown as 'offset'})
+        expect(cover_schema.parse(echo).icon_mode).toBe('offset')
     })
 
     it('takes a font config as a family plus an optional sniffed style', () => {

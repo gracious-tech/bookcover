@@ -88,7 +88,6 @@ const fa:Messages = {
         remove_icon_aria: 'حذف آیکون',
         icon_mode_center: 'وسط',
         icon_mode_offset: 'گوشه',
-        icon_mode_echo: 'پژواک',
         dpi_modal_image_size: 'اندازهٔ تصویر',
         dpi_modal_acceptable_size: 'اندازهٔ قابل‌قبول',
         dpi_modal_recommended_size: 'اندازهٔ توصیه‌شده',

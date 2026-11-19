@@ -87,7 +87,6 @@ const tr:Messages = {
         remove_icon_aria: 'Simgeyi kaldır',
         icon_mode_center: 'Ortada',
         icon_mode_offset: 'Köşede',
-        icon_mode_echo: 'Yankı',
         dpi_modal_image_size: 'Görsel boyutu',
         dpi_modal_acceptable_size: 'Kabul edilebilir boyut',
         dpi_modal_recommended_size: 'Önerilen boyut',

@@ -119,13 +119,11 @@ const en = {
         // label above the custom Iconify id field inside the icon picker dialog
         custom_icon_label: 'Enter a custom Iconify id',
         remove_icon_aria: 'Remove icon',
-        // The three icon_mode_* labels share one row of buttons [max 10 each].
+        // The icon_mode_* labels share one row of buttons [max 10 each].
         // icon_mode: icon centered on the front cover
         icon_mode_center: 'Center',
         // icon_mode: large icon pushed into the bottom corner, partly running off the edge
         icon_mode_offset: 'Offset',
-        // icon_mode: like Offset, plus two faint copies of the icon behind it
-        icon_mode_echo: 'Echo',
         // row labels in the image resolution dialog (pixel dimensions follow each)
         dpi_modal_image_size: 'Image size',
         dpi_modal_acceptable_size: 'Acceptable size',

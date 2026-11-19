@@ -626,14 +626,14 @@ div(class="flex flex-col gap-1")
 div(v-if="form.icon_id" class="flex flex-col gap-2")
     div(class="flex")
         UButton(
-            v-for="m in ICON_MODES"
+            v-for="(m, i) in ICON_MODES"
             :key="m.value"
             type="button"
             color="neutral"
             :variant="form.icon_mode === m.value ? 'solid' : 'outline'"
             size="sm"
             class="flex-1"
-            :class="m.value === 'center' ? 'rounded-e-none' : m.value === 'echo' ? 'rounded-s-none' : 'rounded-none'"
+            :class="i === 0 ? 'rounded-e-none' : i === ICON_MODES.length - 1 ? 'rounded-s-none' : 'rounded-none'"
             @click="form.icon_mode = m.value"
         ) {{ t(`background.icon_mode_${m.value}`) }}
 
@@ -1046,7 +1046,6 @@ function on_custom_icon_input(e:Event): void {
 const ICON_MODES: {value:FormState['icon_mode']}[] = [
     {value: 'center'},
     {value: 'offset'},
-    {value: 'echo'},
 ]
 
 // Preset primary swatches, weighted light since most covers here are upbeat Christian books.

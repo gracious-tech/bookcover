@@ -89,7 +89,6 @@ const zh_hant:Messages = {
         remove_icon_aria: '移除圖示',
         icon_mode_center: '置中',
         icon_mode_offset: '偏移',
-        icon_mode_echo: '疊影',
         dpi_modal_image_size: '圖片尺寸',
         dpi_modal_acceptable_size: '可接受尺寸',
         dpi_modal_recommended_size: '建議尺寸',

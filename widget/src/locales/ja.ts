@@ -87,7 +87,6 @@ const ja:Messages = {
         remove_icon_aria: 'アイコンを削除',
         icon_mode_center: '中央',
         icon_mode_offset: '端寄せ',
-        icon_mode_echo: '残像',
         dpi_modal_image_size: '画像サイズ',
         dpi_modal_acceptable_size: '許容サイズ',
         dpi_modal_recommended_size: '推奨サイズ',

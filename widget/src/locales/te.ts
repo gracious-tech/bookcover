@@ -89,7 +89,6 @@ const te:Messages = {
         remove_icon_aria: 'ఐకాన్ తీసివేయండి',
         icon_mode_center: 'మధ్యలో',
         icon_mode_offset: 'మూలలో',
-        icon_mode_echo: 'ప్రతిధ్వని',
         dpi_modal_image_size: 'చిత్రం సైజు',
         dpi_modal_acceptable_size: 'ఆమోదయోగ్యమైన సైజు',
         dpi_modal_recommended_size: 'సిఫార్సు చేసిన సైజు',

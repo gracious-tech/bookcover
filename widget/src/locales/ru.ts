@@ -88,7 +88,6 @@ const ru:Messages = {
         remove_icon_aria: 'Удалить иконку',
         icon_mode_center: 'По центру',
         icon_mode_offset: 'Со сдвигом',
-        icon_mode_echo: 'Эхо',
         dpi_modal_image_size: 'Размер изображения',
         dpi_modal_acceptable_size: 'Допустимый размер',
         dpi_modal_recommended_size: 'Рекомендуемый размер',

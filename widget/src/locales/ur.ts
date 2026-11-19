@@ -89,7 +89,6 @@ const ur:Messages = {
         remove_icon_aria: 'آئیکن ہٹائیں',
         icon_mode_center: 'درمیان میں',
         icon_mode_offset: 'کونے میں',
-        icon_mode_echo: 'عکس',
         dpi_modal_image_size: 'تصویر کا سائز',
         dpi_modal_acceptable_size: 'قابل قبول سائز',
         dpi_modal_recommended_size: 'تجویز کردہ سائز',

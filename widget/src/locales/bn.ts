@@ -89,7 +89,6 @@ const bn:Messages = {
         remove_icon_aria: 'আইকন সরান',
         icon_mode_center: 'মাঝখানে',
         icon_mode_offset: 'কোণে',
-        icon_mode_echo: 'প্রতিধ্বনি',
         dpi_modal_image_size: 'ছবির মাপ',
         dpi_modal_acceptable_size: 'চলনসই মাপ',
         dpi_modal_recommended_size: 'প্রস্তাবিত মাপ',

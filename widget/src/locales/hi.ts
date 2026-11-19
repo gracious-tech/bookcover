@@ -89,7 +89,6 @@ const hi:Messages = {
         remove_icon_aria: 'आइकन हटाएँ',
         icon_mode_center: 'बीच में',
         icon_mode_offset: 'किनारे',
-        icon_mode_echo: 'छाया',
         dpi_modal_image_size: 'इमेज का साइज़',
         dpi_modal_acceptable_size: 'चल सकने वाला साइज़',
         dpi_modal_recommended_size: 'सुझाया गया साइज़',

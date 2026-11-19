@@ -88,7 +88,6 @@ const id:Messages = {
         remove_icon_aria: 'Hapus ikon',
         icon_mode_center: 'Tengah',
         icon_mode_offset: 'Bergeser',
-        icon_mode_echo: 'Gema',
         dpi_modal_image_size: 'Ukuran gambar',
         dpi_modal_acceptable_size: 'Ukuran yang dapat diterima',
         dpi_modal_recommended_size: 'Ukuran yang disarankan',

@@ -51,8 +51,6 @@ export function build_cover_files(
     font_sizes:FontSizes,
     image?:ImageInput,
     icon_main?:ImageInput,
-    icon_ghost?:ImageInput,
-    icon_ghost2?:ImageInput,
     icon_spine?:ImageInput,
     pattern?:ImageInput,
 ):Map<string, Uint8Array> {
@@ -72,8 +70,6 @@ export function build_cover_files(
 
     // Icon assets (pre-colored SVG variants)
     if (icon_main) files.set('icon_main.svg', icon_main.data)
-    if (icon_ghost) files.set('icon_ghost.svg', icon_ghost.data)
-    if (icon_ghost2) files.set('icon_ghost2.svg', icon_ghost2.data)
     if (icon_spine) files.set('icon_spine.svg', icon_spine.data)
 
     // Pattern tile (pre-colored SVG for tiling across the full cover)

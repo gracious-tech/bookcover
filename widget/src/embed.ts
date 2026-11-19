@@ -246,6 +246,14 @@ function apply_preset(form:FormState):void {
         void add_custom_fonts(pending_fonts)
 }
 
+/** Map values a host's older record may still hold onto their current equivalents, so the form
+ *  only ever holds values its controls offer. The removed 'echo' icon mode becomes 'offset', as
+ *  the generator's schema reads it too */
+function upgrade_preset(preset:Partial<EmbedFormState>):Partial<EmbedFormState> {
+    return (preset.icon_mode as string | undefined) === 'echo'
+        ? {...preset, icon_mode: 'offset'} : preset
+}
+
 // True once an 'init' message has been accepted — later ones are ignored, and nothing else is
 // accepted before it (the origin it arrived from is what every later message is checked against)
 let init_received = false
@@ -256,7 +264,7 @@ function on_init(msg:Extract<HostMessage, {type: 'init'}>):void {
     if (msg.finished_mode !== undefined) finished_mode.value = msg.finished_mode
     if (msg.hide_size_section !== undefined) hide_size_section.value = msg.hide_size_section
     if (msg.locale !== undefined) embed_locale.value = msg.locale
-    if (msg.preset) pending_preset = msg.preset
+    if (msg.preset) pending_preset = upgrade_preset(msg.preset)
     pending_bg_image = msg.bg_image
     pending_bg_builtin = msg.bg_image_builtin
     if (msg.custom_fonts) pending_fonts = msg.custom_fonts

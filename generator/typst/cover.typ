@@ -175,24 +175,6 @@
     }
     // Apply user-controlled size multiplier (1.0 = default)
     icon_size = icon_size * icon_size_mod
-    let offset_icon_dx = front_x + (face_width - icon_size) + (icon_size * 0.15)
-    let offset_icon_dy = bleed * -1 + (icon_size * 0.15)
-
-    // Place ghost icons first (if any) so below main one
-    if icon_mode == "echo" {
-        place(
-            bottom + left,
-            dx: offset_icon_dx + icon_size * 0.1,
-            dy: offset_icon_dy - icon_size * 0.15,
-            image("icon_ghost.svg", width: icon_size, height: icon_size),
-        )
-        place(
-            bottom + left,
-            dx: offset_icon_dx - icon_size * 0.1,
-            dy: offset_icon_dy + icon_size * 0.1,
-            image("icon_ghost2.svg", width: icon_size, height: icon_size),
-        )
-    }
 
     if icon_mode == "center" {
         // Center — large icon centered horizontally, positioned in the lower/mid section
@@ -203,11 +185,11 @@
             image("icon_main.svg", width: icon_size, height: icon_size),
         )
     } else {
-        // Offset/echo: large icon offset towards bottom-right, slightly overflowing the trim edge
+        // Offset: large icon offset towards bottom-right, slightly overflowing the trim edge
         place(
             bottom + left,
-            dx: offset_icon_dx,
-            dy: offset_icon_dy,
+            dx: front_x + (face_width - icon_size) + (icon_size * 0.15),
+            dy: bleed * -1 + (icon_size * 0.15),
             image("icon_main.svg", width: icon_size, height: icon_size),
         )
     }

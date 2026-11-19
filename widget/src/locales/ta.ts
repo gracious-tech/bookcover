@@ -90,7 +90,6 @@ const ta:Messages = {
         remove_icon_aria: 'ஐகானை அகற்றவும்',
         icon_mode_center: 'நடுவில்',
         icon_mode_offset: 'மூலையில்',
-        icon_mode_echo: 'எதிரொலி',
         dpi_modal_image_size: 'பட அளவு',
         dpi_modal_acceptable_size: 'ஏற்கத்தக்க அளவு',
         dpi_modal_recommended_size: 'பரிந்துரைக்கப்பட்ட அளவு',

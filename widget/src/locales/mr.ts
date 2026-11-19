@@ -89,7 +89,6 @@ const mr:Messages = {
         remove_icon_aria: 'आयकॉन काढा',
         icon_mode_center: 'मध्यभागी',
         icon_mode_offset: 'कोपऱ्यात',
-        icon_mode_echo: 'प्रतिध्वनी',
         dpi_modal_image_size: 'चित्राचा आकार',
         dpi_modal_acceptable_size: 'चालण्याजोगा आकार',
         dpi_modal_recommended_size: 'शिफारस केलेला आकार',

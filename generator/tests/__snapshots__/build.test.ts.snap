@@ -150,7 +150,7 @@ exports[`_data.typ golden snapshots > matches for a cover carrying assets and a 
 #let image_coverage = "front"
 #let image_is_vector = false
 #let has_icon = true
-#let icon_mode = "echo"
+#let icon_mode = "offset"
 #let icon_size_mod = 1.5
 #let has_spine_icon = true
 #let has_barcode = true
