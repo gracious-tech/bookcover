@@ -22,12 +22,14 @@ div(class="flex flex-col gap-1.5")
         class="flex items-center gap-3 w-fit"
         :style="{marginInlineStart: `${options_offset}px`}"
     )
+        //- The text keeps its alignment: a shaped edge mirrors to sit deep under the title
+        //- whichever side it's on (see edge_mirrored)
         ToggleGroup(
             :modelValue="form.bg_image_edge"
             :items="edge_items"
             :label="t('background.edge_label')"
             small
-            @update:modelValue="choose_edge"
+            @update:modelValue="form.bg_image_edge = $event"
         )
         UCheckbox(
             v-model="form.bg_image_edge_lines"
@@ -105,23 +107,6 @@ const feature_items = computed<ToggleItem<FormState['bg_image_coverage']>[]>(() 
     {label: t('background.coverage_painted'), value: 'painted'},
     {label: t('background.coverage_torn'), value: 'torn'},
 ])
-
-// Choose a two-thirds picture's top edge. A shaped edge is deep on one side (a slant on the
-// right, a wave on the left), so the text in the top box is aligned to that side to sit in the
-// room it leaves; aligning it the other way afterwards mirrors the edge to follow
-// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
-function choose_edge(edge:FormState['bg_image_edge']){
-    form.bg_image_edge = edge
-    if (edge === 'straight')
-        return
-    const side = edge === 'slant' ? 'right' : 'left'
-    if (form.title_position === 'top')
-        form.title_alignment = side
-    if (form.subtitle_position === 'top')
-        form.subtitle_alignment = side
-    if (form.author_position === 'top')
-        form.author_alignment = side
-}
 
 // The options row starts under its placement's button, pulled back where it would run past the
 // main row's far end. Measured from the start side, so it holds for right-to-left too
