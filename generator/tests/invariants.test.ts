@@ -219,11 +219,21 @@ describe('resolve_colors always returns renderable colors', () => {
         }))
     })
 
-    it('keeps blurb text readable against its own container', () => {
+    it('keeps blurb text readable against its auto container over a full-wrap photo', () => {
+        fc.assert(fc.property(region_stats, r => {
+            const regions = {front_top: r, front_bottom: r, front_top_full: r,
+                front_bottom_full: r, back: r, spine: r}
+            const colors = resolve_colors(make_schema({bg_image_coverage: 'full'}), regions)
+            expect(contrast_between(colors.blurb, colors.blurb_background ?? '')).toBeGreaterThan(4.5)
+        }))
+    })
+
+    it('contrasts container-less blurb text like the titles', () => {
+        // An auto blurb has no container on a flat colour, so it shares the titles' mid-gray limit
         fc.assert(fc.property(hsl_color, bg => {
             const colors = resolve_colors(make_schema({bg_color: bg}))
-            const backdrop = colors.blurb_background ?? colors.front_background
-            expect(contrast_between(colors.blurb, backdrop)).toBeGreaterThan(4.5)
+            expect(colors.blurb_background).toBeNull()
+            expect(colors.blurb).toBe(colors.front_title1)
         }))
     })
 })

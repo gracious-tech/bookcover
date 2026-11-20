@@ -164,6 +164,14 @@ describe('resolve_colors without an image', () => {
         }
     })
 
+    it('leaves an auto blurb background transparent on a flat colour or vector background', () => {
+        for (const schema of [{bg_color: 'hsl(240deg, 30%, 12%)'}, {bg_vector_id: 'bethlehem-star'}]) {
+            const colors = resolve_colors(make_schema(schema))
+            expect(colors.blurb_background, JSON.stringify(schema)).toBeNull()
+            expect(colors.blurb, JSON.stringify(schema)).toBe(colors.front_title1)
+        }
+    })
+
     it('treats a null blurb background as transparent and contrasts its text on the cover', () => {
         const colors = resolve_colors(make_schema({
             bg_color: 'hsl(240deg, 30%, 12%)', blurb_bg_color: null}))
@@ -231,6 +239,31 @@ describe('resolve_colors with an image', () => {
             make_schema({bg_image_coverage: 'front', bg_color: 'hsl(0deg, 0%, 100%)'}), regions)
         expect(front_only.blurb).toBe(NEAR_BLACK)
         expect(front_only.spine_title).toBe(NEAR_BLACK)
+    })
+
+    it('gives an auto blurb a container only when the photo wraps behind the back', () => {
+        const regions = uniform_regions(region(200, 0.5, 0.3))
+        const wrapped = resolve_colors(make_schema({bg_image_coverage: 'full'}), regions)
+        // Banded dark from the back region's colour, keeping its hue
+        const [h, , l] = chroma(wrapped.blurb_background ?? '').hsl()
+        // Both go via hex and hsl rounding, so they're not exact
+        expect(Math.abs(h - 200)).toBeLessThan(2)
+        expect(l).toBeLessThan(0.26)
+        for (const coverage of ['front', 'front_partial', 'feature', 'painted', 'torn'] as const)
+            expect(resolve_colors(make_schema({bg_image_coverage: coverage}), regions)
+                .blurb_background, coverage).toBeNull()
+        // Without sampled back/spine regions there's no evidence the photo reaches the back
+        expect(resolve_colors(make_schema({bg_image_coverage: 'full'}),
+            {...regions, back: null, spine: null}).blurb_background).toBeNull()
+    })
+
+    it('keeps an explicit blurb background or transparency over a full-wrap photo', () => {
+        const regions = uniform_regions(region(200, 0.5, 0.3))
+        expect(resolve_colors(make_schema({bg_image_coverage: 'full', blurb_bg_color: null}),
+            regions).blurb_background).toBeNull()
+        expect(resolve_colors(make_schema(
+            {bg_image_coverage: 'full', blurb_bg_color: 'hsl(0deg, 0%, 96%)'}), regions)
+            .blurb_background).toBe('hsl(0deg, 0%, 96%)')
     })
 
     it('ignores the image for inset coverages, where text sits on the flat background', () => {

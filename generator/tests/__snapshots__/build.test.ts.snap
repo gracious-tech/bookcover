@@ -74,7 +74,7 @@ exports[`_data.typ golden snapshots > matches for a cover carrying assets and a 
 #let color_front_subtitle = color.hsl(0deg, 0%, 10%)
 #let color_front_author = color.hsl(0deg, 0%, 10%)
 #let color_blurb = color.hsl(0deg, 0%, 10%)
-#let color_blurb_bg = color.hsl(0deg, 0%, 100%)
+#let color_blurb_bg = none
 #let color_spine_title = color.hsl(0deg, 0%, 10%)
 #let color_spine_author = color.hsl(0deg, 0%, 10%)
 
@@ -420,7 +420,7 @@ exports[`_data.typ golden snapshots > matches for a multilingual cover with per-
 #let color_front_subtitle = color.hsl(0deg, 0%, 10%)
 #let color_front_author = color.hsl(0deg, 0%, 10%)
 #let color_blurb = color.hsl(0deg, 0%, 10%)
-#let color_blurb_bg = color.hsl(0deg, 0%, 100%)
+#let color_blurb_bg = none
 #let color_spine_title = color.hsl(0deg, 0%, 10%)
 #let color_spine_author = color.hsl(0deg, 0%, 10%)
 
@@ -593,7 +593,7 @@ exports[`_data.typ golden snapshots > matches for a plain text-only cover 1`] = 
 #let color_front_subtitle = color.hsl(0deg, 0%, 10%)
 #let color_front_author = color.hsl(0deg, 0%, 10%)
 #let color_blurb = color.hsl(0deg, 0%, 10%)
-#let color_blurb_bg = color.hsl(0deg, 0%, 100%)
+#let color_blurb_bg = none
 #let color_spine_title = color.hsl(0deg, 0%, 10%)
 #let color_spine_author = color.hsl(0deg, 0%, 10%)
 

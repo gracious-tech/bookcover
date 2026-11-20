@@ -117,7 +117,8 @@ export interface CoverSchema {
     blurb_font?:FontConfig
     blurb_size?:number
     blurb_color?:string
-    blurb_bg_color?:string | null  // undefined = derive from bg_color; null = transparent
+    // undefined = auto (derived over a full-wrap photo, else transparent); null = transparent
+    blurb_bg_color?:string | null
     blurb_alignment?:'center'|'left'|'right'|'justified'
     blurb_padding?:number
     blurb_width?:number  // Percent of face_width, clamped to back content width

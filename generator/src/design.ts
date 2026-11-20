@@ -728,14 +728,17 @@ export function resolve_colors(schema:CoverSchema, image_regions?:ImageRegions |
     const author = schema.author_color ?? hex_override_to_hsl(tint_for(schema.author_position))
         ?? auto_contrast_text(front_bg)
 
-    // Blurb: text and (unless the caller wants transparency) a banded container background,
-    // both contrasted against whatever's actually behind the blurb box — the real image color
-    // under full-wrap coverage, else front_bg
+    // Blurb: text and a container background, both contrasted against whatever's actually behind
+    // the blurb box — the real image color under full-wrap coverage, else front_bg. An auto
+    // (undefined) container only appears over a full-wrap photo, banded from the image color
+    // behind the back panel, since flat colours and vector backgrounds already keep the blurb
+    // readable; elsewhere it's transparent like an explicit null
     const blurb_backdrop = image_backdrop?.back ?? front_bg_color
     const [blurb_h, blurb_s, blurb_l] = blurb_backdrop.hsl()
+    const auto_blurb_background = image_backdrop ? to_hsl(chroma.hsl(blurb_h || 0, blurb_s,
+        is_dark(blurb_backdrop) ? Math.min(blurb_l, 0.25) : Math.max(blurb_l, 0.75))) : null
     const blurb_background = schema.blurb_bg_color === null ? null
-        : schema.blurb_bg_color ?? to_hsl(chroma.hsl(
-            blurb_h || 0, blurb_s, is_dark(blurb_backdrop) ? Math.min(blurb_l, 0.25) : Math.max(blurb_l, 0.75)))
+        : schema.blurb_bg_color ?? auto_blurb_background
     // Auto blurb text contrasts against the fill it actually sits on: the resolved container
     // background when solid, or the cover backdrop when the box is transparent
     const blurb_text_bg = blurb_background === null ? blurb_backdrop : parse_color(blurb_background)
