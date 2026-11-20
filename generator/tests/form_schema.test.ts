@@ -137,8 +137,8 @@ describe('build_schema record determinism', () => {
     it('carries no binary — the image and font bytes travel separately', () => {
         const schema = build_schema(make_form())
         expect(schema['bg_image']).toBeUndefined()
-        expect(Object.keys(schema).some(k => k.includes('image') && k !== 'bg_image_coverage'))
-            .toBe(false)
+        expect(Object.keys(schema).some(k => k.includes('image')
+            && !['bg_image_coverage', 'bg_image_edge', 'bg_image_edge_lines'].includes(k))).toBe(false)
     })
 })
 
@@ -268,6 +268,16 @@ describe('build_schema derivation sentinels', () => {
             expect(schema['icon_margin_bottom']).toBe(FORM_DEFAULTS.icon_margin_bottom)
             expect(schema).not.toHaveProperty('icon_mode')
         }
+    })
+
+    it('upgrades a record from before a two-thirds picture\'s top edge, keeping it plain', () => {
+        // New forms start with lines along the edge, but an older cover had none
+        const {bg_image_edge: _e, bg_image_edge_lines: _l, ...rest} =
+            make_form({bg_image_coverage: 'front_partial'})
+        const upgraded = upgrade_record(rest as unknown as EmbedFormState)
+        expect(upgraded.bg_image_edge).toBe('straight')
+        expect(upgraded.bg_image_edge_lines).toBe(false)
+        expect(make_form().bg_image_edge_lines).toBe(true)
     })
 
     it('leaves a current record exactly as it was when upgrading', () => {

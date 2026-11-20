@@ -24,7 +24,7 @@ export const SCHEMA_VERSION = 1
  *  the bundled pattern/vector/icon data. Hosts that re-render a frozen record later should
  *  record this at freeze time (alongside the typst version their wrapper reports) so a drifted
  *  reprint is detectable instead of silent. */
-export const RENDER_VERSION = 17
+export const RENDER_VERSION = 18
 
 /** What an omitted CoverSchema field resolves to at render time. Derived fields are absent by
  *  design — see the note at the top of this file. */
@@ -85,6 +85,8 @@ export const SCHEMA_DEFAULTS = {
 
     // Background
     bg_image_coverage: 'front',
+    bg_image_edge: 'straight',
+    bg_image_edge_lines: false,
     icon_position: 'middle',
     icon_margin_top: 3,
     icon_margin_bottom: 3,
@@ -215,6 +217,8 @@ export const FORM_DEFAULTS:FormState = {
     bg_image: null,
     bg_image_builtin: null,
     bg_image_coverage: 'full',
+    bg_image_edge: 'straight',
+    bg_image_edge_lines: true,
 
     bg_color: null,
     bg_color_gradient: false,

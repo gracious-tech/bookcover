@@ -1,17 +1,18 @@
 
 <template lang="pug">
 
-//- A row of joined buttons choosing one value, the chosen one filled in, each as wide as its text
+//- A row of joined buttons choosing one value, the chosen one filled in, each as wide as its text.
+//- Small ones are a size down with the chosen one only tinted, as options under a bigger choice
 UFieldGroup(role="group" :aria-label="label" class="w-fit")
     UButton(
         v-for="item in items"
         :key="String(item.value)"
         type="button"
         color="neutral"
-        :variant="modelValue === item.value ? 'solid' : 'outline'"
+        :variant="modelValue === item.value ? (small ? 'subtle' : 'solid') : 'outline'"
         :aria-pressed="modelValue === item.value"
         :disabled="disabled || item.disabled"
-        size="sm"
+        :size="small ? 'xs' : 'sm'"
         @click="$emit('update:modelValue', item.value)"
     ) {{ item.label }}
 
@@ -32,6 +33,7 @@ defineProps<{
     items:ToggleItem<T>[]
     label:string
     disabled?:boolean
+    small?:boolean
 }>()
 
 defineEmits<{

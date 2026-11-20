@@ -182,7 +182,11 @@ describe('resolve_colors always returns renderable colors', () => {
     it('returns a parseable color for every field', () => {
         fc.assert(fc.property(hsl_color, fc.option(hsl_color, {nil: null}), (bg, spine) => {
             const colors = resolve_colors(make_schema({bg_color: bg, spine_color: spine}))
-            for (const [key, value] of Object.entries(colors)) {
+            // A shaped picture edge's bands are a pair, checked like the rest
+            const {front_edge, ...singles} = colors
+            const entries = [...Object.entries(singles),
+                ...front_edge.map((value, i) => [`front_edge[${i}]`, value] as const)]
+            for (const [key, value] of entries) {
                 if (value === null)
                     continue
                 expect(value, key).toMatch(HSL_PATTERN)

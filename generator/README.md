@@ -50,7 +50,9 @@ Three title lines (`title1`, `title2`, `title3`) each share the same set of opti
 | `auto_text_tint` | `boolean?` | Unset title/subtitle/author colours take a tint sampled from the image (default true); false makes them white or near-black, whichever reads better |
 
 A top title never reaches into a picture that starts a third of the way down the front
-(`front_partial`, `painted`, `feature`): it shrinks until its box ends above the picture.
+(`front_partial`, `feature`, `painted`, `torn`): it shrinks until its box ends above the picture. Above a
+shaped `bg_image_edge`, each piece of the box (title, subtitle, author, icon, with the margin
+below it) must end above the edge at the shallow end of its own span.
 
 `title2` and `title3` have the same `_font`, `_size`, `_weight`, `_italic`, `_color` fields;
 `title2`/`title3` color defaults to `title1_color`.
@@ -127,7 +129,9 @@ suppress spine text.
 |-------|------|-------|
 | `bg_color` | `hsl?` | Primary background color |
 | `bg_color_gradient` | `boolean?` | Apply gradient to background |
-| `bg_image_coverage` | `full\|front\|painted\|feature\|front_partial?` | How the background image is placed |
+| `bg_image_coverage` | `full\|front\|front_partial\|feature\|painted\|torn?` | How the background image is placed: `feature`, `painted` and `torn` are insets with rounded corners, a painted edge or a torn edge |
+| `bg_image_edge` | `straight\|slant\|wave?` | A `front_partial` picture's top edge (default `straight`). `slant` is a diagonal and `wave` an S-curve, the picture filling the shape from higher up; the deep side follows `title_alignment` (a slant is deep on the right, a wave on the left, unless the title is aligned the other way) |
+| `bg_image_edge_lines` | `boolean?` | Two thin lines in the background palette's C3 and C2 tones along that edge (default false) |
 | `icon_id` | `string?` | Iconify ID (e.g. `game-icons:sailboat`) or raw SVG |
 | `icon_position` | `top\|middle\|bottom\|offset?` | A front box to stack in, above its text; `offset` runs off the bottom-right corner |
 | `icon_margin_top` | `number?` | % of trim height, like the text margins; ignored for `offset` |

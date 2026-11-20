@@ -54,7 +54,8 @@ interface ColorFieldSpec {
     form_key:'title1_color' | 'title2_color' | 'title3_color' | 'subtitle_color' | 'author_color'
         | 'blurb_color' | 'blurb_bg_color' | 'spine_title_color' | 'spine_author_color'
         | 'spine_color' | 'bg_color' | 'pattern_color' | 'icon_color'
-    resolved_keys:(keyof ResolvedColors)[]
+    // The single colours (a shaped picture edge's bands are added separately below)
+    resolved_keys:Exclude<keyof ResolvedColors, 'front_edge'>[]
     active:(form:FormState) => boolean
 }
 
@@ -151,6 +152,10 @@ export function init_color_palette_cache(form:FormState):void {
             // A border picked through the pattern picker resolves its colour with the rest
             if (schema.border)
                 auto.push(resolved.front_border)
+            // A two-thirds picture can have two lines along its top edge
+            if (form.bg_image_coverage === 'front_partial' && form.bg_image_edge_lines
+                    && (form.bg_image || form.bg_image_builtin))
+                auto.push(...resolved.front_edge)
             if (schema.icon_id) {
                 const image_accent = image_regions.value
                     ? synthesize_fill(all_image_regions(image_regions.value), 0.45) : undefined
@@ -184,6 +189,7 @@ export function init_color_palette_cache(form:FormState):void {
         ...COLOR_FIELDS.map(spec => form[spec.form_key]),
         form.title2, form.title3, form.subtitle, form.author, form.blurb,
         form.pattern_id, form.icon_id, form.bg_color_gradient, form.bg_vector_id,
+        form.bg_image_coverage, form.bg_image_edge_lines, form.bg_image, form.bg_image_builtin,
         // Dimension-affecting fields (mirrors image_regions_cache.ts) — has_spine/has_spine_text
         // depend on these, and image_regions.value alone doesn't change when there's no bg image
         form.service_id, form.size_mode, form.size_id, form.page_count, form.binding_type,

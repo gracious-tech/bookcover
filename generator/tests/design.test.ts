@@ -4,8 +4,9 @@ import chroma from 'chroma-js'
 
 import {resolve_colors, resolve_font_configs, resolve_font_families, generate_palette,
     tinted_contrast_text, pick_vivid_tint, synthesize_fill, blend_regions, region_hex,
-    all_image_regions, darken_hsl, mix_hsl, avoid_olive, auto_pattern_color, VECTOR_BG_AUTO_COLOR}
-    from '../src/design.js'
+    all_image_regions, darken_hsl, mix_hsl, avoid_olive, auto_pattern_color, VECTOR_BG_AUTO_COLOR,
+    edge_band_colors} from '../src/design.js'
+import {edge_mirrored} from '../src/data_file.js'
 import type {RegionStats, ImageRegions, PaletteScheme} from '../src/design.js'
 import {make_schema} from './helpers.js'
 
@@ -661,4 +662,35 @@ describe('auto_pattern_color', () => {
         expect(auto_pattern_color('hsl(200deg, 50%, 50%)', false))
             .toBe(darken_hsl('hsl(200deg, 50%, 50%)', 0.05))
     })
+})
+
+
+describe('a two-thirds picture\'s shaped top edge', () => {
+
+    it('takes its bands\' colours from the background\'s palette, as vector backgrounds do', () => {
+        for (const bg of ['hsl(270deg, 40%, 90%)', 'hsl(140deg, 35%, 85%)', 'hsl(220deg, 50%, 22%)']) {
+            const [, second, third] = generate_palette(bg, 3, 'accent_tones')
+            const bands = edge_band_colors(bg)
+            // The same tones, give or take the rounding of the HSL they're written in
+            bands.forEach((band, i) => expect(chroma.deltaE(chroma(band.replace('deg', '')),
+                [third, second][i]!)).toBeLessThan(1))
+            expect(resolve_colors(make_schema({bg_color: bg})).front_edge).toEqual(bands)
+        }
+        // A different background, different bands
+        expect(edge_band_colors('hsl(270deg, 40%, 90%)'))
+            .not.toEqual(edge_band_colors('hsl(140deg, 35%, 85%)'))
+    })
+
+    it('is mirrored so its deep side sits under the title, keeping its own way for a centred one',
+        () => {
+            // A slant is deep on the right as drawn, a wave on the left
+            expect(edge_mirrored('slant', 'right')).toBe(false)
+            expect(edge_mirrored('slant', 'center')).toBe(false)
+            expect(edge_mirrored('slant', 'left')).toBe(true)
+            expect(edge_mirrored('wave', 'left')).toBe(false)
+            expect(edge_mirrored('wave', 'center')).toBe(false)
+            expect(edge_mirrored('wave', 'right')).toBe(true)
+            for (const align of ['left', 'center', 'right'] as const)
+                expect(edge_mirrored('straight', align)).toBe(false)
+        })
 })

@@ -391,8 +391,82 @@ describe.skipIf(!have_typst || !have_fonts)('rendering a background image', () =
         expect(await fs.readFile(result.output_path, 'utf8')).toContain('data:image/png;base64,')
     })
 
+    // A picture that reaches the front's edges runs out into the bleed there (round the whole
+    // spread for a full wrap), so trimming can't leave a sliver of background colour. Checked a
+    // pixel in from each edge, since the cover isn't a whole number of pixels across
+    const BLEED_CASES = [['full', 'straight'], ['front', 'straight'], ['front_partial', 'straight'],
+        ['front_partial', 'slant'], ['front_partial', 'wave']] as const
+    for (const [coverage, edge] of BLEED_CASES) {
+        it(`runs a ${coverage} picture into the bleed (${edge} edge)`, {timeout: RENDER_TIMEOUT},
+            async () => {
+                const input_path = path.join(work_dir, 'input_bleed')
+                await fs.mkdir(input_path, {recursive: true})
+                const png = await sharp({create: {width: 60, height: 40, channels: 3,
+                    background: {r: 255, g: 0, b: 0}}}).png().toBuffer()
+                await fs.writeFile(path.join(input_path, 'background.png'), png)
+                const schema = {...SCHEMA, bg_color: 'hsl(0deg, 0%, 100%)', subtitle: '',
+                    author: '', bg_image_coverage: coverage, bg_image_edge: edge,
+                    bg_image_edge_lines: true}
+                const result = await render(`bleed_${coverage}_${edge}.png`, {format: 'png',
+                    ppi: 100, input_path, schema})
+                const {data, info} = await sharp(result.output_path).removeAlpha().raw()
+                    .toBuffer({resolveWithObject: true})
+                const is_red = (x:number, y:number) => {
+                    const i = (y * info.width + x) * 3
+                    return data[i]! > 240 && data[i + 1]! < 15 && data[i + 2]! < 15
+                }
+                // The bottom-right corner, the right edge low on the front, and the bottom edge
+                // just past the spine
+                const [right, bottom] = [info.width - 2, info.height - 2]
+                expect(is_red(right, bottom)).toBe(true)
+                expect(is_red(right, Math.round(info.height * 0.8))).toBe(true)
+                expect(is_red(Math.round(info.width * 0.6), bottom)).toBe(true)
+                // A picture over the whole front reaches its top too, and a full wrap the back's
+                if (coverage !== 'front_partial')
+                    expect(is_red(right, 1)).toBe(true)
+                if (coverage === 'full') {
+                    expect(is_red(1, 1)).toBe(true)
+                    expect(is_red(1, bottom)).toBe(true)
+                }
+            })
+    }
+
+    // A two-thirds picture and the lines along its top edge stop at the spine fold: a wave's
+    // shape once closed with a curve that bowed out across the spine
+    for (const [edge, align] of [['straight', 'center'], ['slant', 'right'], ['slant', 'left'],
+        ['wave', 'left'], ['wave', 'right']] as const) {
+        it(`keeps a two-thirds picture off the spine (${edge} edge, ${align} title)`,
+            {timeout: RENDER_TIMEOUT}, async () => {
+                const input_path = path.join(work_dir, 'input_spine')
+                await fs.mkdir(input_path, {recursive: true})
+                const png = await sharp({create: {width: 60, height: 40, channels: 3,
+                    background: {r: 255, g: 0, b: 0}}}).png().toBuffer()
+                await fs.writeFile(path.join(input_path, 'background.png'), png)
+                const schema = {...SCHEMA, bg_color: 'hsl(0deg, 0%, 100%)', spine_color: undefined,
+                    title1: '', title2: '', subtitle: '', author: '', spine_title: '',
+                    spine_author: '', bg_image_coverage: 'front_partial', bg_image_edge: edge,
+                    bg_image_edge_lines: true, title_alignment: align}
+                const result = await render(`spine_${edge}_${align}.png`, {format: 'png', ppi: 60,
+                    input_path, schema})
+                const spine = calculate_pixel_crop_regions(resolve_dimensions(schema), 60)
+                    .find(region => region.label === 'spine')!
+                const {data, info} = await sharp(result.output_path).removeAlpha().raw()
+                    .toBuffer({resolveWithObject: true})
+                // Every spine pixel short of the fold's anti-aliased column stays white
+                let coloured = 0
+                for (let y = 0; y < info.height; y++) {
+                    for (let x = spine.x; x < spine.x + spine.width - 1; x++) {
+                        const i = (y * info.width + x) * 3
+                        if (data[i]! < 240 || data[i + 1]! < 240 || data[i + 2]! < 240)
+                            coloured++
+                    }
+                }
+                expect(coloured).toBe(0)
+            })
+    }
+
     // Painted/feature insets keep the image's own aspect ratio inside their box
-    for (const coverage of ['painted', 'feature'] as const) {
+    for (const coverage of ['painted', 'feature', 'torn'] as const) {
         for (const [shape, img_w, img_h] of [['wide', 300, 100], ['tall', 100, 300]] as const) {
             it(`keeps a ${shape} image's aspect ratio in a ${coverage} inset`,
                 {timeout: RENDER_TIMEOUT}, async () => {
@@ -477,6 +551,31 @@ async function colour_bounds(file:string, schema:Record<string, unknown>, rgb:[n
     return {top, bottom, height: bottom - top + 1}
 }
 
+/** Per column of the front panel, the lowest pixel close to one colour and the highest close to
+ *  another (undefined where a column has none), for checking text clears a shaped edge */
+async function column_extents(file:string, schema:Record<string, unknown>, ppi:number,
+    above:[number, number, number], below:[number, number, number],
+):Promise<{above_bottom:number | undefined, below_top:number | undefined}[]> {
+    const front = calculate_pixel_crop_regions(resolve_dimensions(schema), ppi)
+        .find(region => region.label === 'front')!
+    const {data, info} = await sharp(file).removeAlpha().raw().toBuffer({resolveWithObject: true})
+    const near = (i:number, rgb:[number, number, number]) =>
+        rgb.every((value, c) => Math.abs(data[i + c] - value) < 20)
+    const columns = []
+    for (let x = front.x; x < front.x + front.width; x++) {
+        let [above_bottom, below_top]:(number | undefined)[] = [undefined, undefined]
+        for (let y = front.y; y < front.y + front.height; y++) {
+            const i = (y * info.width + x) * 3
+            if (near(i, above))
+                above_bottom = y
+            if (below_top === undefined && near(i, below))
+                below_top = y
+        }
+        columns.push({above_bottom, below_top})
+    }
+    return columns
+}
+
 const RED:[number, number, number] = [255, 0, 0]
 const BLUE:[number, number, number] = [0, 0, 255]
 const GREEN:[number, number, number] = [0, 255, 0]
@@ -536,4 +635,36 @@ describe.skipIf(!have_typst || !have_fonts)('fitting the title', () => {
             // Still three lines' worth of title, not shrunk to nothing
             expect(title.height).toBeGreaterThan((picture.top - title.top) / 2)
         })
+
+    // A shaped top edge is deep on one side: a slant on the right as drawn, a wave on the left,
+    // mirrored to follow the title. Its picture starts higher at the shallow end, and the title
+    // keeps clear of the edge in every column it's drawn across
+    for (const [edge, align, deep] of [['slant', 'right', 'right'], ['slant', 'left', 'left'],
+        ['wave', 'left', 'left'], ['wave', 'right', 'right']] as const) {
+        it(`cuts a two-thirds picture along a ${edge}, deep on the ${deep} under a ${align} title`,
+            {timeout: RENDER_TIMEOUT}, async () => {
+                const input_path = path.join(work_dir, 'input_edge')
+                await fs.mkdir(input_path, {recursive: true})
+                const png = await sharp({create: {width: 60, height: 40, channels: 3,
+                    background: {r: 0, g: 0, b: 255}}}).png().toBuffer()
+                await fs.writeFile(path.join(input_path, 'background.png'), png)
+                const schema = {...SCHEMA, bg_color: 'hsl(0deg, 0%, 100%)',
+                    bg_image_coverage: 'front_partial', bg_image_edge: edge, subtitle: '',
+                    author: '', title_position: 'top', title_alignment: align, title_spacing: 6,
+                    title1: 'HHHH', title2: 'HHHHHHHH', title3: '', title1_size: 2,
+                    title2_size: 2, title1_color: 'hsl(0deg, 100%, 50%)',
+                    title2_color: 'hsl(0deg, 100%, 50%)'}
+                const file = `edge_${edge}_${align}.png`
+                const result = await render(file, {format: 'png', ppi: 60, input_path, schema})
+                const columns = await column_extents(result.output_path, schema, 60, RED, BLUE)
+                // Clear of the trim edges' anti-aliasing and the bleed
+                const [left, right] = [columns[2]!, columns[columns.length - 3]!]
+                const [shallow, deep_side] = deep === 'right' ? [left, right] : [right, left]
+                expect(deep_side.below_top! - shallow.below_top!).toBeGreaterThan(20)
+                const drawn = columns.filter(column => column.above_bottom !== undefined)
+                expect(drawn.length).toBeGreaterThan(columns.length / 3)
+                for (const column of drawn)
+                    expect(column.above_bottom!).toBeLessThan(column.below_top!)
+            })
+    }
 })

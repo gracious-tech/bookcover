@@ -167,8 +167,8 @@ test('a photo offers coverage positions, and removing it hides them', async ({pa
     await close_picker(page)
     svg = await wait_for_new_cover(page, svg)
 
-    const position = page.getByText('Background position', {exact: true}).locator('..')
-    for (const label of ['Front', 'Feature', 'Painted']) {
+    const position = page.getByRole('group', {name: 'Background position'}).last()
+    for (const label of ['Front', 'Front 2/3', 'Feature']) {
         await position.getByRole('button', {name: label, exact: true}).click()
         svg = await wait_for_new_cover(page, svg)
     }
@@ -176,6 +176,72 @@ test('a photo offers coverage positions, and removing it hides them', async ({pa
     await page.getByRole('button', {name: 'Remove image'}).click()
     await wait_for_new_cover(page, svg)
     await expect(page.getByText('Background position', {exact: true})).toBeHidden()
+})
+
+test('a two-thirds photo offers a shaped top edge with lines, and only there', async ({page}) => {
+    await open_widget(page)
+    let svg = await print_svg(page)
+    await open_bg_picker(page)
+    await page.locator(`[data-bg-builtin="${BUILTIN}"]`).click()
+    await close_picker(page)
+    svg = await wait_for_new_cover(page, svg)
+
+    const position = page.getByRole('group', {name: 'Background position'}).last()
+    const edge = page.getByRole('group', {name: 'Top edge'})
+    const lines = page.getByRole('checkbox', {name: 'Lines'})
+    await expect(edge).toBeHidden()
+    await position.getByRole('button', {name: 'Front 2/3', exact: true}).click()
+    svg = await wait_for_new_cover(page, svg)
+    await expect(edge.getByRole('button', {name: 'Straight', exact: true}))
+        .toHaveAttribute('aria-pressed', 'true')
+    await expect(lines).toBeChecked()
+
+    // An edge with lines or a shape fills its outline with the photo, as a tiling, which a plain
+    // straight one doesn't (beyond the demo's background pattern)
+    const tilings = (cover:string) => cover.split('<pattern').length - 1
+    const with_lines = tilings(svg)
+    await lines.click()
+    svg = await wait_for_new_cover(page, svg)
+    const plain = tilings(svg)
+    expect(with_lines).toBeGreaterThan(plain)
+    for (const label of ['Slant', 'Wave']) {
+        await edge.getByRole('button', {name: label, exact: true}).click()
+        svg = await wait_for_new_cover(page, svg)
+        expect(tilings(svg)).toBeGreaterThan(plain)
+        await expect(edge.getByRole('button', {name: label, exact: true}))
+            .toHaveAttribute('aria-pressed', 'true')
+    }
+
+    await position.getByRole('button', {name: 'Front', exact: true}).click()
+    await wait_for_new_cover(page, svg)
+    await expect(edge).toBeHidden()
+    await expect(lines).toBeHidden()
+})
+
+test('a featured photo\'s edges can be rounded, painted or torn', async ({page}) => {
+    await open_widget(page)
+    let svg = await print_svg(page)
+    await open_bg_picker(page)
+    await page.locator(`[data-bg-builtin="${BUILTIN}"]`).click()
+    await close_picker(page)
+    svg = await wait_for_new_cover(page, svg)
+
+    const position = page.getByRole('group', {name: 'Background position'}).last()
+    const finish = page.getByRole('group', {name: 'Feature'})
+    await expect(finish).toBeHidden()
+    await position.getByRole('button', {name: 'Feature', exact: true}).click()
+    svg = await wait_for_new_cover(page, svg)
+    await expect(finish.getByRole('button', {name: 'Rounded', exact: true}))
+        .toHaveAttribute('aria-pressed', 'true')
+    for (const label of ['Painted', 'Torn', 'Rounded']) {
+        await finish.getByRole('button', {name: label, exact: true}).click()
+        svg = await wait_for_new_cover(page, svg)
+        await expect(finish.getByRole('button', {name: label, exact: true}))
+            .toHaveAttribute('aria-pressed', 'true')
+        // Feature stays the chosen placement whichever finish it has
+        await expect(position.getByRole('button', {name: 'Feature', exact: true}))
+            .toHaveAttribute('aria-pressed', 'true')
+    }
 })
 
 test('an uploaded photo becomes the background', async ({page}) => {

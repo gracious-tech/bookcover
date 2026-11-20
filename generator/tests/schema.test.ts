@@ -107,6 +107,7 @@ describe('enum fields', () => {
             ['title_position', ['top', 'middle', 'bottom'], 'centre'],
             ['blurb_alignment', ['center', 'left', 'right', 'justified'], 'justify'],
             ['bg_image_coverage', ['full', 'front', 'painted', 'feature', 'front_partial'], 'half'],
+            ['bg_image_edge', ['straight', 'slant', 'wave'], 'curve'],
             ['icon_position', ['top', 'middle', 'bottom', 'offset'], 'center'],
             ['cjk_variant', ['auto', 'JP', 'KR', 'SC', 'TC', 'HK'], 'CN'],
         ]

@@ -189,49 +189,7 @@ div(class="flex flex-col gap-1")
         //- mobile since the dialog is full-screen there and these buttons duplicate the
         //- always-visible coverage row below the trigger (BackgroundSection.vue's own)
         template(#header-extra)
-            div(v-if='has_bg_image && !is_mobile' class="flex")
-                UButton(
-                    type="button"
-                    color="neutral"
-                    :variant="form.bg_image_coverage === 'full' ? 'solid' : 'outline'"
-                    size="sm"
-                    class="rounded-e-none min-w-12.5 justify-center"
-                    @click="form.bg_image_coverage = 'full'"
-                ) {{ t('background.coverage_full') }}
-                UButton(
-                    type="button"
-                    color="neutral"
-                    :variant="form.bg_image_coverage === 'front' ? 'solid' : 'outline'"
-                    size="sm"
-                    class="min-w-12.5 justify-center"
-                    :class="has_bg_image ? 'rounded-none' : 'rounded-s-none'"
-                    @click="form.bg_image_coverage = 'front'"
-                ) {{ t('background.coverage_front') }}
-                template(v-if="has_bg_image")
-                    UButton(
-                        type="button"
-                        color="neutral"
-                        :variant="form.bg_image_coverage === 'front_partial' ? 'solid' : 'outline'"
-                        size="sm"
-                        class="rounded-none"
-                        @click="form.bg_image_coverage = 'front_partial'"
-                    ) {{ t('background.coverage_front_partial') }}
-                    UButton(
-                        type="button"
-                        color="neutral"
-                        :variant="form.bg_image_coverage === 'feature' ? 'solid' : 'outline'"
-                        size="sm"
-                        class="rounded-none"
-                        @click="form.bg_image_coverage = 'feature'"
-                    ) {{ t('background.coverage_feature') }}
-                    UButton(
-                        type="button"
-                        color="neutral"
-                        :variant="form.bg_image_coverage === 'painted' ? 'solid' : 'outline'"
-                        size="sm"
-                        class="rounded-s-none"
-                        @click="form.bg_image_coverage = 'painted'"
-                    ) {{ t('background.coverage_painted') }}
+            CoverageButtons(v-if='has_bg_image && !is_mobile')
 
         //- Inline with Done, no remove button here (the one outside the dialog covers that)
         template(#footer-start)
@@ -246,50 +204,8 @@ div(class="flex flex-col gap-1")
 
 //- Background image coverage — hidden for vector backgrounds (always full-wrap, forced by the generator)
 div(v-if='has_bg_image' class="flex flex-col gap-1")
-    div(class="text-xs font-semibold tracking-[0.02em]") {{ t('background.position_label') }}
-    div(class="flex mt-3")
-        UButton(
-            type="button"
-            color="neutral"
-            :variant="form.bg_image_coverage === 'full' ? 'solid' : 'outline'"
-            size="sm"
-            class="rounded-e-none min-w-12.5 justify-center"
-            @click="form.bg_image_coverage = 'full'"
-        ) {{ t('background.coverage_full') }}
-        UButton(
-            type="button"
-            color="neutral"
-            :variant="form.bg_image_coverage === 'front' ? 'solid' : 'outline'"
-            size="sm"
-            class="min-w-12.5 justify-center"
-            :class="has_bg_image ? 'rounded-none' : 'rounded-s-none'"
-            @click="form.bg_image_coverage = 'front'"
-        ) {{ t('background.coverage_front') }}
-        template(v-if="has_bg_image")
-            UButton(
-                type="button"
-                color="neutral"
-                :variant="form.bg_image_coverage === 'front_partial' ? 'solid' : 'outline'"
-                size="sm"
-                class="rounded-none"
-                @click="form.bg_image_coverage = 'front_partial'"
-            ) {{ t('background.coverage_front_partial') }}
-            UButton(
-                type="button"
-                color="neutral"
-                :variant="form.bg_image_coverage === 'feature' ? 'solid' : 'outline'"
-                size="sm"
-                class="rounded-none"
-                @click="form.bg_image_coverage = 'feature'"
-            ) {{ t('background.coverage_feature') }}
-            UButton(
-                type="button"
-                color="neutral"
-                :variant="form.bg_image_coverage === 'painted' ? 'solid' : 'outline'"
-                size="sm"
-                class="rounded-s-none"
-                @click="form.bg_image_coverage = 'painted'"
-            ) {{ t('background.coverage_painted') }}
+    div(class="text-xs font-semibold tracking-[0.02em] mb-2") {{ t('background.position_label') }}
+    CoverageButtons(with_options)
 
 
 //- Background color
@@ -694,6 +610,8 @@ import ToggleGroup from '../ToggleGroup.vue'
 import type {ToggleItem} from '../ToggleGroup.vue'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import SidebarPickerDialog from './SidebarPickerDialog.vue'
+// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
+import CoverageButtons from './CoverageButtons.vue'
 
 // Inject the shared form state
 const form = inject(FORM_KEY)!

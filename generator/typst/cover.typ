@@ -84,6 +84,114 @@
 
 
 // ============================================================
+// Shaped top edge of a lower-two-thirds picture (image_edge)
+// ============================================================
+
+// A front_partial picture's top edge can be cut in a shape instead of straight across: 'slant'
+// (a straight diagonal, deep on the right) or 'wave' (an S-curve, deep on the left), mirrored
+// when image_edge_mirrored so the deep side sits under the title. Coordinates are from the front
+// face's top-left trim corner, with y as fractions of its height and x of its width. Any edge,
+// straight too, can have two lines in palette colours (color_edge1/2) along it (image_edge_lines),
+// and the picture fills the rest below
+
+// Slant: the edge's height at the face's left and right trim edges
+#let SLANT_LEFT = 0.147
+#let SLANT_RIGHT = 0.456
+// Wave: a cubic from the left trim edge to the right one, as (x, y) fractions of the face
+#let WAVE_POINTS = ((0, 0.404), (0.379, 0.404), (0.72, 0.251), (1, 0.233))
+// The lines along the edge, top first: a colour and its thickness as a fraction of the face's width
+#let EDGE_LINE = 0.012
+#let EDGE_LINES = if image_edge_lines { ((color_edge1, EDGE_LINE), (color_edge2, EDGE_LINE)) } else { () }
+// A shaped edge, which the top box's text is fitted against in its own way (see
+// shaped_edge_title_scale), and any edge drawn as a shape, lines and all, by draw_shaped_picture
+#let has_shaped_edge = (has_image and image_coverage == "front_partial"
+    and image_edge in ("slant", "wave"))
+#let has_drawn_edge = has_shaped_edge or (has_image and image_coverage == "front_partial"
+    and image_edge_lines)
+
+// A wave point in face coordinates (mirrored when asked)
+#let wave_point(p) = {
+    let x = if image_edge_mirrored { 1 - p.at(0) } else { p.at(0) }
+    (face_width * x, face_height * p.at(1))
+}
+
+// Where the band ends (the edge's top) at x across the face: a third of the way down for a
+// straight edge. The wave's x grows steadily along its curve, so its t at x is found by halving
+// the interval
+#let edge_y_at(x) = {
+    let u = if image_edge_mirrored { 1 - x / face_width } else { x / face_width }
+    if image_edge == "straight" {
+        face_height / 3
+    } else if image_edge == "slant" {
+        face_height * (SLANT_LEFT + (SLANT_RIGHT - SLANT_LEFT) * u)
+    } else {
+        let bez(t, i) = {
+            let (a, b, c, d) = WAVE_POINTS.map(p => p.at(i))
+            (calc.pow(1 - t, 3) * a + 3 * calc.pow(1 - t, 2) * t * b + 3 * (1 - t) * t * t * c
+                + calc.pow(t, 3) * d)
+        }
+        let (lo, hi) = (0.0, 1.0)
+        for _ in range(30) {
+            let mid = (lo + hi) / 2
+            if bez(mid, 0) < u { lo = mid } else { hi = mid }
+        }
+        face_height * bez((lo + hi) / 2, 1)
+    }
+}
+
+// The edge's highest point across the face (where nothing below the band reaches higher)
+#let edge_top = if has_drawn_edge {
+    calc.min(edge_y_at(0mm), edge_y_at(face_width))
+} else { none }
+
+// The whole face below the edge pushed down by dy, out into the bleed on the right and bottom,
+// in face coordinates shifted up by y0 (so it can sit in a box that starts lower). The edge
+// carries on past the right trim edge the way it was heading there
+#let below_edge(dy, y0: 0mm, fill: none) = {
+    let shift((x, y)) = (x, y + dy - y0)
+    let bottom = face_height + bleed - y0
+    let segments = if image_edge in ("straight", "slant") {
+        let left = edge_y_at(0mm)
+        let right = edge_y_at(face_width)
+        let past = right + (right - left) * (bleed / face_width)
+        (curve.move(shift((0mm, left))), curve.line(shift((face_width + bleed, past))))
+    } else {
+        // Drawn left to right whichever way it faces
+        let pts = WAVE_POINTS.map(wave_point)
+        if image_edge_mirrored { pts = pts.rev() }
+        (
+            curve.move(shift(pts.at(0))),
+            curve.cubic(shift(pts.at(1)), shift(pts.at(2)), shift(pts.at(3))),
+            curve.line(shift((face_width + bleed, pts.at(3).at(1)))),
+        )
+    }
+    // Closed straight up the spine side: a smooth close (Typst's default) would bow out across the
+    // spine following the wave's first control point
+    curve(fill: fill, stroke: none, ..segments,
+        curve.line((face_width + bleed, bottom)), curve.line((0mm, bottom)),
+        curve.close(mode: "straight"))
+}
+
+// Draw the lines along the edge, then the picture below them, filling a shape rather than being
+// clipped to one (Typst can't clip to a path, and a mask would print badly): the picture is a
+// tiling one tile big, laid over the box the shape sits in
+#let draw_shaped_picture() = {
+    let offset = 0mm
+    for (band_color, thickness) in EDGE_LINES {
+        place(top + left, dx: front_x, dy: bleed, below_edge(offset, fill: band_color))
+        offset += face_width * thickness
+    }
+    let pic_top = edge_top + offset
+    let w = face_width + bleed
+    let h = face_height + bleed - pic_top
+    let picture = tiling(size: (w, h), relative: "parent",
+        image(image_filename, width: w, height: h, fit: if image_is_vector { "stretch" } else { "cover" }))
+    place(top + left, dx: front_x, dy: bleed + pic_top,
+        box(width: w, height: h, place(below_edge(offset, y0: pic_top, fill: picture))))
+}
+
+
+// ============================================================
 // Layer 2 — Background image
 // ============================================================
 
@@ -101,8 +209,8 @@
                 fit: if image_is_vector { "stretch" } else { "cover" },
             ),
         )
-    } else if image_coverage == "painted" or image_coverage == "feature" {
-        // Painted/feature: image inset on the front cover at its own aspect ratio, as large as
+    } else if image_coverage in ("feature", "painted", "torn") {
+        // Feature/painted/torn: image inset on the front cover at its own aspect ratio, as large as
         // fits in a box with 15mm side margins, starting a third of the way down and half the
         // face's height tall, centred in that box (sync: index.ts and dpi.ts inset box)
         let box_w = face_width - 30mm
@@ -122,7 +230,7 @@
                 box(width: w, height: h, radius: calc.min(w, h) * 0.04, clip: true,
                     image(image_filename, width: w, height: h, fit: "stretch"))
             } else {
-                // Painted: the frame was already composited at this aspect ratio by frame_fn
+                // Painted/torn: the frame was already composited at this aspect ratio by frame_fn
                 image(image_filename, width: w, height: h, fit: "stretch")
             }
             place(
@@ -132,14 +240,18 @@
                 inset,
             )
         }
+    } else if has_drawn_edge {
+        // Lower part with a shaped top edge or lines along it (see above)
+        draw_shaped_picture()
     } else if image_coverage == "front_partial" {
-        // Lower 2/3: image covers the full front face width, bottom 2/3 of height, flush to the bottom trim edge
-        let w = face_width
-        let h = face_height * (2 / 3)
+        // Lower 2/3: image starts a third of the way down the face and runs out into the bleed on
+        // the right and bottom, so trimming can't leave a sliver of background there
+        let w = face_width + bleed
+        let h = face_height * (2 / 3) + bleed
         place(
             top + left,
             dx: front_x,
-            dy: bleed + face_height - h,
+            dy: bleed + face_height / 3,
             image(
                 image_filename,
                 width: w,
@@ -395,15 +507,19 @@
 // title_shrink_together, the lines keep their sizes relative to each other: when one of the
 // largest lines is too wide, every line and the gaps between them shrink by the same amount,
 // and only then does any line still too wide shrink further on its own
+// The factor every title line shrinks by together (1.0 unless title_shrink_together), measured, so
+// it needs context
+#let title_together() = if title_shrink_together and title_lines.len() > 0 {
+    let largest = calc.max(..title_lines.map(line => line.size))
+    let fits = title_lines.filter(line => line.size == largest).map(line => {
+        let width = measure(title_text(line, line.size)).width
+        if width > front_content_w { front_content_w / width } else { 1.0 }
+    })
+    calc.min(..fits)
+} else { 1.0 }
+
 #let title_lines_rendered = context {
-    let together = if title_shrink_together and title_lines.len() > 0 {
-        let largest = calc.max(..title_lines.map(line => line.size))
-        let fits = title_lines.filter(line => line.size == largest).map(line => {
-            let width = measure(title_text(line, line.size)).width
-            if width > front_content_w { front_content_w / width } else { 1.0 }
-        })
-        calc.min(..fits)
-    } else { 1.0 }
+    let together = title_together()
     stack(
         dir: ttb,
         spacing: face_height * title_spacing / 100 * together,
@@ -416,7 +532,7 @@
 
 // All subtitle lines in one container — shrink-to-width scales them all together uniformly
 // text() wraps shrink-to-width so inner content inherits the scaled size (no explicit size inside)
-#let subtitle_lines_rendered = text(
+#let subtitle_style(body) = text(
     font: font_subtitle_family,
     size: fs_subtitle,
     weight: subtitle_weight,
@@ -424,37 +540,36 @@
     tracking: subtitle_tracking,
     number-type: "lining",
     fill: color_front_subtitle,
-    box(
-        width: front_content_w,
-        // Aligned outside the shrink too, so a scaled-down block sits where its lines do
-        align(subtitle_alignment, shrink-to-width(
-            stack(
-                dir: ttb,
-                spacing: face_height * subtitle_spacing / 100,
-                ..subtitle_lines.zip(subtitle_dirs).map(((line, line_dir)) => align(
-                    subtitle_alignment, text(dir: line_dir, line),
-                )),
-            )
-        )),
-    ),
+    body,
 )
+#let subtitle_stack = stack(
+    dir: ttb,
+    spacing: face_height * subtitle_spacing / 100,
+    ..subtitle_lines.zip(subtitle_dirs).map(((line, line_dir)) => align(
+        subtitle_alignment, text(dir: line_dir, line),
+    )),
+)
+#let subtitle_lines_rendered = subtitle_style(box(
+    width: front_content_w,
+    // Aligned outside the shrink too, so a scaled-down block sits where its lines do
+    align(subtitle_alignment, shrink-to-width(subtitle_stack)),
+))
 
 // Author styled text — single line, shrunk to fit width and aligned outside the shrink
+#let author_text = text(
+    dir: author_dir,
+    font: font_author_family,
+    size: fs_author,
+    fill: color_front_author,
+    weight: author_weight,
+    style: if author_italic { "italic" } else { "normal" },
+    tracking: author_tracking,
+    number-type: "lining",
+    author,
+)
 #let author_rendered = box(
     width: front_content_w,
-    align(author_alignment, shrink-to-width(
-        text(
-            dir: author_dir,
-            font: font_author_family,
-            size: fs_author,
-            fill: color_front_author,
-            weight: author_weight,
-            style: if author_italic { "italic" } else { "normal" },
-            tracking: author_tracking,
-            number-type: "lining",
-            author,
-        ),
-    )),
+    align(author_alignment, shrink-to-width(author_text)),
 )
 
 // Title group: stacked title lines
@@ -523,9 +638,68 @@
 
 // Where the picture starts on the front, measured from the top of the face, when it's inset or
 // covers only the lower part, so the top box has a band of its own above it (see Layer 2)
-#let picture_top = if has_image and image_coverage in ("front_partial", "painted", "feature") {
+#let picture_top = if has_image and image_coverage in ("front_partial", "feature", "painted", "torn") {
     face_height / 3
 } else { none }
+
+// The scale the top box's title needs to clear a shaped edge (never below a quarter). The edge is
+// lower on one side, so each piece of the box (icon, title, subtitle, author, each with the
+// margin below it) must end above the edge at the shallow end of the span it's drawn across. That
+// margin is its gap: the box as a whole keeps the front margin above a straight edge too, but on a
+// slope that would leave a gap that wide only at one corner. The title is measured once
+// at full size, since scaling it scales its width and height alike. Needs context
+#let shaped_edge_title_scale() = {
+    let cw = front_content_w
+    // A margin above or below a piece: no width, and only the one below ends that piece
+    let margin(pct, below: false) = (h: face_height * pct / 100, w: none, al: none, title: false,
+        ends: below)
+    // The pieces in stack order (see make_pos_box)
+    let items = ()
+    if top_has_icon {
+        items += (margin(icon_margin_top),
+            (h: measure(icon_rendered).height, w: icon_flow_size, al: center, title: false, ends: false),
+            margin(icon_margin_bottom, below: true))
+    }
+    let together = title_together()
+    let title_w = calc.max(..title_lines.map(line =>
+        calc.min(cw, measure(title_text(line, line.size * together)).width)), 0mm)
+    items += (margin(title_margin_top),
+        (h: measure(title_group).height, w: title_w, al: title_alignment, title: true, ends: false),
+        margin(title_margin_bottom, below: true))
+    if top_has_subtitle {
+        items += (margin(subtitle_margin_top),
+            (h: measure(subtitle_lines_rendered).height,
+                w: calc.min(cw, measure(subtitle_style(subtitle_stack)).width),
+                al: subtitle_alignment, title: false, ends: false),
+            margin(subtitle_margin_bottom, below: true))
+    }
+    if top_has_author {
+        items += (margin(author_margin_top),
+            (h: measure(author_rendered).height, w: calc.min(cw, measure(author_text).width),
+                al: author_alignment, title: false, ends: false),
+            margin(author_margin_bottom, below: true))
+    }
+    // Whether every piece clears the edge with the title at scale s
+    let fits(s) = {
+        let y = front_margin_y
+        let span = none
+        for item in items {
+            y += if item.title { item.h * s } else { item.h }
+            if item.w != none {
+                let w = if item.title { item.w * s } else { item.w }
+                let x0 = front_margin_x + spiral_margin + if item.al == left { 0mm }
+                    else if item.al == right { cw - w } else { (cw - w) / 2 }
+                span = (x0, x0 + w)
+            }
+            let edge = if item.ends { calc.min(edge_y_at(span.at(0)), edge_y_at(span.at(1))) }
+            if item.ends and y > edge { return false }
+        }
+        true
+    }
+    let s = 1.0
+    while s > 0.25 and not fits(s) { s -= 0.01 }
+    calc.max(0.25, s)
+}
 
 // Place each non-empty position box on the front panel (within panel margin on all sides). The
 // boxes are placed independently, so the middle one stays at the true centre of the panel even
@@ -539,7 +713,9 @@
             let top_box(title_scale) = make_pos_box(top_has_icon, top_has_title,
                 top_has_subtitle, top_has_author, layer, title_scale: title_scale)
             let title_scale = 1.0
-            if top_has_title and picture_top != none {
+            if top_has_title and has_shaped_edge {
+                title_scale = shaped_edge_title_scale()
+            } else if top_has_title and picture_top != none {
                 let room = picture_top - front_margin_y
                 let overflow = measure(top_box(1.0)).height - room
                 let title_h = measure(title_group).height

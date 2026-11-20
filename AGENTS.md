@@ -456,11 +456,28 @@ third parties, and a non-browser client has to decode `br` (`curl` needs `--comp
   stands in front of the frame
 - `_helpers.typ` — `fit-to-width` and `shrink-to-width` scaling helpers used by cover.typ
 
+A `front_partial` picture's top edge can be cut in a shape (`bg_image_edge`: `slant` or `wave`).
+Typst can't clip to a path and a mask would print badly, so the picture is the fill of the shape:
+a `tiling` one tile big, holding the image, over the box the shape sits in. Any edge, straight
+too, can have two thin lines along it (`bg_image_edge_lines`) in the background palette's C3 and
+C2 tones (`edge_band_colors()`, like the vector backgrounds' colours). New forms start with the
+lines on, and `upgrade_record()` turns them off for records from before the edge choice, so older
+covers keep their plain edge. A shape is mirrored so its deep side sits under the title
+(`edge_mirrored()`), and the widget aligns the top box's text to suit when an edge is picked. The
+picture box's top is mirrored in `widget/src/dpi.ts` for the resolution check. Every picture
+that reaches a front edge runs out into the bleed there (round the whole spread for `full`), so
+trimming never leaves a sliver of background; `generator-node`'s render tests check each placement.
+
+The widget's placement buttons (`CoverageButtons.vue`) show Full, Front, Front 2/3 and Feature,
+with smaller option buttons under the chosen one: the top edge and its lines for Front 2/3, and
+Rounded (`feature`), Painted and Torn for Feature. Painted and torn are inset placements whose
+frame image (`assets/frames/`) is composited onto the picture by the web wrapper's `frame_fn`.
+
 Title lines each shrink on their own when too wide, unless `title_shrink_together` is set: then
 the factor the widest of the largest lines needs scales every line and the gaps between them,
 so a host can set a hierarchy (big lines, small lead-ins) by relative size and have it hold at
 any book size, font or language. A top box whose picture starts a third of the way down
-(`front_partial`, `painted`, `feature`) is measured, and its title scaled down until the box
+(`front_partial`, `feature`, `painted`, `torn`) is measured, and its title scaled down until the box
 ends above the picture, never below a quarter of its size.
 `auto_text_tint: false` swaps the image-sampled tint of unset front text for plain white or
 near-black against the same backdrop.

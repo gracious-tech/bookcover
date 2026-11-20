@@ -2,7 +2,8 @@
 // Resolve final color and font values, applying defaults where fields are omitted
 
 import chroma from 'chroma-js'
-import type {CoverSchema, FontConfig, TitlePosition} from './schema.js'
+import type {CoverSchema, FontConfig, TitlePosition, BgImageCoverage} from './schema.js'
+import {INSET_COVERAGES} from './schema.js'
 import {hex_override_to_hsl} from './colors.js'
 import {SCHEMA_DEFAULTS} from './defaults.js'
 
@@ -28,6 +29,7 @@ export interface ResolvedColors {
     front_subtitle:string
     front_author:string
     front_border:string             // The border round the front face; defaults to a contrasting shade of the background
+    front_edge:[string, string]     // The lines along a two-thirds picture's top edge (see edge_band_colors)
     blurb:string
     blurb_background:string | null  // null = transparent (no fill)
     spine_title:string
@@ -656,18 +658,18 @@ function front_pair(coverage:string, regions:ImageRegions):{top:RegionStats, bot
 /**
  * Resolve which sampled region a piece of front-panel text should be checked for contrast
  * against, given its vertical position and how the background image covers the front panel:
- * 'painted'/'feature' insets don't fill the panel, so text is assumed to sit on the front
+ * 'feature'/'painted'/'torn' insets don't fill the panel, so text is assumed to sit on the front
  * background throughout; 'front_partial' only covers the bottom two-thirds, so top-positioned
  * text sits on the front background while middle/bottom sits on the image; any full-bleed-front
  * coverage maps top/bottom/middle directly onto the sampled regions (see front_pair for 'full').
  */
 function image_backdrop_for_position(
     position:TitlePosition,
-    coverage:string,
+    coverage:BgImageCoverage,
     regions:ImageRegions,
     bg_region:RegionStats,
 ):RegionStats {
-    if (coverage === 'painted' || coverage === 'feature')
+    if (INSET_COVERAGES.includes(coverage))
         return bg_region
     if (coverage === 'front_partial')
         return position === 'top' ? bg_region : regions.front_bottom
@@ -760,6 +762,7 @@ export function resolve_colors(schema:CoverSchema, image_regions?:ImageRegions |
         front_subtitle: subtitle,
         front_author: author,
         front_border: schema.border_color ?? auto_border_color(front_bg),
+        front_edge: edge_band_colors(front_bg),
         blurb,
         blurb_background,
         spine_title: schema.spine_title_color ?? spine_text,
@@ -903,6 +906,15 @@ function gradient_pattern_color(front_bg:string):string {
     const past_dark = beyond(base, dark)
     return (past_light && push(light, past_light)) ?? (past_dark && push(dark, past_dark))
         ?? to_hsl(chroma.oklab(...start))
+}
+
+/** The two lines along a two-thirds picture's top edge, top first: the background palette's third
+ *  and second tones (C3, C2), derived the way vector backgrounds' colours are (generate_palette's
+ *  'accent_tones'), so they follow the background colour. Not the first (C1): that's the
+ *  background's own hue made darker, where these two turn away from it and stand out */
+export function edge_band_colors(front_bg:string):[string, string] {
+    const [, second, third] = generate_palette(front_bg, 3, 'accent_tones')
+    return [to_hsl(chroma(third!)), to_hsl(chroma(second!))]
 }
 
 /** The colour a border takes when none is chosen: the background's hue, made much lighter on a

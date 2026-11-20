@@ -1,7 +1,7 @@
 
 // Public API for the paper cover generator
 
-import {cover_schema} from './schema.js'
+import {cover_schema, is_framed_coverage} from './schema.js'
 import {resolve_dimensions} from './dimensions.js'
 import type {GetDimensionsResult} from './dimensions.js'
 import type {CoverSchema} from './schema.js'
@@ -26,7 +26,9 @@ import {resolve_field_cjk_variant, collect_fallback_fonts} from './fonts.js'
 import type {FontConfig} from './schema.js'
 import {escape_typst_str} from 'typst-utils'
 
-export type {CoverSchema, TitlePosition, FontConfig} from './schema.js'
+export type {CoverSchema, TitlePosition, FontConfig, BgImageEdge, BgImageCoverage, FramedCoverage}
+    from './schema.js'
+export {BG_IMAGE_EDGES, BG_IMAGE_COVERAGES, INSET_COVERAGES, is_framed_coverage} from './schema.js'
 export {default_spine_title} from './utils.js'
 export {collect_fonts, collect_all_fonts, collect_fallback_fonts, collect_light_fonts,
     all_fonts_bundled, resolve_cjk_variant, resolve_field_cjk_variant} from './fonts.js'
@@ -272,11 +274,12 @@ export async function build(
         }
     }
 
-    // Pre-process image with frame effect when bg_image_coverage is 'painted' and a frame_fn was
-    // injected — never applies to a generated vector background (canvas framing needs a photo).
-    // The painted box is the most the frame may fill; frame_fn keeps the image's aspect ratio.
+    // Pre-process image with frame effect when bg_image_coverage is 'painted' or 'torn' and a
+    // frame_fn was injected (with that frame's data) — never applies to a generated vector
+    // background (canvas framing needs a photo). The inset box is the most the frame may fill;
+    // frame_fn keeps the image's aspect ratio.
     let processed_image = image ?? vector_image
-    if (image && schema_resolved.bg_image_coverage === 'painted' && frame_fn) {
+    if (image && is_framed_coverage(schema_resolved.bg_image_coverage) && frame_fn) {
         const margin_mm = 15
         const painted_w = dims.cover_face_width.toNumber() - 2 * margin_mm
         const painted_h = dims.cover_face_height.toNumber() * 0.5 // sync: cover.typ box_h = face_height * 0.5

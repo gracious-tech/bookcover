@@ -4,6 +4,7 @@
 
 import type {CjkVariant} from 'typst-fonts'
 import type {PmDoc} from 'pm-to-typst'
+import type {BgImageEdge, BgImageCoverage} from './schema.js'
 import {FORM_DEFAULTS} from './defaults.js'
 
 /** JSON-safe form values — every form field except the background image (bg_image's binary, or
@@ -139,7 +140,9 @@ export interface EmbedFormState {
 
     // BACKGROUND
 
-    bg_image_coverage: 'full' | 'front' | 'painted' | 'feature' | 'front_partial'
+    bg_image_coverage: BgImageCoverage
+    bg_image_edge: BgImageEdge  // Only drawn under 'front_partial'
+    bg_image_edge_lines: boolean  // Lines along that edge
 
     bg_color: string | null  // null = auto (complements the background image, white if none)
     bg_color_gradient: boolean
@@ -209,15 +212,20 @@ export function make_blank_form_values(): FormState {
 
 /** Bring a record saved in an older shape up to the current one, returning it untouched when
  *  it's already current. Records once placed the icon with `icon_mode` ('center', 'offset' or
- *  'echo'), before it became `icon_position` with its own margins */
+ *  'echo'), before it became `icon_position` with its own margins. Records from before a two-thirds
+ *  picture had a choice of top edge had a plain straight one, without the lines new forms start with */
 export function upgrade_record<T extends Partial<EmbedFormState>>(record:T):T {
-    if (!('icon_mode' in record))
-        return record
-    const {icon_mode, ...rest} = record as T & {icon_mode?:unknown}
-    return {
-        icon_position: icon_mode === 'center' ? 'middle' : 'offset',
-        icon_margin_top: FORM_DEFAULTS.icon_margin_top,
-        icon_margin_bottom: FORM_DEFAULTS.icon_margin_bottom,
-        ...rest,
-    } as unknown as T
+    let upgraded:T = record
+    if ('icon_mode' in upgraded) {
+        const {icon_mode, ...rest} = upgraded as T & {icon_mode?:unknown}
+        upgraded = {
+            icon_position: icon_mode === 'center' ? 'middle' : 'offset',
+            icon_margin_top: FORM_DEFAULTS.icon_margin_top,
+            icon_margin_bottom: FORM_DEFAULTS.icon_margin_bottom,
+            ...rest,
+        } as unknown as T
+    }
+    if ('bg_image_coverage' in upgraded && !('bg_image_edge' in upgraded))
+        upgraded = {...upgraded, bg_image_edge: 'straight', bg_image_edge_lines: false}
+    return upgraded
 }

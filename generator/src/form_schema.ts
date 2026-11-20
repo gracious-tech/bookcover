@@ -337,6 +337,8 @@ export function build_schema(
 
         // Background
         bg_image_coverage: form.bg_image_coverage,
+        bg_image_edge: form.bg_image_edge,
+        bg_image_edge_lines: form.bg_image_edge_lines,
         bg_color: hex_override_to_hsl(form.bg_color) ?? undefined,
         bg_color_gradient: form.bg_color_gradient,
 

@@ -7,6 +7,7 @@ import type {TypstCompiler} from '@myriaddreamin/typst.ts/compiler'
 import type {TypstRenderer} from '@myriaddreamin/typst.ts/renderer'
 import {loadFonts} from '@myriaddreamin/typst.ts'
 import {build, cover_schema, split_svg, split_png, split_pdf, frame_image, frame_asset_path,
+    is_framed_coverage,
     collect_all_fonts, collect_light_fonts, analyze_pixel_regions, get_builtin_bg_regions,
     resolve_dimensions} from 'bookcover-core'
 import type {OutputFormat, SplitResult, ImageRegions, GetDimensionsResult} from 'bookcover-core'
@@ -16,6 +17,9 @@ import {load_fonts_prefix, font_urls_for as build_font_urls, fetch_font_bytes,
 
 export type {CoverSchema, TitlePosition, FontConfig,
     OutputFormat, SplitResult, PatternDef, VectorBackgroundDef, PaletteScheme} from 'bookcover-core'
+// Background image placements and a two-thirds picture's top edges
+export {BG_IMAGE_COVERAGES, INSET_COVERAGES, is_framed_coverage, BG_IMAGE_EDGES} from 'bookcover-core'
+export type {BgImageCoverage, FramedCoverage, BgImageEdge} from 'bookcover-core'
 export type {BundledFont, CjkVariant, CustomFont} from 'typst-fonts'
 export {font_file_url} from 'typst-fonts/web'
 export {get_fonts, get_bundled_font, is_light_file} from 'typst-fonts'
@@ -549,10 +553,10 @@ export class CoverGenerator {
             image_input = {data: new Uint8Array(await blob.arrayBuffer()), ext}
         }
 
-        // Load the frame PNG from assets when the schema uses painted coverage
+        // Load the frame PNG from assets when the schema uses a painted or torn inset
         let frame_blob:Blob | undefined
-        if (parsed.bg_image_coverage === 'painted') {
-            const url = frame_asset_path(assets, 'painted')
+        if (is_framed_coverage(parsed.bg_image_coverage)) {
+            const url = frame_asset_path(assets, parsed.bg_image_coverage)
             const resp = await fetch(url)
             frame_blob = await resp.blob()
         }

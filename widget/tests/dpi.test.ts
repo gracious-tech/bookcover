@@ -24,8 +24,14 @@ function target_mm(form:FormState, image?:[number, number]):{width:number, heigh
             return {width: dims.cover_total_width.toNumber(), height: dims.cover_total_height.toNumber()}
         case 'front':
             return {width: face_w + dims.cover_bleed.toNumber(), height: dims.cover_total_height.toNumber()}
-        case 'front_partial':
-            return {width: face_w, height: face_h * 2 / 3}
+        case 'front_partial': {
+            // From the top edge's highest point (a third of the way down for a straight one),
+            // below any lines along it, out into the bleed on the right and bottom
+            const top = {straight: 1 / 3, slant: 0.147, wave: 0.233}[form.bg_image_edge]
+            const lines = form.bg_image_edge_lines ? face_w * 0.024 : 0
+            const bleed = dims.cover_bleed.toNumber()
+            return {width: face_w + bleed, height: face_h + bleed - face_h * top - lines}
+        }
         default: {
             const box = {width: face_w - 30, height: face_h * 0.5}
             if (!image)
@@ -49,7 +55,7 @@ function px_label(form:FormState, dpi:number, image?:[number, number]):string {
 }
 
 const COVERAGES:FormState['bg_image_coverage'][] =
-    ['full', 'front', 'front_partial', 'painted', 'feature']
+    ['full', 'front', 'front_partial', 'painted', 'feature', 'torn']
 
 
 describe('check_bg_image_dpi', () => {
@@ -90,6 +96,16 @@ describe('check_bg_image_dpi', () => {
         expect(check_bg_image_dpi(form, w150, h150)?.level).toBe('low')
     })
 
+    it.each(['slant', 'wave'] as const)(
+        'sizes a two-thirds picture with a shaped top edge by its taller box (%s)', edge => {
+            const form = make_form({bg_image_coverage: 'front_partial', bg_image_edge: edge})
+            expect(check_bg_image_dpi(form, ...px_at(form, 300))).toBeNull()
+            // Enough for the straight edge's box isn't enough for the shaped one's
+            const straight = make_form({bg_image_coverage: 'front_partial'})
+            expect(check_bg_image_dpi(form, ...px_at(straight, 300))?.level).toBe('low')
+            expect(check_bg_image_dpi(form, 10, 10)?.recommended_size).toBe(px_label(form, 300))
+        })
+
     it('judges by the thinnest axis, since cover fit stretches that one most', () => {
         const form = make_form({bg_image_coverage: 'full'})
         const [w, h] = px_at(form, 400)
@@ -122,7 +138,7 @@ describe('check_bg_image_dpi', () => {
         expect(warning?.body).not.toContain(en.dpi_warning.body_front_suffix)
     })
 
-    it.each(['painted', 'feature'] as const)(
+    it.each(['painted', 'feature', 'torn'] as const)(
         'checks an inset at the image\'s own aspect ratio, not the full box (%s)', coverage => {
             const form = make_form({bg_image_coverage: coverage})
             const [box_w, box_h] = px_at(form, 300)

@@ -20,6 +20,26 @@ export interface FontConfig {
 
 export type IconPosition = 'top' | 'middle' | 'bottom' | 'offset'
 
+/** How the background image is placed: wrapping the whole cover, filling the front, the front's
+ *  lower two thirds, or inset on the front with rounded corners ('feature') or a painted or torn
+ *  edge (an INSET_COVERAGES one, whose frame is FRAMED_COVERAGES') */
+export const BG_IMAGE_COVERAGES = ['full', 'front', 'painted', 'feature', 'front_partial', 'torn'] as const
+export type BgImageCoverage = typeof BG_IMAGE_COVERAGES[number]
+export const INSET_COVERAGES:readonly BgImageCoverage[] = ['feature', 'painted', 'torn']
+export const FRAMED_COVERAGES = ['painted', 'torn'] as const
+export type FramedCoverage = typeof FRAMED_COVERAGES[number]
+
+/** Whether a placement frames its inset with a painted or torn edge */
+export function is_framed_coverage(coverage:BgImageCoverage | undefined):coverage is FramedCoverage {
+    return (FRAMED_COVERAGES as readonly string[]).includes(coverage ?? '')
+}
+
+/** The top edge of a lower-two-thirds ('front_partial') picture: straight across, a diagonal
+ *  ('slant') or an S-curve ('wave'), any of them with two lines of the background's palette along
+ *  it (bg_image_edge_lines) */
+export const BG_IMAGE_EDGES = ['straight', 'slant', 'wave'] as const
+export type BgImageEdge = typeof BG_IMAGE_EDGES[number]
+
 // -- Flat top-level schema --
 
 export interface CoverSchema {
@@ -134,7 +154,11 @@ export interface CoverSchema {
 
     // BACKGROUND
 
-    bg_image_coverage?:'full' | 'front' | 'painted' | 'feature' | 'front_partial'
+    bg_image_coverage?:BgImageCoverage
+    // The top edge of a 'front_partial' picture: straight across, or cut in a shape whose deep
+    // side follows the title (see BgImageEdge)
+    bg_image_edge?:BgImageEdge
+    bg_image_edge_lines?:boolean  // Two lines in the background's palette tones along that edge
     bg_color?:string
     bg_color_gradient?:boolean
 
@@ -293,7 +317,9 @@ export const cover_schema = z.object({
     home_print_margin: z.boolean().optional(),
 
     // Background
-    bg_image_coverage: z.enum(['full', 'front', 'painted', 'feature', 'front_partial']).optional(),
+    bg_image_coverage: z.enum(BG_IMAGE_COVERAGES).optional(),
+    bg_image_edge: z.enum(BG_IMAGE_EDGES).optional(),
+    bg_image_edge_lines: z.boolean().optional(),
     bg_color: hsl_color.optional(),
     bg_color_gradient: z.boolean().optional(),
 

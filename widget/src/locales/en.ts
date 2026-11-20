@@ -84,18 +84,37 @@ const en = {
         dpi_short_very_low: 'Very low resolution - should change',
         dpi_short_low: 'Low resolution - may look soft',
         position_label: 'Background position',
-        // The five coverage_* labels share one row of buttons that can't wrap [max 38 for all
-        // five together, so about 8 each].
+        // coverage_full/_front/_front_partial/_feature share one row of buttons that can't wrap
+        // [max 38 for all four together, so about 9 each].
         // bg_image_coverage: image wraps the whole cover (back, spine and front)
         coverage_full: 'Full',
         // bg_image_coverage: image covers the front panel only
         coverage_front: 'Front',
         // bg_image_coverage: image fills the lower two thirds of the front panel
         coverage_front_partial: 'Front 2/3',
-        // bg_image_coverage: image shown as an inset picture with rounded corners on the front
+        // bg_image_coverage: image shown as an inset picture on the front, its edges finished as
+        // chosen below it
         coverage_feature: 'Feature',
-        // bg_image_coverage: the same inset picture, but with rough hand-painted edges
+        // coverage_rounded/_painted/_torn share a row of smaller buttons under Feature, how the
+        // inset picture's edges are finished [max 10 each]. coverage_painted: rough hand-painted
+        // edges
         coverage_painted: 'Painted',
+        // The inset picture with rounded corners
+        coverage_rounded: 'Rounded',
+        // bg_image_coverage: the inset picture with a ripped-paper edge
+        coverage_torn: 'Torn',
+        // Read out by screen readers for the row of buttons choosing the shape of the picture's
+        // top edge when it fills the lower two thirds of the front, where it meets the plain
+        // colour above it
+        edge_label: 'Top edge',
+        // edge_* share one row of buttons [max 10 each]. A straight line across
+        edge_straight: 'Straight',
+        // A straight diagonal line, lower on one side
+        edge_slant: 'Slant',
+        // A gently curving S-shaped line, like a wave
+        edge_wave: 'Wave',
+        // Checkbox beside the edge_* buttons: two thin coloured lines drawn along the edge
+        edge_lines: 'Lines',
         color_label: 'Background color',
         gradient_checkbox: 'Make background color a gradient',
         // ColorPicker label for the spine's own background color override

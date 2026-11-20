@@ -6,6 +6,7 @@
 import type {FormState} from './form_state'
 import {compute_cover_dims} from './dimensions'
 import {i18n} from './i18n'
+import {INSET_COVERAGES} from 'bookcover-web'
 
 const {t} = i18n.global
 
@@ -32,15 +33,24 @@ function front_target_mm(dims:CoverDims):TargetMm {
     }
 }
 
-/** Lower 2/3 of the front panel, i.e. the 'front_partial' bg_image_coverage placement */
-function front_partial_target_mm(dims:CoverDims):TargetMm {
-    return {
-        width: dims.cover_face_width.toNumber(),
-        height: dims.cover_face_height.toNumber() * (2 / 3),
-    }
+// Where a two-thirds picture's box starts (sync: cover.typ's edge_y_at and draw_shaped_picture): at
+// its top edge's highest point, as a fraction of the face's height, below any lines along it, each
+// a fraction of its width thick
+const EDGE_TOP:Record<FormState['bg_image_edge'], number> = {straight: 1 / 3, slant: 0.147, wave: 0.233}
+const EDGE_LINES_WIDTH = 2 * 0.012
+
+/** Lower 2/3 of the front panel, i.e. the 'front_partial' bg_image_coverage placement: the box
+ *  from its top edge's highest point (below any lines), out into the bleed on the right and bottom */
+function front_partial_target_mm(dims:CoverDims, form:FormState):TargetMm {
+    const face_w = dims.cover_face_width.toNumber()
+    const face_h = dims.cover_face_height.toNumber()
+    const bleed = dims.cover_bleed.toNumber()
+    const top = face_h * EDGE_TOP[form.bg_image_edge]
+        + (form.bg_image_edge_lines ? face_w * EDGE_LINES_WIDTH : 0)
+    return {width: face_w + bleed, height: face_h + bleed - top}
 }
 
-/** Inset on the front panel, i.e. the 'painted'/'feature' bg_image_coverage placement: the
+/** Inset on the front panel, i.e. the 'feature'/'painted'/'torn' bg_image_coverage placement: the
  *  image's own aspect ratio fitted inside the inset box (sync: cover.typ's box_w/box_h) */
 function feature_target_mm(dims:CoverDims, px_w:number, px_h:number):TargetMm {
     const box_w = dims.cover_face_width.toNumber() - 30
@@ -52,12 +62,13 @@ function feature_target_mm(dims:CoverDims, px_w:number, px_h:number):TargetMm {
 /** Target box (mm) for a given bg_image_coverage value and image pixel size */
 function position_target_mm(
     dims:CoverDims, coverage:FormState['bg_image_coverage'], px_w:number, px_h:number,
+    form:FormState,
 ):TargetMm {
     if (coverage === 'full')
         return full_target_mm(dims)
     if (coverage === 'front_partial')
-        return front_partial_target_mm(dims)
-    if (coverage === 'painted' || coverage === 'feature')
+        return front_partial_target_mm(dims, form)
+    if (INSET_COVERAGES.includes(coverage))
         return feature_target_mm(dims, px_w, px_h)
     return front_target_mm(dims)
 }
@@ -116,7 +127,7 @@ export interface BgImageDpiWarning {
 export function check_bg_image_dpi(form:FormState, px_w:number, px_h:number):BgImageDpiWarning | null {
     const dims = compute_cover_dims(form)
     const coverage = form.bg_image_coverage
-    const target_mm = position_target_mm(dims, coverage, px_w, px_h)
+    const target_mm = position_target_mm(dims, coverage, px_w, px_h, form)
     const level = dpi_level(px_w, px_h, target_mm)
     if (level === 'ok')
         return null

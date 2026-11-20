@@ -3,7 +3,7 @@
 
 import {mm_to_typst, text_dir} from './utils.js'
 import {escape_typst_str} from 'typst-utils'
-import type {CoverSchema} from './schema.js'
+import type {CoverSchema, BgImageEdge} from './schema.js'
 import type {GetDimensionsResult} from 'printing-services'
 import type {ResolvedColors} from './design.js'
 import type {FontSizes} from './font_sizes.js'
@@ -64,6 +64,13 @@ function dir(name:string, text:string):string {
 /** Helper: emit a Typst #let binding for a number */
 function num(name:string, value:number):string {
     return `#let ${name} = ${value}`
+}
+
+/** Whether a picture's shaped top edge is drawn mirrored, so its deep side sits under the title:
+ *  a slant is deep on the right and a wave on the left as drawn, and a centred title keeps that */
+export function edge_mirrored(edge:BgImageEdge, title_alignment:'center'|'left'|'right'):boolean {
+    return (edge === 'slant' && title_alignment === 'left')
+        || (edge === 'wave' && title_alignment === 'right')
 }
 
 /**
@@ -329,6 +336,14 @@ export function build_data_file(
     lines.push(bool('has_image', image_filename !== null))
     lines.push(str('image_filename', image_filename ?? ''))
     lines.push(str('image_coverage', schema.bg_image_coverage ?? SCHEMA_DEFAULTS.bg_image_coverage))
+    // A front_partial picture's top edge, and its bands' colours (cover.typ draws it only there)
+    const edge = schema.bg_image_edge ?? SCHEMA_DEFAULTS.bg_image_edge
+    lines.push(str('image_edge', edge))
+    lines.push(bool('image_edge_lines', schema.bg_image_edge_lines ?? SCHEMA_DEFAULTS.bg_image_edge_lines))
+    lines.push(bool('image_edge_mirrored', edge_mirrored(edge,
+        schema.title_alignment ?? SCHEMA_DEFAULTS.title_alignment)))
+    lines.push(color('color_edge1', colors.front_edge[0]))
+    lines.push(color('color_edge2', colors.front_edge[1]))
     lines.push(bool('image_is_vector', image_is_vector))
     lines.push(bool('has_icon', has_icon))
     lines.push(str('icon_position', schema.icon_position ?? SCHEMA_DEFAULTS.icon_position))
