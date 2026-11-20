@@ -819,10 +819,90 @@ export function darken_hsl(hsl_str:string, opacity:number):string {
     return to_hsl(chroma.mix(from_hsl(hsl_str), '#000000', opacity, 'rgb'))
 }
 
-/** The colour a pattern or border takes when none is chosen: the background itself over a
- *  gradient, otherwise the background slightly darkened */
+/** The colour a pattern or border takes when none is chosen: over a gradient, a colour that
+ *  nearly matches it across the title and never quite matches it anywhere (see
+ *  gradient_pattern_color), otherwise the background slightly darkened */
 export function auto_pattern_color(front_bg:string, gradient:boolean | undefined):string {
-    return gradient ? front_bg : darken_hsl(front_bg, 0.05)
+    return gradient ? gradient_pattern_color(front_bg) : darken_hsl(front_bg, 0.05)
+}
+
+// Where a gradient's default pattern colour sits, as a fraction of the way along the gradient's
+// light half (base → light end). The pattern comes closest to the background there, so its
+// faintest band crosses the front's title and reads like a sheen, growing toward the corners
+const PATTERN_GRADIENT_ALONG = 0.6
+
+// The least OKLab distance a gradient's default pattern colour keeps from every point of the
+// gradient, so it never vanishes into it: just above the ~0.02 a viewer can notice at all
+const PATTERN_MIN_GAP = 0.025
+
+// The furthest the pattern colour is pushed off the gradient looking for that gap, and the step
+const PATTERN_PUSH_MAX = 0.2
+const PATTERN_PUSH_STEP = 0.001
+
+// OKLCH chroma below which the pattern's starting point counts as neutral, as gradient_end does
+const PATTERN_NEUTRAL_CHROMA = 0.006
+
+type Lab = [number, number, number]
+
+/** Distance in OKLab from a point to the straight segment a–b */
+function segment_distance(p:Lab, a:Lab, b:Lab):number {
+    const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+    const len_sq = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2
+    const t = len_sq ? Math.min(1, Math.max(0,
+        ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / len_sq)) : 0
+    return Math.hypot(p[0] - a[0] - ab[0] * t, p[1] - a[1] - ab[1] * t, p[2] - a[2] - ab[2] * t)
+}
+
+/** The pattern colour over a gradient background: a point part way along the gradient's light
+ *  half, pushed off the gradient (toward grey, at right angles to it) until its nearest approach
+ *  to any point of the gradient is PATTERN_MIN_GAP. The background blends dark end → base →
+ *  light end in OKLab, so the gradient is two straight segments there, and the gap is measured
+ *  on the rounded colour exactly as it's rendered. A neutral base has no grey to move toward,
+ *  so its pattern goes just past the gradient's light end instead (or past the dark end where
+ *  that would leave the gamut), staying colourless. */
+function gradient_pattern_color(front_bg:string):string {
+    const base = parse_color(front_bg).oklab() as Lab
+    const dark = parse_color(gradient_end(front_bg, 'dark')).oklab() as Lab
+    const light = parse_color(gradient_end(front_bg, 'light')).oklab() as Lab
+    const gap = (hsl:string) => {
+        const p = parse_color(hsl).oklab() as Lab
+        return Math.min(segment_distance(p, dark, base), segment_distance(p, base, light))
+    }
+
+    // Push from a start point along a unit direction until the rendered colour clears the gap
+    const push = (start:Lab, dir:Lab):string | null => {
+        for (let s = 0; s <= PATTERN_PUSH_MAX; s += PATTERN_PUSH_STEP) {
+            const c = chroma.oklab(start[0] + dir[0] * s, start[1] + dir[1] * s,
+                start[2] + dir[2] * s)
+            if (c.clipped()) return null
+            const hsl = to_hsl(c)
+            if (gap(hsl) >= PATTERN_MIN_GAP) return hsl
+        }
+        return null
+    }
+    const unit = (v:number[]):Lab | null => {
+        const len = Math.hypot(...v)
+        return len > 1e-6 ? [v[0] / len, v[1] / len, v[2] / len] : null
+    }
+
+    // The direction toward grey from the chosen point, less its part along the gradient
+    const tangent = [light[0] - base[0], light[1] - base[1], light[2] - base[2]]
+    const start:Lab = [0, 1, 2].map(i => base[i] + tangent[i] * PATTERN_GRADIENT_ALONG) as Lab
+    const tangent_sq = tangent[0] ** 2 + tangent[1] ** 2 + tangent[2] ** 2
+    const toward_grey = [0, -start[1], -start[2]]
+    const along = tangent_sq
+        ? (toward_grey[1] * tangent[1] + toward_grey[2] * tangent[2]) / tangent_sq : 0
+    const neutral = Math.hypot(start[1], start[2]) < PATTERN_NEUTRAL_CHROMA
+    const off_path = neutral ? null : unit(toward_grey.map((v, i) => v - along * tangent[i]))
+    const pushed = off_path && push(start, off_path)
+    if (pushed) return pushed
+
+    // Neutral (or a push that left the gamut): carry on past one end of the gradient
+    const beyond = (from:Lab, to:Lab) => unit([to[0] - from[0], to[1] - from[1], to[2] - from[2]])
+    const past_light = beyond(base, light)
+    const past_dark = beyond(base, dark)
+    return (past_light && push(light, past_light)) ?? (past_dark && push(dark, past_dark))
+        ?? to_hsl(chroma.oklab(...start))
 }
 
 /** The colour a border takes when none is chosen: the background's hue, made much lighter on a

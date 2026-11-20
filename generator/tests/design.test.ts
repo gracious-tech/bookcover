@@ -4,7 +4,8 @@ import chroma from 'chroma-js'
 
 import {resolve_colors, resolve_font_configs, resolve_font_families, generate_palette,
     tinted_contrast_text, pick_vivid_tint, synthesize_fill, blend_regions, region_hex,
-    all_image_regions, darken_hsl, mix_hsl, avoid_olive, VECTOR_BG_AUTO_COLOR} from '../src/design.js'
+    all_image_regions, darken_hsl, mix_hsl, avoid_olive, auto_pattern_color, VECTOR_BG_AUTO_COLOR}
+    from '../src/design.js'
 import type {RegionStats, ImageRegions, PaletteScheme} from '../src/design.js'
 import {make_schema} from './helpers.js'
 
@@ -601,5 +602,63 @@ describe('all_image_regions', () => {
         const r = region(0, 0.5, 0.5)
         expect(all_image_regions(uniform_regions(r))).toHaveLength(4)
         expect(all_image_regions({...uniform_regions(r), back: null, spine: null})).toHaveLength(2)
+    })
+})
+
+describe('auto_pattern_color', () => {
+    /** Sample a gradient as Typst blends it (dark end → base → light end in OKLab) and return
+     *  the nearest OKLab distance from a colour to it, and where along it (0–1) that falls */
+    function nearest_on_gradient(color:string, stops:string[]):{gap:number, at:number} {
+        const target = chroma(color).oklab()
+        let best = {gap: Infinity, at: 0}
+        for (let i = 0; i <= 1000; i++) {
+            const t = i / 1000
+            const [a, b, u] = t < 0.5 ? [stops[0], stops[1], t * 2] : [stops[1], stops[2], t * 2 - 1]
+            const p = chroma.mix(a, b, u, 'oklab').oklab()
+            const gap = Math.hypot(p[0] - target[0], p[1] - target[1], p[2] - target[2])
+            if (gap < best.gap) best = {gap, at: t}
+        }
+        return best
+    }
+
+    // Base colours across hues and lightness, including the greens with their wider gradients
+    const BASES = ['#629a93', '#1f3a5f', '#6d2333', '#2f5d46', '#b5563a', '#fff9c4', '#c8e6c9',
+        '#f7cfff', '#73b49f', '#e8e0d0', 'hsl(0deg, 0%, 50%)', 'hsl(0deg, 0%, 12%)',
+        'hsl(0deg, 0%, 98%)']
+
+    it('never matches a gradient anywhere, but comes close to it', () => {
+        // The pattern once took the base colour itself, vanishing where the gradient crossed it
+        for (const bg of BASES) {
+            const colors = resolve_colors(make_schema({bg_color: bg, bg_color_gradient: true}))
+            const pattern = auto_pattern_color(colors.front_background, true)
+            const {gap} = nearest_on_gradient(pattern, [colors.front_gradient_start,
+                colors.front_background, colors.front_gradient_end])
+            expect(gap, bg).toBeGreaterThanOrEqual(0.024)
+            expect(gap, bg).toBeLessThan(0.05)
+        }
+    })
+
+    it('comes closest to a coloured gradient on its light half, toward the title', () => {
+        for (const bg of ['#629a93', '#6d2333', '#2f5d46', '#b5563a', '#f7cfff']) {
+            const colors = resolve_colors(make_schema({bg_color: bg, bg_color_gradient: true}))
+            const pattern = auto_pattern_color(colors.front_background, true)
+            const {at} = nearest_on_gradient(pattern, [colors.front_gradient_start,
+                colors.front_background, colors.front_gradient_end])
+            expect(at, bg).toBeGreaterThan(0.6)
+            expect(at, bg).toBeLessThan(0.95)
+        }
+    })
+
+    it('keeps a neutral gradient\'s pattern colourless', () => {
+        for (const bg of ['hsl(0deg, 0%, 50%)', 'hsl(0deg, 0%, 12%)', 'hsl(0deg, 0%, 98%)']) {
+            const colors = resolve_colors(make_schema({bg_color: bg, bg_color_gradient: true}))
+            expect(chroma(auto_pattern_color(colors.front_background, true)).hsl()[1] || 0, bg)
+                .toBeLessThan(0.02)
+        }
+    })
+
+    it('darkens a plain background slightly', () => {
+        expect(auto_pattern_color('hsl(200deg, 50%, 50%)', false))
+            .toBe(darken_hsl('hsl(200deg, 50%, 50%)', 0.05))
     })
 })
