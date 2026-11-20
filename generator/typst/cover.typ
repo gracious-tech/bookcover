@@ -643,46 +643,53 @@
 } else { none }
 
 // The scale the top box's title needs to clear a shaped edge (never below a quarter). The edge is
-// lower on one side, so each piece of the box (icon, title, subtitle, author, each with the
-// margin below it) must end above the edge at the shallow end of the span it's drawn across. That
-// margin is its gap: the box as a whole keeps the front margin above a straight edge too, but on a
-// slope that would leave a gap that wide only at one corner. The title is measured once
+// lower on one side, so the title, with the margin below it, must end above the edge at the
+// shallow end of the span it's drawn across. That margin is its gap: the box as a whole keeps the
+// front margin above a straight edge too, but on a slope that would leave a gap that wide only at
+// one corner. The subtitle and author below it are kept clear the same way when aligned with the
+// title, so sitting on the same side; shrinking the title can't rescue a piece above it (the icon)
+// or one aligned elsewhere, so those are left for the user to place. The title is measured once
 // at full size, since scaling it scales its width and height alike. Needs context
 #let shaped_edge_title_scale() = {
     let cw = front_content_w
     // A margin above or below a piece: no width, and only the one below ends that piece
     let margin(pct, below: false) = (h: face_height * pct / 100, w: none, al: none, title: false,
-        ends: below)
+        ends: below, checked: false)
     // The pieces in stack order (see make_pos_box)
     let items = ()
     if top_has_icon {
         items += (margin(icon_margin_top),
-            (h: measure(icon_rendered).height, w: icon_flow_size, al: center, title: false, ends: false),
+            (h: measure(icon_rendered).height, w: icon_flow_size, al: center, title: false,
+                ends: false, checked: false),
             margin(icon_margin_bottom, below: true))
     }
     let together = title_together()
     let title_w = calc.max(..title_lines.map(line =>
         calc.min(cw, measure(title_text(line, line.size * together)).width)), 0mm)
     items += (margin(title_margin_top),
-        (h: measure(title_group).height, w: title_w, al: title_alignment, title: true, ends: false),
+        (h: measure(title_group).height, w: title_w, al: title_alignment, title: true, ends: false,
+            checked: true),
         margin(title_margin_bottom, below: true))
     if top_has_subtitle {
         items += (margin(subtitle_margin_top),
             (h: measure(subtitle_lines_rendered).height,
                 w: calc.min(cw, measure(subtitle_style(subtitle_stack)).width),
-                al: subtitle_alignment, title: false, ends: false),
+                al: subtitle_alignment, title: false, ends: false,
+                checked: subtitle_alignment == title_alignment),
             margin(subtitle_margin_bottom, below: true))
     }
     if top_has_author {
         items += (margin(author_margin_top),
             (h: measure(author_rendered).height, w: calc.min(cw, measure(author_text).width),
-                al: author_alignment, title: false, ends: false),
+                al: author_alignment, title: false, ends: false,
+                checked: author_alignment == title_alignment),
             margin(author_margin_bottom, below: true))
     }
-    // Whether every piece clears the edge with the title at scale s
+    // Whether every checked piece clears the edge with the title at scale s
     let fits(s) = {
         let y = front_margin_y
         let span = none
+        let checked = false
         for item in items {
             y += if item.title { item.h * s } else { item.h }
             if item.w != none {
@@ -690,9 +697,10 @@
                 let x0 = front_margin_x + spiral_margin + if item.al == left { 0mm }
                     else if item.al == right { cw - w } else { (cw - w) / 2 }
                 span = (x0, x0 + w)
+                checked = item.checked
             }
-            let edge = if item.ends { calc.min(edge_y_at(span.at(0)), edge_y_at(span.at(1))) }
-            if item.ends and y > edge { return false }
+            if not (item.ends and checked) { continue }
+            if y > calc.min(edge_y_at(span.at(0)), edge_y_at(span.at(1))) { return false }
         }
         true
     }
