@@ -1,7 +1,7 @@
 
 // Public API for the paper cover generator
 
-import {cover_schema, is_framed_coverage} from './schema.js'
+import {cover_schema, is_framed_coverage, gradient_allowed} from './schema.js'
 import {resolve_dimensions} from './dimensions.js'
 import type {GetDimensionsResult} from './dimensions.js'
 import type {CoverSchema} from './schema.js'
@@ -28,7 +28,8 @@ import {escape_typst_str} from 'typst-utils'
 
 export type {CoverSchema, TitlePosition, FontConfig, BgImageEdge, BgImageCoverage, FramedCoverage}
     from './schema.js'
-export {BG_IMAGE_EDGES, BG_IMAGE_COVERAGES, INSET_COVERAGES, is_framed_coverage} from './schema.js'
+export {BG_IMAGE_EDGES, BG_IMAGE_COVERAGES, INSET_COVERAGES, is_framed_coverage, gradient_allowed}
+    from './schema.js'
 export {default_spine_title} from './utils.js'
 export {collect_fonts, collect_all_fonts, collect_fallback_fonts, collect_light_fonts,
     all_fonts_bundled, resolve_cjk_variant, resolve_field_cjk_variant} from './fonts.js'
@@ -176,6 +177,8 @@ export async function build(
         // Built-in vector backgrounds are full-wrap designs — always spread them across the whole
         // cover regardless of the requested coverage (the widget hides the position option for them)
         bg_image_coverage: (!image && schema.bg_vector_id) ? 'full' : schema.bg_image_coverage,
+        bg_color_gradient: schema.bg_color_gradient
+            && gradient_allowed(schema.bg_image_coverage, !!image),
     }
 
     // Get cover dimensions from printing-services
@@ -288,7 +291,7 @@ export async function build(
         const mime = image.ext === '.png' ? 'image/png' : 'image/jpeg'
         const src_blob = new Blob([image.data as unknown as BlobPart], {type: mime})
         const out_blob = await frame_fn(src_blob, frame_data!, colors.front_background, width_px, height_px)
-        processed_image = {data: new Uint8Array(await out_blob.arrayBuffer()), ext: '.png'}
+        processed_image = {data: new Uint8Array(await out_blob.arrayBuffer()), ext: '.jpg'}
     }
 
     // Wrap mixed-language CJK sentences in the blurb with their own regional fonts. Only

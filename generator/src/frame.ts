@@ -31,10 +31,13 @@ function make_canvas(width:number, height:number):HTMLCanvasElement|OffscreenCan
     return canvas
 }
 
-/** Export a canvas' contents as a PNG Blob (handles both canvas types) */
-function canvas_png_blob(canvas:HTMLCanvasElement|OffscreenCanvas):Promise<Blob> {
+// JPEG quality for the framed picture: high enough to keep the edge's fine brushwork clean
+const JPEG_QUALITY = 0.92
+
+/** Export a canvas' contents as a JPEG Blob (handles both canvas types) */
+function canvas_jpeg_blob(canvas:HTMLCanvasElement|OffscreenCanvas):Promise<Blob> {
     if ('convertToBlob' in canvas) {
-        return canvas.convertToBlob({type: 'image/png'})
+        return canvas.convertToBlob({type: 'image/jpeg', quality: JPEG_QUALITY})
     }
     return new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((blob) => {
@@ -42,7 +45,7 @@ function canvas_png_blob(canvas:HTMLCanvasElement|OffscreenCanvas):Promise<Blob>
                 resolve(blob)
             else
                 reject(new Error('canvas.toBlob returned null'))
-        }, 'image/png')
+        }, 'image/jpeg', JPEG_QUALITY)
     })
 }
 
@@ -80,8 +83,10 @@ export function contain_size(
  * max_width x max_height, so the image is never cropped or stretched.
  *
  * The frame PNG has a white (opaque) border and transparent center.
- * The opaque border is used to cut away the image edges (destination-out blend),
- * leaving a transparent border with the image showing through the center.
+ * The opaque border is used to cut away the image edges (destination-out blend), and the
+ * background colour then fills in beneath what's left, so the result is opaque: printers
+ * flatten any transparency left in a PDF, and Lulu's flattening turned the see-through edge a
+ * visibly different shade from the cover around it.
  *
  * Rotation is constrained so the frame's natural orientation matches the canvas:
  * same orientation (both portrait or both landscape) → 0° or 180°;
@@ -90,10 +95,10 @@ export function contain_size(
  *
  * @param image      - Source image as a Blob
  * @param frame_data - Frame PNG as a Blob (loaded by the platform wrapper from assets)
- * @param bg         - CSS background color drawn under the image (e.g. '#ffffff')
+ * @param bg         - CSS colour of the cover behind the picture, filled in under its edge
  * @param max_width  - Largest output canvas width in pixels
  * @param max_height - Largest output canvas height in pixels
- * @returns PNG Blob with frame applied
+ * @returns JPEG Blob with frame applied
  */
 export async function frame_image(
     image:Blob,
@@ -110,10 +115,6 @@ export async function frame_image(
     // Create output canvas (worker-safe)
     const canvas = make_canvas(width, height)
     const ctx = (canvas as HTMLCanvasElement).getContext('2d')!
-
-    // Fill background color
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, width, height)
 
     // Draw image covering canvas (only trims the rounding of contain_size, no distortion)
     const {sx, sy, sw, sh} = cover_crop(img_bitmap.width, img_bitmap.height, width, height)
@@ -157,6 +158,11 @@ export async function frame_image(
     ctx.restore()
     frame_bitmap.close()
 
-    // Export canvas to PNG Blob
-    return canvas_png_blob(canvas)
+    // destination-over: the background fills in beneath what's left, softly through the edge's
+    // partly erased pixels
+    ctx.globalCompositeOperation = 'destination-over'
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, width, height)
+
+    return canvas_jpeg_blob(canvas)
 }

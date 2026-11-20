@@ -117,6 +117,9 @@ const en = {
         edge_lines: 'Lines',
         color_label: 'Background color',
         gradient_checkbox: 'Make background color a gradient',
+        // Tooltip on gradient_checkbox while it's disabled: a front picture placed with a painted
+        // or torn edge (the coverage_painted/coverage_torn options) can't have a gradient behind it
+        gradient_unavailable: "A gradient can't be used with a painted or torn picture",
         // ColorPicker label for the spine's own background color override
         spine_color_label: 'Spine color',
         pattern_label: 'Background pattern',

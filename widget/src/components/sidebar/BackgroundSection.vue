@@ -260,9 +260,22 @@ div(class="flex flex-col gap-1")
         ) {{ t('common.auto') }}
 
 
-//- Background gradient toggle
-div(class="flex items-center gap-2 pt-0.5")
-    UCheckbox(v-model="form.bg_color_gradient" :label="t('background.gradient_checkbox')" :ui="{base: 'border-1 border-gray-400'}")
+//- Background gradient toggle, unavailable (and shown off) behind a painted or torn picture. A
+//- disabled control gets no hover events, so the reason is the wrapper's tooltip, with the
+//- checkbox letting the pointer through to it
+div(
+    class="flex items-center gap-2 pt-0.5"
+    :class="gradient_allowed_here ? '' : 'cursor-not-allowed'"
+    :title="gradient_allowed_here ? undefined : t('background.gradient_unavailable')"
+)
+    UCheckbox(
+        :model-value="form.bg_color_gradient && gradient_allowed_here"
+        :disabled="!gradient_allowed_here"
+        :label="t('background.gradient_checkbox')"
+        :class="gradient_allowed_here ? '' : 'pointer-events-none'"
+        :ui="{base: 'border-1 border-gray-400'}"
+        @update:model-value="form.bg_color_gradient = $event === true"
+    )
 
 
 //- Spine color
@@ -596,6 +609,7 @@ import {bg_suggestions, pending_suggestion_id, failed_suggestion_id,
     select_bg_suggestion} from '../../embed'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {VECTOR_BACKGROUNDS, find_vector_background, get_preview_url as get_vector_preview_url} from '../../services/vector_backgrounds'
+import {gradient_allowed} from 'bookcover-web'
 import {check_bg_image_dpi} from '../../dpi'
 import type {BgImageDpiWarning} from '../../dpi'
 import {synthesize_fill, all_image_regions, VECTOR_BG_AUTO_COLOR, find_builtin_icon,
@@ -662,6 +676,9 @@ const pattern_picker_open = ref(false)
 
 // Whether a photo background is set — an upload or a built-in
 const has_bg_image = computed(() => !!form.bg_image || !!form.bg_image_builtin)
+// The generator draws no gradient behind a painted or torn picture (see gradient_allowed)
+const gradient_allowed_here = computed(() =>
+    gradient_allowed(form.bg_image_coverage, has_bg_image.value))
 
 // Object URL for an uploaded bg_image File — revokes previous URL on change
 const upload_url = computed(() => form.bg_image ? URL.createObjectURL(form.bg_image) : '')

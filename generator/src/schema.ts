@@ -34,6 +34,12 @@ export function is_framed_coverage(coverage:BgImageCoverage | undefined):coverag
     return (FRAMED_COVERAGES as readonly string[]).includes(coverage ?? '')
 }
 
+/** Whether the background may be a gradient: not behind a painted or torn picture, whose edge is
+ *  filled in with the plain background colour (see frame.ts) and would show as a flat box */
+export function gradient_allowed(coverage:BgImageCoverage | undefined, has_image:boolean):boolean {
+    return !(has_image && is_framed_coverage(coverage))
+}
+
 /** The top edge of a lower-two-thirds ('front_partial') picture: straight across, a diagonal
  *  ('slant') or an S-curve ('wave'), any of them with two lines of the background's palette along
  *  it (bg_image_edge_lines) */

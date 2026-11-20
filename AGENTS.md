@@ -471,7 +471,11 @@ trimming never leaves a sliver of background; `generator-node`'s render tests ch
 The widget's placement buttons (`CoverageButtons.vue`) show Full, Front, Front 2/3 and Feature,
 with smaller option buttons under the chosen one: the top edge and its lines for Front 2/3, and
 Rounded (`feature`), Painted and Torn for Feature. Painted and torn are inset placements whose
-frame image (`assets/frames/`) is composited onto the picture by the web wrapper's `frame_fn`.
+frame image (`assets/frames/`) is composited onto the picture by the web wrapper's `frame_fn`,
+and the cut edge filled in with the plain front background colour, as an opaque JPEG (printers
+flatten transparency badly). That colour would show as a flat box against a gradient, so neither
+gets one (`gradient_allowed()`: the generator drops it, the widget greys the checkbox out); a
+pattern is let through, the box against it being faint.
 
 Title lines each shrink on their own when too wide, unless `title_shrink_together` is set: then
 the factor the widest of the largest lines needs scales every line and the gaps between them,

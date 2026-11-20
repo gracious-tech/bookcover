@@ -113,28 +113,28 @@ describe('contain_size', () => {
 
 describe('frame_image', () => {
 
-    it('fills the background, then draws the whole image at its own aspect ratio', async () => {
+    it('draws the whole image at its own aspect ratio', async () => {
         stub_worker_canvas()
         // A 2:1 image into a square max box gets a 2:1 canvas, so nothing is cropped
         await frame_image(sized(200, 100), sized(100, 100), '#abcdef', 100, 100)
         const [ctx] = contexts
-        expect(ctx.of('fillRect')).toEqual([
-            {op: 'fillRect', args: ['#abcdef', 0, 0, 100, 50], composite: 'source-over'}])
         expect(ctx.of('drawImage')[0].args.slice(1)).toEqual([0, 0, 200, 100, 0, 0, 100, 50])
-        // The fill comes before any drawing
-        expect(ctx.calls[0].op).toBe('fillRect')
     })
 
-    it('erases the image under the frame with destination-out, then restores state', async () => {
+    it('erases the image under the frame, then fills the background in beneath', async () => {
+        // Filled in last, beneath, so the cut edge is the cover's colour rather than see-through
         stub_worker_canvas()
-        await frame_image(sized(100, 150), sized(100, 150), '#fff', 100, 150)
+        await frame_image(sized(100, 150), sized(100, 150), '#abcdef', 100, 150)
         const [ctx] = contexts
         const [image_draw, frame_draw] = ctx.of('drawImage')
         expect(image_draw.composite).toBe('source-over')
         expect(frame_draw.composite).toBe('destination-out')
         const ops = ctx.calls.map(call => call.op)
         expect(ops.indexOf('save')).toBeLessThan(ops.lastIndexOf('drawImage'))
-        expect(ops.at(-1)).toBe('restore')
+        expect(ops.indexOf('restore')).toBeGreaterThan(ops.lastIndexOf('drawImage'))
+        expect(ops.at(-1)).toBe('fillRect')
+        expect(ctx.of('fillRect')).toEqual([{op: 'fillRect', args: ['#abcdef', 0, 0, 100, 150],
+            composite: 'destination-over'}])
     })
 
     it('keeps a frame unrotated when it matches the canvas orientation', async () => {
@@ -158,13 +158,13 @@ describe('frame_image', () => {
             expect(ctx.of('drawImage')[1].args.slice(1)).toEqual([-75, -50, 150, 100])
         })
 
-    it('closes both decoded bitmaps and exports a PNG fitted within the max size', async () => {
+    it('closes both decoded bitmaps and exports a JPEG fitted within the max size', async () => {
         stub_worker_canvas()
         // A square image into a 30x20 max box comes out 20x20
         const out = await frame_image(sized(10, 10), sized(10, 10), '#fff', 30, 20)
         expect(bitmaps).toHaveLength(2)
         expect(bitmaps.every(bitmap => bitmap.closed)).toBe(true)
-        expect(out.type).toBe('image/png')
+        expect(out.type).toBe('image/jpeg')
         expect(await out.text()).toBe('20x20')
     })
 
@@ -187,7 +187,7 @@ describe('frame_image', () => {
         const out = await frame_image(sized(10, 10), sized(10, 10), '#fff', 40, 30)
         expect(create_element).toHaveBeenCalledWith('canvas')
         expect([canvas.width, canvas.height]).toEqual([30, 30])
-        expect(out.type).toBe('image/png')
+        expect(out.type).toBe('image/jpeg')
         expect(await out.text()).toBe('dom')
     })
 

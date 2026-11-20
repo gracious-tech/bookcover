@@ -13,7 +13,7 @@
 
 import {ref, watch} from 'vue'
 import {resolve_colors, cover_schema, hex_override_to_hsl, darken_hsl, auto_pattern_color,
-    synthesize_fill, all_image_regions, generate_palette} from 'bookcover-web'
+    synthesize_fill, all_image_regions, generate_palette, gradient_allowed} from 'bookcover-web'
 import type {ResolvedColors} from 'bookcover-web'
 import type {FormState} from './form_state'
 import {build_schema} from './schema'
@@ -130,8 +130,12 @@ export function init_color_palette_cache(form:FormState):void {
             const schema = cover_schema.parse(build_schema(form))
             const resolved = resolve_colors(schema, image_regions.value)
             const active_keys = new Set(active_fields.flatMap(spec => spec.resolved_keys))
-            // Gradient stops only ever render when the gradient toggle is actually on
-            if (form.bg_color_gradient) {
+            // Gradient stops only ever render when the gradient toggle is actually on, and the
+            // picture's placement allows one
+            const has_image = !!form.bg_image || !!form.bg_image_builtin
+            const gradient = form.bg_color_gradient
+                && gradient_allowed(form.bg_image_coverage, has_image)
+            if (gradient) {
                 active_keys.add('front_gradient_start')
                 active_keys.add('front_gradient_end')
             }
@@ -147,7 +151,7 @@ export function init_color_palette_cache(form:FormState):void {
             // value still shows as a suggestion
             if (schema.pattern) {
                 auto.push(to_hsl_str(schema.pattern_color
-                    ?? auto_pattern_color(resolved.front_background, schema.bg_color_gradient)))
+                    ?? auto_pattern_color(resolved.front_background, gradient)))
             }
             // A border picked through the pattern picker resolves its colour with the rest
             if (schema.border)

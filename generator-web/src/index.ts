@@ -18,7 +18,8 @@ import {load_fonts_prefix, font_urls_for as build_font_urls, fetch_font_bytes,
 export type {CoverSchema, TitlePosition, FontConfig,
     OutputFormat, SplitResult, PatternDef, VectorBackgroundDef, PaletteScheme} from 'bookcover-core'
 // Background image placements and a two-thirds picture's top edges
-export {BG_IMAGE_COVERAGES, INSET_COVERAGES, is_framed_coverage, BG_IMAGE_EDGES} from 'bookcover-core'
+export {BG_IMAGE_COVERAGES, INSET_COVERAGES, is_framed_coverage, gradient_allowed, BG_IMAGE_EDGES}
+    from 'bookcover-core'
 export type {BgImageCoverage, FramedCoverage, BgImageEdge} from 'bookcover-core'
 export type {BundledFont, CjkVariant, CustomFont} from 'typst-fonts'
 export {font_file_url} from 'typst-fonts/web'

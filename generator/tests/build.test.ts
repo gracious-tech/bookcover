@@ -409,9 +409,9 @@ describe('build background processing', () => {
         const dims = make_dims()
         expect(width).toBe(Math.round((dims.cover_face_width.toNumber() - 30) / 25.4 * 300))
         expect(height).toBe(Math.round(dims.cover_face_height.toNumber() * 0.5 / 25.4 * 300))
-        // The framed PNG replaces the original
-        expect(files.get('background.png')).toEqual(FRAMED)
-        expect(files.has('background.jpg')).toBe(false)
+        // The framed picture (an opaque JPEG) replaces the original
+        expect(files.get('background.jpg')).toEqual(FRAMED)
+        expect(files.has('background.png')).toBe(false)
     })
 
     it('passes a PNG source to the frame function as a PNG', async () => {
@@ -424,6 +424,19 @@ describe('build background processing', () => {
     it('embeds a painted background unframed when no frame function is injected', async () => {
         const {files} = await build(make_schema({bg_image_coverage: 'painted'}), JPEG)
         expect(files.get('background.jpg')).toEqual(JPEG.data)
+    })
+
+    it('drops the gradient behind a painted or torn picture, keeping it for others', async () => {
+        // The frame's edge is filled in with the plain colour, so a gradient would show a box
+        const gradient = async (coverage:CoverSchema['bg_image_coverage'], with_image:boolean) => {
+            const {files} = await build(make_schema({bg_image_coverage: coverage,
+                bg_color_gradient: true}), with_image ? JPEG : undefined, make_frame_fn(), FRAME_DATA)
+            return binding(decoder.decode(files.get('_data.typ')), 'has_front_gradient')
+        }
+        expect(await gradient('painted', true)).toBe('false')
+        expect(await gradient('torn', true)).toBe('false')
+        expect(await gradient('feature', true)).toBe('true')
+        expect(await gradient('painted', false)).toBe('true')
     })
 
     it('only frames the painted coverage', async () => {
