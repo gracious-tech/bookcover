@@ -25,6 +25,7 @@ div(class="flex flex-col gap-1")
                     v-model:size="form.spine_title_size"
                     v-model:italic="form.spine_title_italic"
                     v-model:weight="form.spine_title_weight"
+                    v-model:tracking="form.spine_title_tracking"
                     v-model:font="form.spine_title_font"
                     v-model:color="form.spine_title_color"
                     :preview_text="form.spine_title || spine_title_placeholder"

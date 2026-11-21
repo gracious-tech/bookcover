@@ -404,6 +404,7 @@
                 fill: color_spine_title,
                 weight: spine_title_weight,
                 style: if spine_title_italic { "italic" } else { "normal" },
+                tracking: spine_title_tracking,
                 number-type: "lining",
                 spine_title,
             )

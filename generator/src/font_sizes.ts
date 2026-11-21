@@ -20,11 +20,12 @@ const MIN_SPINE_MM = 5
 
 /**
  * Estimate the font size (in mm) at which `text` fits within `available_mm` width
- * in at most `max_lines` lines.
+ * in at most `max_lines` lines, with `tracking` em of letter-spacing after each character.
  */
-function fit_size(text:string, available_mm:number, max_lines:number, min_mm:number, max_mm:number):number {
+function fit_size(text:string, available_mm:number, max_lines:number, min_mm:number, max_mm:number,
+        tracking = 0):number {
     for (let size = max_mm; size >= min_mm; size -= 0.1) {
-        const chars_per_line = available_mm / (size * CHAR_WIDTH_RATIO)
+        const chars_per_line = available_mm / (size * (CHAR_WIDTH_RATIO + tracking))
         const lines_needed = Math.ceil(text.length / chars_per_line)
         if (lines_needed <= max_lines) {
             return size
@@ -61,7 +62,8 @@ export function calculate_font_sizes(
         // Title must fit in one line along spine height; 0.85 safety margin guards against
         // CHAR_WIDTH_RATIO approximation error causing overflow at the spine edge
         spine_title = clamp(
-            fit_size(schema.spine_title!, spine_height_mm, 1, 2.5, spine_mm * 0.65) * 0.85,
+            fit_size(schema.spine_title!, spine_height_mm, 1, 2.5, spine_mm * 0.65,
+                Math.max(0, schema.spine_title_tracking ?? 0)) * 0.85,
             2.5, spine_mm * 0.65,
         )
         // Author at ~75% of spine title size if there's room

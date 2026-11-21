@@ -1,5 +1,5 @@
-// Letter-spacing (Typst's `tracking`) for the front's text: the options an editor offers, and
-// when spacing is left out because it would break the text apart
+// Letter-spacing (Typst's `tracking`) for the front's text and the spine title: the options an
+// editor offers, and when spacing is left out because it would break the text apart
 
 import {get_bundled_font} from 'typst-fonts'
 

@@ -54,6 +54,7 @@ export const SCHEMA_DEFAULTS = {
     spine_title_size: 1,
     spine_title_weight: 700,
     spine_title_italic: false,
+    spine_title_tracking: 0,
     spine_author_size: 1,
     spine_author_weight: 400,
     spine_author_italic: false,
@@ -183,6 +184,7 @@ export const FORM_DEFAULTS:FormState = {
     spine_title_size: 1,
     spine_title_weight: 700,
     spine_title_italic: false,
+    spine_title_tracking: 0,
     spine_title_color: null,
 
     spine_author: '',

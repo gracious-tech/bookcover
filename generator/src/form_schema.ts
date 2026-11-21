@@ -315,6 +315,7 @@ export function build_schema(
         spine_title_size: form.spine_title_size,
         spine_title_weight: form.spine_title_weight,
         spine_title_italic: form.spine_title_italic,
+        spine_title_tracking: form.spine_title_tracking,
         spine_title_color: hex_override_to_hsl(form.spine_title_color) ?? undefined,
 
         spine_author: form.spine_author || undefined,

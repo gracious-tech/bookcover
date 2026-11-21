@@ -131,6 +131,7 @@ export interface CoverSchema {
     spine_title_size?:number
     spine_title_weight?:number
     spine_title_italic?:boolean
+    spine_title_tracking?:number  // Letter-spacing in em (default 0), see tracking.ts
     spine_title_color?:string
 
     spine_author?:string
@@ -296,6 +297,7 @@ export const cover_schema = z.object({
     spine_title_size: z.number().positive().optional(),
     spine_title_weight: z.number().int().min(100).max(900).optional(),
     spine_title_italic: z.boolean().optional(),
+    spine_title_tracking: z.number().min(-0.1).max(0.5).optional(),
     spine_title_color: hsl_color.optional(),
 
     spine_author: z.string().optional(),

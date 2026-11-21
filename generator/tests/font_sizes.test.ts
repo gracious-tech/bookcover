@@ -102,6 +102,15 @@ describe('spine text sizing', () => {
         expect(long).toBeLessThan(short)
     })
 
+    it('shrinks a letter-spaced title as if it were longer', () => {
+        const dims = make_dims()
+        const title = 'An Extremely Long Book Title That Runs The Whole Spine'
+        const plain = calculate_font_sizes(spine_schema({spine_title: title}), dims).spine_title
+        const spaced = calculate_font_sizes(
+            spine_schema({spine_title: title, spine_title_tracking: 0.22}), dims).spine_title
+        expect(spaced).toBeLessThan(plain)
+    })
+
     it('never shrinks the spine title below the 2.5mm floor', () => {
         const wall_of_text = 'x'.repeat(2000)
         const sizes = calculate_font_sizes(spine_schema({spine_title: wall_of_text}), make_dims())

@@ -225,13 +225,15 @@ export function build_data_file(
     lines.push(bool('spine_title_italic', schema.spine_title_italic ?? SCHEMA_DEFAULTS.spine_title_italic))
     lines.push(num('spine_author_weight', schema.spine_author_weight ?? SCHEMA_DEFAULTS.spine_author_weight))
     lines.push(bool('spine_author_italic', schema.spine_author_italic ?? SCHEMA_DEFAULTS.spine_author_italic))
-    // Letter-spacing per front field, left out where it would break the text (see tracking.ts)
+    // Letter-spacing per front field and the spine title, left out where it would break the text
+    // (see tracking.ts)
     const tracking_fields = [
         ['title1', schema.title1, schema.title1_tracking, font_title1_family],
         ['title2', schema.title2, schema.title2_tracking, font_title2_family],
         ['title3', schema.title3, schema.title3_tracking, font_title3_family],
         ['subtitle', schema.subtitle, schema.subtitle_tracking, font_subtitle_family],
         ['author', schema.author, schema.author_tracking, font_author_family],
+        ['spine_title', schema.spine_title, schema.spine_title_tracking, font_spine_title_family],
     ] as const
     for (const [field, text, tracking, family] of tracking_fields) {
         const em = effective_tracking(text ?? '', tracking ?? SCHEMA_DEFAULTS[`${field}_tracking`],

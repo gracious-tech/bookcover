@@ -103,6 +103,7 @@ export interface EmbedFormState {
     spine_title_size: number
     spine_title_weight: number
     spine_title_italic: boolean
+    spine_title_tracking: number
     spine_title_color: string | null
 
     spine_author: string  // Defaults to author

@@ -232,6 +232,17 @@ describe('build output', () => {
         expect(binding(data, 'title3_tracking')).toBe('0em')
         expect(binding(data, 'subtitle_tracking')).toBe('-0.03em')
         expect(binding(data, 'author_tracking')).toBe('0em')
+        // The spine title, which is the joined title lines unless set
+        expect(binding(data, 'spine_title_tracking')).toBe('0em')
+    })
+
+    it('emits the spine title\'s letter-spacing, leaving it out where it would break text',
+            async () => {
+        const spacing = async (spine_title:string) => binding(decoder.decode((await build(
+            make_schema({spine_title, spine_title_tracking: 0.22}))).files.get('_data.typ')),
+            'spine_title_tracking')
+        expect(await spacing('PSALMS')).toBe('0.22em')
+        expect(await spacing('المزامير')).toBe('0em')
     })
 
     it('renders a vector background as a stretched full-wrap image', async () => {
