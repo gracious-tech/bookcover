@@ -471,7 +471,7 @@ div(class="flex flex-col gap-1")
                             div(class="mt-1.5 list-none")
                                 UButton(
                                     as="a"
-                                    href="https://icon-sets.iconify.design"
+                                    :href="ICONIFY_SITE"
                                     target="_blank"
                                     rel="noopener"
                                     color="neutral"
@@ -632,6 +632,12 @@ const form = inject(FORM_KEY)!
 const is_mobile = inject(IS_MOBILE_KEY)!
 const is_dark = useDark()
 const {t} = useI18n()
+
+// Iconify's icon browser, linked from the icon picker's help. Bound from here rather than
+// written in the template, where the `//` in a quoted Pug attribute derails vue-tsc's parse of
+// everything after it
+// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
+const ICONIFY_SITE = 'https://icon-sets.iconify.design'
 
 // Kick off the preset icon SVG payload load as soon as this section mounts, so the trigger
 // preview and picker grid resolve locally rather than hitting the Iconify API — see

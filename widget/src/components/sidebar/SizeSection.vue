@@ -28,7 +28,7 @@ div(class="flex flex-col gap-1")
         USelect(
             :model-value="form.size_mode === 'custom' ? '__custom__' : form.size_id"
             :items="[...size_items.map(s => ({label: s.name, value: s.id, dims: s.dims})), {label: t('size.custom_option'), value: '__custom__'}]"
-            @update:model-value="v => v === '__custom__' ? select_custom() : select_size(v)"
+            @update:model-value="select_size_option"
         )
             template(v-slot:item-trailing="{ item }")
                 span(v-if="item_dims(item)" class="text-xs text-muted ms-4") {{ item_dims(item) }}
@@ -232,6 +232,15 @@ const show_paper_type = computed(() => service.value?.cover_calc_requires_paper 
 function select_size(id:string):void {
     form.size_mode = 'preset'
     form.size_id = id
+}
+
+/** Apply the size dropdown's choice: a preset's id, or '__custom__' for custom dimensions */
+// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
+function select_size_option(value:string):void {
+    if (value === '__custom__')
+        select_custom()
+    else
+        select_size(value)
 }
 
 /** Switch to custom size mode */

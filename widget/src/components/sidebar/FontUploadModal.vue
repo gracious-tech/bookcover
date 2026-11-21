@@ -41,7 +41,6 @@ UModal(:open="open_model" @update:open="open_model = $event" :ui="{content: 'max
                 span(class="text-muted text-center") {{ t('font_upload.dropzone_text') }}
                 span(class="text-xs text-dimmed") {{ t('font_upload.dropzone_filetypes') }}
                 input(
-                    ref="file_input"
                     type="file"
                     accept=".zip,.ttf,.otf"
                     multiple
@@ -105,9 +104,6 @@ const status_icon = computed(() => ({
     error: 'material-symbols:error',
     loading: 'material-symbols:progress-activity',
 }[status_type.value]))
-
-// File input ref
-const file_input = ref<HTMLInputElement | null>(null)
 
 /** Process the selected or dropped files */
 async function handle_files(files:File[]):Promise<void> {

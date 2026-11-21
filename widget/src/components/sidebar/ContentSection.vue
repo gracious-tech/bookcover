@@ -141,7 +141,6 @@ BlurbEditorModal(v-if="blurb_editor_mounted" v-model:open="is_blurb_open")
 import {ref, computed, inject, watch, defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FORM_KEY} from '../../form_state'
-import type {FormState} from '../../form_state'
 import {blurb_to_text} from '../../blurb_text'
 import {render_blurb_html} from '../../blurb_html'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
@@ -165,12 +164,13 @@ const TITLE_KEYS = ['title1', 'title2', 'title3'] as const
 type TitleKey = typeof TITLE_KEYS[number]
 
 // Helper functions to derive related property keys from a title key
-function size_key(key:TitleKey):keyof FormState { return `${key}_size` }
-function weight_key(key:TitleKey):keyof FormState { return `${key}_weight` }
-function italic_key(key:TitleKey):keyof FormState { return `${key}_italic` }
+// (typed as the exact keys, so each field keeps its own value type through v-model)
+function size_key(key:TitleKey):`${TitleKey}_size` { return `${key}_size` }
+function weight_key(key:TitleKey):`${TitleKey}_weight` { return `${key}_weight` }
+function italic_key(key:TitleKey):`${TitleKey}_italic` { return `${key}_italic` }
 function tracking_key(key:TitleKey):`${TitleKey}_tracking` { return `${key}_tracking` }
-function font_key(key:TitleKey):keyof FormState { return `${key}_font` }
-function color_key(key:TitleKey):keyof FormState { return `${key}_color` }
+function font_key(key:TitleKey):`${TitleKey}_font` { return `${key}_font` }
+function color_key(key:TitleKey):`${TitleKey}_color` { return `${key}_color` }
 
 // Flatten the blurb to plain text for preview contexts (font sample, etc.)
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings

@@ -25,7 +25,7 @@ div(class="p-3 flex flex-col gap-4 w-100")
         :modelValue="color"
         :label="color ? t('blurb_font.text_color_label') : t('blurb_font.text_color_auto_label')"
         clear_mode="auto"
-        @update:modelValue="$emit('update:color', $event)"
+        @update:modelValue="$emit('update:color', $event ?? null)"
     )
     //- Background color: auto (derived) / transparent / custom hex
     ColorPicker(
