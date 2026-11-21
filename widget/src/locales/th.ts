@@ -78,6 +78,7 @@ const th:Messages = {
         edge_lines: 'เส้น',
         color_label: 'สีพื้นหลัง',
         gradient_checkbox: 'ทำสีพื้นหลังเป็นแบบไล่ระดับ',
+        gradient_unavailable: 'ใช้สีไล่ระดับกับภาพแบบลายพู่กันหรือขอบขาดไม่ได้',
         spine_color_label: 'สีสันปก',
         pattern_label: 'ลวดลายพื้นหลัง',
         choose_pattern_aria: 'เลือกลวดลาย',

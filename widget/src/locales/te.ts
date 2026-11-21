@@ -80,6 +80,7 @@ const te:Messages = {
         edge_lines: 'గీతలు',
         color_label: 'నేపథ్య రంగు',
         gradient_checkbox: 'నేపథ్య రంగును గ్రేడియంట్‌గా చేయండి',
+        gradient_unavailable: 'చిత్రించిన లేదా చిరిగిన చిత్రంతో గ్రేడియంట్ ఉపయోగించలేరు',
         spine_color_label: 'వెన్ను రంగు',
         pattern_label: 'నేపథ్య నమూనా',
         choose_pattern_aria: 'నమూనాను ఎంచుకోండి',

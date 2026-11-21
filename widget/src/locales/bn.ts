@@ -80,6 +80,7 @@ const bn:Messages = {
         edge_lines: 'রেখা',
         color_label: 'ব্যাকগ্রাউন্ডের রং',
         gradient_checkbox: 'ব্যাকগ্রাউন্ডের রং গ্রেডিয়েন্ট করুন',
+        gradient_unavailable: 'আঁকা বা ছেঁড়া ছবির সঙ্গে গ্রেডিয়েন্ট ব্যবহার করা যায় না',
         spine_color_label: 'স্পাইনের রং',
         pattern_label: 'ব্যাকগ্রাউন্ড প্যাটার্ন',
         choose_pattern_aria: 'প্যাটার্ন বেছে নিন',

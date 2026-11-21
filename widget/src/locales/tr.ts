@@ -78,6 +78,7 @@ const tr:Messages = {
         edge_lines: 'Çizgiler',
         color_label: 'Arka plan rengi',
         gradient_checkbox: 'Arka plan rengini degrade yap',
+        gradient_unavailable: 'Boyalı veya yırtık bir resimle degrade kullanılamaz',
         spine_color_label: 'Sırt rengi',
         pattern_label: 'Arka plan deseni',
         choose_pattern_aria: 'Desen seç',

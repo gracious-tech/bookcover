@@ -80,6 +80,7 @@ const ar:Messages = {
         edge_lines: 'خطوط',
         color_label: 'لون الخلفية',
         gradient_checkbox: 'جعل لون الخلفية متدرجًا',
+        gradient_unavailable: 'لا يمكن جعل الخلفية متدرجة مع صورة مرسومة أو ممزقة',
         spine_color_label: 'لون الكعب',
         pattern_label: 'نقش الخلفية',
         choose_pattern_aria: 'اختيار نقش',

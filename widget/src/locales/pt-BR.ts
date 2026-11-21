@@ -79,6 +79,7 @@ const pt_br:Messages = {
         edge_lines: 'Linhas',
         color_label: 'Cor de fundo',
         gradient_checkbox: 'Transformar a cor de fundo em degradê',
+        gradient_unavailable: 'Não é possível usar degradê com uma imagem pintada ou rasgada',
         spine_color_label: 'Cor da lombada',
         pattern_label: 'Padrão de fundo',
         choose_pattern_aria: 'Escolher um padrão',

@@ -80,6 +80,7 @@ const fr:Messages = {
         edge_lines: 'Lignes',
         color_label: 'Couleur d’arrière-plan',
         gradient_checkbox: 'Appliquer un dégradé à la couleur d’arrière-plan',
+        gradient_unavailable: 'Impossible d’utiliser un dégradé avec une image peinte ou déchirée',
         spine_color_label: 'Couleur du dos',
         pattern_label: 'Motif d’arrière-plan',
         choose_pattern_aria: 'Choisir un motif',

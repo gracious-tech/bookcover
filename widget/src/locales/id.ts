@@ -79,6 +79,7 @@ const id:Messages = {
         edge_lines: 'Garis',
         color_label: 'Warna latar belakang',
         gradient_checkbox: 'Jadikan warna latar belakang gradasi',
+        gradient_unavailable: 'Gradasi tidak dapat digunakan dengan gambar lukisan atau sobek',
         spine_color_label: 'Warna punggung buku',
         pattern_label: 'Pola latar belakang',
         choose_pattern_aria: 'Pilih pola',

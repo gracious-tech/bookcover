@@ -78,6 +78,7 @@ const ko:Messages = {
         edge_lines: '선',
         color_label: '배경색',
         gradient_checkbox: '배경색을 그라데이션으로',
+        gradient_unavailable: '붓터치 또는 찢김 그림에는 그라데이션을 사용할 수 없습니다',
         spine_color_label: '책등 색',
         pattern_label: '배경 패턴',
         choose_pattern_aria: '패턴 선택',

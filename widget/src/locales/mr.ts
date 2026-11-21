@@ -80,6 +80,7 @@ const mr:Messages = {
         edge_lines: 'रेषा',
         color_label: 'पार्श्वभूमीचा रंग',
         gradient_checkbox: 'पार्श्वभूमीचा रंग ग्रेडियंट करा',
+        gradient_unavailable: 'रंगवलेल्या किंवा फाटलेल्या चित्रासोबत ग्रेडियंट वापरता येत नाही',
         spine_color_label: 'कण्याचा रंग',
         pattern_label: 'पार्श्वभूमीची नक्षी',
         choose_pattern_aria: 'नक्षी निवडा',

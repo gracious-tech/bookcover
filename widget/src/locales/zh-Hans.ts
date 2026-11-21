@@ -78,6 +78,7 @@ const zh_hans:Messages = {
         edge_lines: '线条',
         color_label: '背景颜色',
         gradient_checkbox: '背景颜色使用渐变',
+        gradient_unavailable: '手绘或撕边图片不能使用渐变背景',
         spine_color_label: '书脊颜色',
         pattern_label: '背景图案',
         choose_pattern_aria: '选择图案',

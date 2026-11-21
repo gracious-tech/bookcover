@@ -81,6 +81,7 @@ const ta:Messages = {
         edge_lines: 'கோடுகள்',
         color_label: 'பின்னணி நிறம்',
         gradient_checkbox: 'பின்னணி நிறத்தை சாய்வு நிறமாக்கு',
+        gradient_unavailable: 'வரைந்த அல்லது கிழிந்த படத்துடன் சாய்வு நிறத்தைப் பயன்படுத்த முடியாது',
         spine_color_label: 'முதுகு நிறம்',
         pattern_label: 'பின்னணி வடிவம்',
         choose_pattern_aria: 'வடிவத்தைத் தேர்ந்தெடுக்கவும்',

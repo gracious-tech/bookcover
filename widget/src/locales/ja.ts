@@ -78,6 +78,7 @@ const ja:Messages = {
         edge_lines: 'ライン',
         color_label: '背景色',
         gradient_checkbox: '背景色をグラデーションにする',
+        gradient_unavailable: '手描きや破れの画像にはグラデーションを使えません',
         spine_color_label: '背表紙の色',
         pattern_label: '背景パターン',
         choose_pattern_aria: 'パターンを選択',

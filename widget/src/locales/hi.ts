@@ -80,6 +80,7 @@ const hi:Messages = {
         edge_lines: 'रेखाएँ',
         color_label: 'पृष्ठभूमि का रंग',
         gradient_checkbox: 'पृष्ठभूमि के रंग को ग्रेडिएंट बनाएँ',
+        gradient_unavailable: 'चित्रित या फटे हुए चित्र के साथ ग्रेडिएंट का उपयोग नहीं किया जा सकता',
         spine_color_label: 'स्पाइन का रंग',
         pattern_label: 'पृष्ठभूमि पैटर्न',
         choose_pattern_aria: 'पैटर्न चुनें',

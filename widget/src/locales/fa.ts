@@ -79,6 +79,7 @@ const fa:Messages = {
         edge_lines: 'خطوط',
         color_label: 'رنگ پس‌زمینه',
         gradient_checkbox: 'تبدیل رنگ پس‌زمینه به گرادیان',
+        gradient_unavailable: 'با تصویر نقاشی یا پاره نمی‌توان از گرادیان استفاده کرد',
         spine_color_label: 'رنگ عطف',
         pattern_label: 'الگوی پس‌زمینه',
         choose_pattern_aria: 'انتخاب الگو',

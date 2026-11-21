@@ -79,6 +79,7 @@ const it:Messages = {
         edge_lines: 'Linee',
         color_label: 'Colore di sfondo',
         gradient_checkbox: 'Usa una sfumatura per il colore di sfondo',
+        gradient_unavailable: "Non puoi usare una sfumatura con un'immagine dipinta o strappata",
         spine_color_label: 'Colore del dorso',
         pattern_label: 'Motivo di sfondo',
         choose_pattern_aria: 'Scegli un motivo',

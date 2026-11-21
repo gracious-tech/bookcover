@@ -80,6 +80,7 @@ const zh_hant:Messages = {
         edge_lines: '線條',
         color_label: '背景顏色',
         gradient_checkbox: '背景顏色使用漸層',
+        gradient_unavailable: '手繪或撕邊圖片無法使用漸層背景',
         spine_color_label: '書背顏色',
         pattern_label: '背景圖樣',
         choose_pattern_aria: '選擇圖樣',

@@ -77,6 +77,7 @@ const vi:Messages = {
         edge_lines: 'Đường kẻ',
         color_label: 'Màu nền',
         gradient_checkbox: 'Chuyển màu nền thành gradient',
+        gradient_unavailable: 'Không thể dùng gradient với hình vẽ tay hoặc xé rách',
         spine_color_label: 'Màu gáy sách',
         pattern_label: 'Họa tiết nền',
         choose_pattern_aria: 'Chọn họa tiết',

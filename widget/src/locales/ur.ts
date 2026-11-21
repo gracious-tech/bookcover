@@ -80,6 +80,7 @@ const ur:Messages = {
         edge_lines: 'لکیریں',
         color_label: 'پس منظر کا رنگ',
         gradient_checkbox: 'پس منظر کے رنگ کو گریڈیئنٹ بنائیں',
+        gradient_unavailable: 'مصوری یا پھٹی ہوئی تصویر کے ساتھ گریڈیئنٹ استعمال نہیں ہو سکتا',
         spine_color_label: 'پشت کا رنگ',
         pattern_label: 'پس منظر کا پیٹرن',
         choose_pattern_aria: 'پیٹرن منتخب کریں',

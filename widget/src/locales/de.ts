@@ -80,6 +80,7 @@ const de:Messages = {
         edge_lines: 'Linien',
         color_label: 'Hintergrundfarbe',
         gradient_checkbox: 'Hintergrundfarbe als Verlauf',
+        gradient_unavailable: 'Mit einem gemalten oder gerissenen Bild ist kein Verlauf möglich',
         spine_color_label: 'Farbe des Buchrückens',
         pattern_label: 'Hintergrundmuster',
         choose_pattern_aria: 'Muster wählen',

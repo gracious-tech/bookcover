@@ -79,6 +79,7 @@ const ru:Messages = {
         edge_lines: 'Линии',
         color_label: 'Цвет фона',
         gradient_checkbox: 'Сделать цвет фона градиентом',
+        gradient_unavailable: 'Градиент недоступен для картинки с мазками или рваным краем',
         spine_color_label: 'Цвет корешка',
         pattern_label: 'Фоновый узор',
         choose_pattern_aria: 'Выбрать узор',

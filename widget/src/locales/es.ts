@@ -79,6 +79,7 @@ const es:Messages = {
         edge_lines: 'Líneas',
         color_label: 'Color de fondo',
         gradient_checkbox: 'Convertir el color de fondo en degradado',
+        gradient_unavailable: 'No se puede usar un degradado con una imagen pintada o rasgada',
         spine_color_label: 'Color del lomo',
         pattern_label: 'Patrón de fondo',
         choose_pattern_aria: 'Elegir un patrón',
