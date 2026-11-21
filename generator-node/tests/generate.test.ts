@@ -11,8 +11,12 @@ import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 
-import {generate, analyze_image_regions, get_builtin_bg_regions} from '../src/index.js'
+import {generate, analyze_image_regions, get_builtin_bg_regions, sharp_frame_image}
+    from '../src/index.js'
 import {build, resolve_dimensions} from 'bookcover-core'
+
+// The repo's assets tree, which generate() reads frames from by default
+const ASSETS = path.join(import.meta.dirname, '..', '..', 'assets')
 import type {ImageRegions} from 'bookcover-core'
 import type {BundledFont, CustomFont} from 'typst-fonts'
 
@@ -161,8 +165,8 @@ describe('the typst invocation', () => {
     it('compiles cover.typ with one font path per needed family, and moves the output',
         async () => {
             const result = await run('cover.pdf')
-            expect(await typst_args()).toEqual(['compile',
-                '--font-path', path.join(fonts_dir, 'Noto Serif'), 'cover.typ', '_output.pdf'])
+            expect(await typst_args()).toEqual(['compile', '--ignore-system-fonts',
+                '--ignore-embedded-fonts', '--font-path', path.join(fonts_dir, 'Noto Serif'), 'cover.typ', '_output.pdf'])
             expect(result).toEqual({output_path: path.join(root, 'cover.pdf')})
             expect(await fs.readFile(result.output_path, 'utf8')).toBe('fake')
         })
@@ -287,6 +291,79 @@ describe('background colour sampling', () => {
         const result = await run('corrupt.pdf')
         expect(last_build_inputs().image_regions).toBeNull()
         expect(fsSync.existsSync(result.output_path)).toBe(true)
+    })
+})
+
+
+describe('painted and torn pictures', () => {
+
+    it('frames the picture with the style\'s mask from the assets tree', async () => {
+        await fs.writeFile(path.join(input_dir, 'background.png'), await solid_png(300, 200, [255, 0, 0]))
+        await run('painted.pdf', {schema: {...SCHEMA, bg_image_coverage: 'torn'}})
+        const call = vi.mocked(build).mock.calls.at(-1)!
+        expect(call[2]).toBe(sharp_frame_image)
+        const mask = Buffer.from(await call[3]!.arrayBuffer())
+        expect(mask).toEqual(await fs.readFile(path.join(ASSETS, 'frames', 'torn.png')))
+        // What's compiled is the framed JPEG, not the plain PNG
+        expect(await work_files()).toContain('background.jpg')
+    })
+
+    it('leaves other placements unframed', async () => {
+        await fs.writeFile(path.join(input_dir, 'background.png'), await solid_png(30, 20, [255, 0, 0]))
+        await run('full.pdf')
+        const call = vi.mocked(build).mock.calls.at(-1)!
+        expect([call[2], call[3]]).toEqual([undefined, undefined])
+        expect(await work_files()).toContain('background.png')
+    })
+})
+
+
+describe('sharp_frame_image', () => {
+
+    // A pixel's RGB from an encoded image
+    async function pixel(bytes:Uint8Array, x:number, y:number):Promise<number[]> {
+        const {data, info} = await sharp(bytes).raw().toBuffer({resolveWithObject: true})
+        const at = (y * info.width + x) * info.channels
+        return [data[at]!, data[at + 1]!, data[at + 2]!]
+    }
+
+    // Within JPEG noise of a colour
+    const near = (actual:number[], expected:number[]) =>
+        actual.every((value, i) => Math.abs(value - expected[i]!) < 24)
+
+    // A portrait mask, opaque for 10px round its edge and clear inside
+    async function edge_mask(width:number, height:number):Promise<Blob> {
+        const rgba = Buffer.alloc(width * height * 4)
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const edge = x < 10 || y < 10 || x >= width - 10 || y >= height - 10
+                rgba.set([255, 255, 255, edge ? 255 : 0], (y * width + x) * 4)
+            }
+        }
+        return new Blob([new Uint8Array(
+            await sharp(rgba, {raw: {width, height, channels: 4}}).png().toBuffer())])
+    }
+
+    it('keeps the picture\'s shape within the box and fills the edge with the background',
+        async () => {
+            const photo = new Blob([new Uint8Array(await solid_png(400, 200, [255, 0, 0]))])
+            const framed = new Uint8Array(await (await sharp_frame_image(photo,
+                await edge_mask(100, 150), '#0000ff', 300, 300)).arrayBuffer())
+            const meta = await sharp(framed).metadata()
+            expect([meta.format, meta.width, meta.height, meta.hasAlpha])
+                .toEqual(['jpeg', 300, 150, false])
+            // The landscape picture turns the portrait mask a quarter turn, so it still edges it
+            expect(near(await pixel(framed, 2, 75), [0, 0, 255])).toBe(true)
+            expect(near(await pixel(framed, 150, 2), [0, 0, 255])).toBe(true)
+            expect(near(await pixel(framed, 150, 75), [255, 0, 0])).toBe(true)
+        })
+
+    it('shows the background through the picture\'s own transparency', async () => {
+        const clear = new Blob([new Uint8Array(await sharp({create: {width: 100, height: 100,
+            channels: 4, background: {r: 255, g: 0, b: 0, alpha: 0}}}).png().toBuffer())])
+        const framed = new Uint8Array(await (await sharp_frame_image(clear,
+            await edge_mask(100, 100), '#00ff00', 100, 100)).arrayBuffer())
+        expect(near(await pixel(framed, 50, 50), [0, 255, 0])).toBe(true)
     })
 })
 

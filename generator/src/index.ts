@@ -94,7 +94,8 @@ export type {GetDimensionsResult, DimensionInputs} from './dimensions.js'
 export {calculate_crop_regions, calculate_pixel_crop_regions,
     split_svg, split_png, split_pdf} from './split.js'
 export {resolve_icon} from './icon_cache.js'
-export {frame_image, frame_asset_path} from './frame.js'
+export {frame_image, frame_asset_path, frame_orientation, contain_size, FRAME_FILES}
+    from './frame.js'
 
 // The string literal inside each #raw(…) that pm-to-typst emits for inline code and code
 // blocks (escape_typst leaves no other bare `#` in blurb markup)

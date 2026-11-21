@@ -73,7 +73,7 @@ vi.mock('bookcover-core', async (import_original) => {
     const original = await import_original<typeof import('bookcover-core')>()
     return {
         ...original,
-        frame_image: vi.fn(async () => new Blob(['framed'], {type: 'image/png'})),
+        frame_image: vi.fn(async () => new Blob(['framed'], {type: 'image/jpeg'})),
     }
 })
 
@@ -359,8 +359,8 @@ describe('shadow filesystem', () => {
             image_regions: null})
         expect(fetch).toHaveBeenCalledWith(`${ASSETS_PREFIX}frames/painted.png`)
         expect(core.frame_image).toHaveBeenCalledTimes(1)
-        // The framed result replaces the background, as a PNG
-        const framed = last_compiler().shadow.get('/background.png')
+        // The framed result replaces the background, as an opaque JPEG
+        const framed = last_compiler().shadow.get('/background.jpg')
         expect(framed && await as_text(framed)).toBe('framed')
     })
 

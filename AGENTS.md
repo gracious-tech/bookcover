@@ -8,7 +8,7 @@ platform wrappers compile it to PDF/SVG/PNG. The widget provides a live 3D previ
 | Package | Purpose |
 |---------|---------|
 | `generator/` | Pure TS core — schema validation, dimension calc, Typst file assembly |
-| `generator-node/` | Node wrapper — spawns `typst` binary, uses `sharp` for PNG cropping |
+| `generator-node/` | Node wrapper — spawns `typst` binary, uses `sharp` for PNG cropping and framing |
 | `generator-web/` | Browser wrapper — compiles via WASM (`typst.ts`) |
 | `widget/` | Vue 3 web UI — sidebar form, preview pane, 3D book view |
 | `site/` | Vue 3 public site — a header and an iframe of the widget, nothing more yet |
@@ -471,8 +471,9 @@ trimming never leaves a sliver of background; `generator-node`'s render tests ch
 The widget's placement buttons (`CoverageButtons.vue`) show Full, Front, Front 2/3 and Feature,
 with smaller option buttons under the chosen one: the top edge and its lines for Front 2/3, and
 Rounded (`feature`), Painted and Torn for Feature. Painted and torn are inset placements whose
-frame image (`assets/frames/`) is composited onto the picture by the web wrapper's `frame_fn`,
-and the cut edge filled in with the plain front background colour, as an opaque JPEG (printers
+frame image (`assets/frames/`) is composited onto the picture by the `frame_fn` each wrapper
+injects (canvas `frame_image` on the web, `sharp_frame_image` on Node, both oriented by
+`frame_orientation()`), and the cut edge filled in with the plain front background colour, as an opaque JPEG (printers
 flatten transparency badly). That colour would show as a flat box against a gradient, so neither
 gets one (`gradient_allowed()`: the generator drops it, the widget greys the checkbox out); a
 pattern is let through, the box against it being faint.
@@ -512,7 +513,10 @@ cover packages use:
 ### Platform wrappers
 
 **generator-node**: Writes files to a temp directory, spawns the `typst` CLI binary, reads
-output back. Uses `sharp` for PNG cropping in split mode. Lazily calls `typst-fonts/node`'s
+output back. Uses `sharp` for PNG cropping in split mode and for framing painted/torn pictures.
+Runs Typst with `--ignore-system-fonts --ignore-embedded-fonts`, so it sees only the fonts it
+passes, as generator-web's compiler does (`loadFonts(..., {assets: false})`); otherwise the
+machine's fonts and Typst's own would fill in glyphs the browser can't draw. Lazily calls `typst-fonts/node`'s
 `load_fonts_dir()` once per process (memoised) before the first `generate()` resolves any font.
 
 **generator-web**: Manages a `TypstCompiler` + optional `TypstRenderer` (WASM). Files are

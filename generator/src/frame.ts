@@ -2,7 +2,7 @@
 // Apply a decorative PNG frame mask to an image using the Canvas API
 
 // Platform-injectable frame processing function — generator-web passes frame_image, generator-node
-// may supply a sharp-based alternative. The output keeps the image's own aspect ratio, as large as
+// its sharp version (sharp_frame_image). The output keeps the image's own aspect ratio, as large as
 // fits within max_width x max_height pixels.
 export type FrameImageFn = (
     image:Blob, frame_data:Blob, bg:string, max_width:number, max_height:number) => Promise<Blob>
@@ -76,6 +76,28 @@ export function contain_size(
     }
 }
 
+/** How the frame is turned and mirrored to fit a width x height picture (the canvas and sharp
+ *  versions both draw it this way: mirrored, then turned by quarter_turns quarter turns) */
+export function frame_orientation(frame_width:number, frame_height:number, width:number,
+        height:number):{quarter_turns:number, mirror_h:boolean, mirror_v:boolean} {
+    // NOTE RANDOMNESS DISABLED
+    // Randomness was added in anticipation of multi-image books, but annoying for cover
+    // for the frame to always be changing
+    const random_num = 0  // Set to Math.random() for multi-image books
+
+    // Constrain rotation so the frame's orientation aligns with the canvas:
+    // matching orientations (both portrait or both landscape) → 0° or 180°;
+    // mismatched orientations → 90° or 270° to bring them into alignment.
+    const frame_portrait  = frame_height >= frame_width
+    const canvas_portrait = height >= width
+    const rot_candidates  = frame_portrait === canvas_portrait ? [0, 2] : [1, 3]
+    return {
+        quarter_turns: rot_candidates[Math.floor(random_num * 2)]!,
+        mirror_h: random_num < 0.5,
+        mirror_v: random_num < 0.5,
+    }
+}
+
 /**
  * Apply a decorative frame to an image.
  *
@@ -124,23 +146,11 @@ export async function frame_image(
     // Load frame PNG from caller-provided data
     const frame_bitmap = await createImageBitmap(frame_data)
 
-    // NOTE RANDOMNESS DISABLED
-    // Randomness was added in anticipation of multi-image books, but annoying for cover
-    // for the frame to always be changing
-    const random_num = 0  // Set to Math.random() for multi-image books
-
-    // Constrain rotation so the frame's orientation aligns with the canvas:
-    // matching orientations (both portrait or both landscape) → 0° or 180°;
-    // mismatched orientations → 90° or 270° to bring them into alignment.
-    const frame_portrait  = frame_bitmap.height >= frame_bitmap.width
-    const canvas_portrait = height >= width
-    const rot_candidates  = frame_portrait === canvas_portrait ? [0, 2] : [1, 3]
-    const rot_steps = rot_candidates[Math.floor(random_num * 2)]
-    const flip_h    = random_num < 0.5
-    const flip_v    = random_num < 0.5
+    const {quarter_turns: rot_steps, mirror_h, mirror_v} = frame_orientation(
+        frame_bitmap.width, frame_bitmap.height, width, height)
     const angle_rad = rot_steps * (Math.PI / 2)
-    const scale_x   = flip_h ? -1 : 1
-    const scale_y   = flip_v ? -1 : 1
+    const scale_x   = mirror_h ? -1 : 1
+    const scale_y   = mirror_v ? -1 : 1
 
     // When rotated 90°/270° the draw dimensions must be swapped so the frame
     // fills the canvas in screen space (the rotation exchanges width and height).

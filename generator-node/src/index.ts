@@ -9,8 +9,9 @@ import {fileURLToPath} from 'node:url'
 import {spawn} from 'node:child_process'
 import {build, cover_schema, split_svg, split_png, split_pdf,
     collect_all_fonts, analyze_pixel_regions, get_builtin_bg_regions,
-    resolve_dimensions} from 'bookcover-core'
-import type {OutputFormat} from 'bookcover-core'
+    resolve_dimensions, is_framed_coverage, frame_orientation, contain_size, FRAME_FILES,
+    FRAMES_DIR} from 'bookcover-core'
+import type {OutputFormat, FrameImageFn} from 'bookcover-core'
 import type {CoverSchema, ImageRegions, GetDimensionsResult} from 'bookcover-core'
 import {load_fonts_dir, write_custom_fonts,
     resolve_font_dirs as resolve_font_dirs_generic} from 'typst-fonts/node'
@@ -168,7 +169,10 @@ async function run_typst(
     typst_path = 'typst',
 ):Promise<void> {
     const ext = FORMAT_EXT[format]
-    const args = ['compile']
+    // Only the fonts given, as in the browser (generator-web loads no others): the machine's own
+    // fonts and Typst's embedded ones would otherwise quietly fill in for missing glyphs, so a
+    // cover could render here with characters the browser can't draw
+    const args = ['compile', '--ignore-system-fonts', '--ignore-embedded-fonts']
 
     // One font path per needed family's directory (typst accepts --font-path repeated)
     for (const font_dir of font_dirs) {
@@ -250,6 +254,54 @@ async function sharp_crop(
     return new Uint8Array(buf)
 }
 
+// JPEG quality for the framed picture (sync: JPEG_QUALITY in bookcover-core's frame.ts)
+const FRAME_JPEG_QUALITY = 92
+
+/** Frame a painted/torn picture with sharp: the counterpart of bookcover-core's canvas
+ *  frame_image (see it for the technique), drawn the same way so both come out alike */
+export const sharp_frame_image:FrameImageFn = async (image, frame_data, bg, max_width,
+        max_height) => {
+    // Upright as its EXIF says (as a browser decodes it), at the image's own shape within the box
+    const upright = await sharp(new Uint8Array(await image.arrayBuffer())).rotate()
+        .raw().toBuffer({resolveWithObject: true})
+    const {width, height} = contain_size(upright.info.width, upright.info.height, max_width,
+        max_height)
+    // Any transparency of the picture's own shows the background, as the canvas's fill does
+    const photo = await sharp(upright.data, {raw: upright.info})
+        .resize(width, height, {fit: 'cover'})
+        .flatten({background: bg})
+        .toColourspace('srgb')
+        .raw().toBuffer({resolveWithObject: true})
+
+    // The frame stretched, mirrored, then turned — each a pipeline of its own, as sharp applies
+    // operations in a fixed order of its own rather than the order they're given. A quarter turn
+    // swaps its sides, so it's stretched to the picture's turned the other way first
+    const frame_png = new Uint8Array(await frame_data.arrayBuffer())
+    const frame_meta = await sharp(frame_png).metadata()
+    const {quarter_turns, mirror_h, mirror_v} = frame_orientation(frame_meta.width ?? 0,
+        frame_meta.height ?? 0, width, height)
+    const sideways = quarter_turns % 2 === 1
+    const stretched = await sharp(frame_png).ensureAlpha()
+        .resize(sideways ? height : width, sideways ? width : height, {fit: 'fill'})
+        .raw().toBuffer({resolveWithObject: true})
+    const mirrored = await sharp(stretched.data, {raw: stretched.info})
+        .flop(mirror_h).flip(mirror_v)
+        .raw().toBuffer({resolveWithObject: true})
+    const coverage = await sharp(mirrored.data, {raw: mirrored.info})
+        .rotate(quarter_turns * 90).extractChannel('alpha')
+        .raw().toBuffer()
+
+    // Wherever the frame covers the picture, the background colour, saved as an opaque JPEG
+    const edge = await sharp({create: {width, height, channels: 3, background: bg}})
+        .joinChannel(coverage, {raw: {width, height, channels: 1}})
+        .raw().toBuffer()
+    const framed = await sharp(photo.data, {raw: photo.info})
+        .composite([{input: edge, raw: {width, height, channels: 4}}])
+        .jpeg({quality: FRAME_JPEG_QUALITY})
+        .toBuffer()
+    return new Blob([new Uint8Array(framed)], {type: 'image/jpeg'})
+}
+
 /**
  * Generate a book cover from a schema.
  *
@@ -305,7 +357,13 @@ export async function generate(options:GenerateOptions):Promise<GenerateResult> 
 
     // Build all typst files in memory (templates default to the version baked into
     // bookcover-core — see its generated/templates_data.ts)
-    const {files, dims} = await build(parsed, image, undefined, undefined, undefined, image_regions)
+    // A painted/torn picture's frame mask, read from the assets tree
+    const frame_data = is_framed_coverage(parsed.bg_image_coverage)
+        ? new Blob([await fs.readFile(
+            path.join(assets_base, FRAMES_DIR, FRAME_FILES[parsed.bg_image_coverage]))])
+        : undefined
+    const {files, dims} = await build(parsed, image, frame_data && sharp_frame_image, frame_data,
+        undefined, image_regions)
 
     // Write to a temp directory and compile
     const tmp_dir = path.join(os.tmpdir(), `paper_cover_${crypto.randomUUID()}`)
