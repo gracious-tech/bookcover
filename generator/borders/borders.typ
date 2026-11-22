@@ -673,13 +673,16 @@
     aspect: 404.82 / 344.33, lines: 2, color: color, scale: scale)
 
 
+// A number as SVG writes it (Typst's own `str` gives a negative one a Unicode minus)
+#let svg_num(v) = str(calc.round(v, digits: 3)).replace("\u{2212}", "-")
+
+
 // A solid block `bw` × `bh` with cut-out motifs (see cutouts.typ) punched out of it, as an
 // image: one path, the block's rectangle with a motif's outline at each of `placed`'s (path,
 // (x, y)) origins, filled even-odd so the outlines are holes. Origins are in the motifs' units,
 // `k` long on the page. A real hole rather than a mask, since printers handle transparency badly
 #let cutout_block(bw, bh, k, placed, color) = {
-    // A number as SVG writes it (Typst's own `str` gives a negative one a Unicode minus)
-    let num(v) = str(calc.round(v, digits: 3)).replace("\u{2212}", "-")
+    let num = svg_num
     let (w, h) = (bw / k, bh / k)
     let d = "M0 0H" + num(w) + "V" + num(h) + "H0Z" + placed.map(((path, (x, y))) =>
         "M" + num(x) + " " + num(y) + path).join()
@@ -841,6 +844,135 @@
 })))
 
 
+// Stamp: a solid band round the area, its outer edge perforated like a postage stamp's (evenly
+// spaced half-round holes along each side, a quarter hole cut from each corner), and a fine line
+// a little inside it. Each side fits whole steps between holes, so the holes stay round and their
+// spacing differs slightly between a long side and a short one. One SVG path filled even-odd, so
+// the holes and the band's inside are real holes. Sized from the shorter side, in thousandths of it
+#let border_stamp(color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let k = calc.min(area.width, area.height) * scale / 1000
+    let (w, h) = (area.width / k, area.height / k)
+    let r = 9.3       // A hole's radius
+    let step = 34     // Ideal spacing between holes' centres
+    let band = 42.4   // The band's depth
+
+    // A move or line to (x, y), and a half-round hole's arc to it, bulging into the band
+    let to(cmd, x, y) = cmd + svg_num(x) + " " + svg_num(y)
+    let hole_to(x, y) = to("A" + svg_num(r) + " " + svg_num(r) + " 0 0 0 ", x, y)
+
+    // Clockwise round the outer edge from the top-left corner's hole: each side's holes, then
+    // the quarter hole at its end, whose arc turns onto the next side
+    let corners = ((0, 0), (w, 0), (w, h), (0, h))
+    let d = to("M", r, 0)
+    for i in range(4) {
+        let (ax, ay) = corners.at(i)
+        let (bx, by) = corners.at(calc.rem(i + 1, 4))
+        let (cx, cy) = corners.at(calc.rem(i + 2, 4))
+        let len = calc.abs(bx - ax) + calc.abs(by - ay)
+        let (ux, uy) = ((bx - ax) / len, (by - ay) / len)
+        let next = calc.abs(cx - bx) + calc.abs(cy - by)
+        let (vx, vy) = ((cx - bx) / next, (cy - by) / next)
+        let n = calc.max(1, int(calc.round(len / step)))
+        for j in range(1, n) {
+            let (hx, hy) = (ax + ux * len * j / n, ay + uy * len * j / n)
+            d += to("L", hx - ux * r, hy - uy * r) + hole_to(hx + ux * r, hy + uy * r)
+        }
+        d += to("L", bx - ux * r, by - uy * r) + hole_to(bx + vx * r, by + vy * r)
+    }
+    // Then the band's inside, as a hole
+    d += ("Z" + to("M", band, band) + "V" + svg_num(h - band) + "H" + svg_num(w - band) + "V"
+        + svg_num(band) + "Z")
+    image(bytes("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + svg_num(w) + " "
+        + svg_num(h) + "\"><path fill=\"" + color.to-hex() + "\" fill-rule=\"evenodd\" d=\"" + d
+        + "\"/></svg>"), width: area.width, height: area.height)
+
+    // The fine line, a little inside the band
+    outline_rect(area.width, area.height, 57 * k, 4.2 * k, color)
+})))
+
+
+// Fish: a shoal of little rounded fish swimming clockwise round the area, each at its own size
+// and a slightly different angle and distance from the edge, with a few bubbles in each corner.
+// Each side fits as many fish as it holds, evenly spaced between the corners. The jitter is
+// pseudo-random but fixed, so a border always comes out the same. Each fish is one even-odd
+// curve, so its eye is a real hole. Sized from the shorter side, in thousandths of it
+#let border_fish(color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let k = calc.min(area.width, area.height) * scale / 1000
+    let (w, h) = (area.width / k, area.height / k)
+    let lane = 51        // The fish's centres' distance in from the edge
+    let corner = 110     // The stretch at each end of a side left to the bubbles
+    let step = 123       // Ideal spacing between fish
+
+    // A fixed pseudo-random number in [0, 1) for fish `i`, draw `j`
+    let rand(i, j) = calc.fract(calc.abs(calc.sin(i * 12.9898 + j * 78.233)) * 43758.5453)
+
+    // A fish's outline, facing +x and centred on the origin, `len` long: (start, cubic segments)
+    // for the body and forked tail, then its eye as a circle of four cubics
+    let body = (
+        (0.5, 0),
+        ((0.42, -0.3), (-0.05, -0.34), (-0.24, -0.04)),
+        ((-0.34, -0.16), (-0.46, -0.26), (-0.5, -0.24)),
+        ((-0.46, -0.1), (-0.42, -0.04), (-0.42, 0)),
+        ((-0.42, 0.04), (-0.46, 0.1), (-0.5, 0.24)),
+        ((-0.46, 0.26), (-0.34, 0.16), (-0.24, 0.04)),
+        ((-0.05, 0.34), (0.42, 0.3), (0.5, 0)),
+    )
+    let (ex, ey, er) = (0.27, -0.05, 0.055)
+    let kappa = 0.5523 * er  // Control distance for a quarter circle
+    let eye = (
+        (ex + er, ey),
+        ((ex + er, ey + kappa), (ex + kappa, ey + er), (ex, ey + er)),
+        ((ex - kappa, ey + er), (ex - er, ey + kappa), (ex - er, ey)),
+        ((ex - er, ey - kappa), (ex - kappa, ey - er), (ex, ey - er)),
+        ((ex + kappa, ey - er), (ex + er, ey - kappa), (ex + er, ey)),
+    )
+
+    // One fish `len` long centred at (x, y), facing angle `a`
+    let fish(x, y, a, len) = {
+        let (c, s) = (calc.cos(a), calc.sin(a))
+        let at(p) = ((x + (p.at(0) * c - p.at(1) * s) * len) * k,
+            (y + (p.at(0) * s + p.at(1) * c) * len) * k)
+        // Closed straight: Typst's default smooth close would bulge a lobe out of the nose
+        let path(pts) = (curve.move(at(pts.first())),
+            ..pts.slice(1).map(((c1, c2, e)) => curve.cubic(at(c1), at(c2), at(e))),
+            curve.close(mode: "straight"))
+        place(top + left, curve(fill: color, fill-rule: "even-odd", ..path(body), ..path(eye)))
+    }
+
+    // Each side, clockwise from the top: its start, direction and length between the corners,
+    // and the inward normal
+    let sides = (
+        ((corner, lane), (1, 0), w - 2 * corner, (0, 1)),
+        ((w - lane, corner), (0, 1), h - 2 * corner, (-1, 0)),
+        ((w - corner, h - lane), (-1, 0), w - 2 * corner, (0, -1)),
+        ((lane, h - corner), (0, -1), h - 2 * corner, (1, 0)),
+    )
+    let i = 0
+    for ((sx, sy), (ux, uy), len, (nx, ny)) in sides {
+        let n = calc.max(1, int(calc.round(len / step)))
+        for j in range(n) {
+            let along = len * (j + 0.5) / n
+            let off = (rand(i, 1) - 0.5) * 18
+            let a = calc.atan2(ux, uy) + (rand(i, 2) - 0.5) * 60deg
+            fish(sx + ux * along + nx * off, sy + uy * along + ny * off, a, 72 + rand(i, 3) * 22)
+            i += 1
+        }
+    }
+
+    // Bubbles in each corner
+    let pen = (paint: color, thickness: 4.5 * k)
+    let bubbles = box(width: 90 * k, height: 90 * k, {
+        for (x, y, r) in ((32, 32, 15), (68, 17, 8.5), (17, 70, 6), (57, 56, 4.5)) {
+            place(top + left, dx: (x - r) * k, dy: (y - r) * k,
+                circle(radius: r * k, stroke: pen))
+        }
+    })
+    four_corners(bubbles)
+})))
+
+
 // Every border by id, in the order they're offered
 #let borders = (
     line: border_line,
@@ -863,6 +995,8 @@
     deco: border_deco,
     panels: border_panels,
     flowerpanels: border_flowerpanels,
+    stamp: border_stamp,
+    fish: border_fish,
 )
 
 
