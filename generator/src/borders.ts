@@ -12,7 +12,7 @@ import {BORDER_REACH} from './generated/border_reach.js'
 export const BORDER_IDS = [
     'line', 'double_line', 'subtle', 'twist', 'scroll', 'simple', 'short', 'vine', 'flowers',
     'burst', 'abstract', 'straight', 'logic_squares', 'logic', 'path', 'fret', 'meander', 'deco',
-    'panels', 'flowerpanels', 'stamp', 'fish', 'scoop', 'bands',
+    'panels', 'flowerpanels', 'stamp', 'fish', 'scoop', 'bands', 'bubbles',
 ] as const
 
 export type BorderId = typeof BORDER_IDS[number]

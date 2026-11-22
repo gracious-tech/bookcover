@@ -1043,6 +1043,73 @@
 })))
 
 
+// Bubbles: rings of many sizes, mostly small, scattered across a band along each side, with a
+// cluster in each corner. Each side packs in as many as fit, each clear of the last few, then
+// spreads them out evenly to fill it, leaving out any that would still overlap another. The sizes and scatter are pseudo-random but fixed, so a
+// border always comes out the same. Sized from the shorter side, in thousandths of it
+#let border_bubbles(color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let k = calc.min(area.width, area.height) * scale / 1000
+    let (w, h) = (area.width / k, area.height / k)
+    let t = 1.5          // Line weight
+    let band = 90        // The band the bubbles scatter across, in from the edge
+    let corner = 66      // The stretch at each end of a side left to the corner cluster
+    let gap = 14         // Least space between bubbles' lines
+
+    // A fixed pseudo-random number in [0, 1) for bubble `i`, draw `j`
+    let rand(i, j) = calc.fract(calc.abs(calc.sin(i * 12.9898 + j * 78.233)) * 43758.5453)
+    let ring((x, y, r)) = place(top + left, dx: (x - r) * k, dy: (y - r) * k,
+        circle(radius: r * k, stroke: (paint: color, thickness: t * k)))
+    // The corner clusters, as (x, y, r) in the top left corner
+    let cluster = ((22, 22, 10.5), (48, 12, 6), (12, 49, 4.2), (40, 39, 3.2))
+
+    // Each side, clockwise from the top: its start on the edge, direction, length between the
+    // corners, and the inward normal
+    let sides = (
+        ((corner, 0), (1, 0), w - 2 * corner, (0, 1)),
+        ((w, corner), (0, 1), h - 2 * corner, (-1, 0)),
+        ((w - corner, h), (-1, 0), w - 2 * corner, (0, -1)),
+        ((0, h - corner), (0, -1), h - 2 * corner, (1, 0)),
+    )
+    // Every bubble drawn so far, starting with the corners', so none drawn later overlaps one
+    let drawn = cluster.map(((x, y, r)) => ((x, y, r), (w - x, y, r), (x, h - y, r),
+        (w - x, h - y, r))).flatten().chunks(3)
+    let i = 0
+    for ((sx, sy), (ux, uy), len, (nx, ny)) in sides {
+        // Pack: each bubble as near the last as it can sit while clear of the last three
+        let packed = ()  // (along, across, radius)
+        while true {
+            let r = 3.5 + calc.pow(rand(i, 1), 1.5) * 8.5
+            let across = t / 2 + r + rand(i, 2) * (band - t - 2 * r)
+            i += 1
+            let along = if packed.len() == 0 { r } else {
+                packed.slice(calc.max(0, packed.len() - 3)).fold(packed.last().at(0),
+                    (most, (a, c, q)) => {
+                        let (d, dy) = (r + q + t + gap, calc.abs(across - c))
+                        if dy < d { calc.max(most, a + calc.sqrt(d * d - dy * dy)) } else { most }
+                    })
+            }
+            if along + r > len { break }
+            packed.push((along, across, r))
+        }
+        // Spread: share the room left at the end among the gaps, which only moves bubbles apart
+        let n = packed.len()
+        let (end, _, last_r) = packed.last()
+        let spare = len - end - last_r
+        for (j, (along, across, r)) in packed.enumerate() {
+            let along = along + if n > 1 { spare * j / (n - 1) } else { spare / 2 }
+            let (x, y) = (sx + ux * along + nx * across, sy + uy * along + ny * across)
+            // Packing only kept clear of a side's last few, so where sides meet at a corner a
+            // bubble could still land on another; leave out any that would
+            let clear = drawn.all(((dx, dy, q)) =>
+                calc.pow(x - dx, 2) + calc.pow(y - dy, 2) > calc.pow(r + q + t + gap / 2, 2))
+            if clear { drawn.push((x, y, r)) }
+        }
+    }
+    for b in drawn { ring(b) }
+})))
+
+
 // How far a quarter circle's cubic control points sit along its tangents, per unit of radius
 #let kappa = 0.5523
 
@@ -1148,6 +1215,7 @@
     fish: border_fish,
     scoop: border_scoop,
     bands: border_bands,
+    bubbles: border_bubbles,
 )
 
 

@@ -28,4 +28,5 @@ export const BORDER_REACH:Record<string, {x:number, y:number}> = {
     fish: {x: 0.074, y: 0.088},
     scoop: {x: 0.006, y: 0.14},
     bands: {x: 0.08, y: 0.098},
+    bubbles: {x: 0.09, y: 0.086},
 }
