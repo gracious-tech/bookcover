@@ -1114,12 +1114,12 @@
 #let kappa = 0.5523
 
 
-// Scoop: a fine line all the way round with each corner scooped out as a quarter circle, and three
+// Signal: a fine line all the way round with each corner scooped out as a quarter circle, and three
 // rings nested in each scoop like a rainbow. The rings and the scoop all share one centre (the
 // corner, on the line's centre) and are evenly spaced, and each ring runs on square to the area's
 // edge, flush with the line's outer edge. Every line is the same weight. Sized from the shorter
 // side, in thousandths of it
-#let border_scoop(color: black, scale: 1) = place(top + left,
+#let border_signal(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
     let (w, h) = (area.width, area.height)
     let k = calc.min(w, h) * scale / 1000
@@ -1203,6 +1203,7 @@
     burst: border_burst,
     abstract: border_abstract,
     straight: border_straight,
+    signal: border_signal,
     logic_squares: border_logic_squares,
     logic: border_logic,
     path: border_path,
@@ -1213,7 +1214,6 @@
     flowerpanels: border_flowerpanels,
     stamp: border_stamp,
     fish: border_fish,
-    scoop: border_scoop,
     bands: border_bands,
     bubbles: border_bubbles,
 )

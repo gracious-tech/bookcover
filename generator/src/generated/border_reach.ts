@@ -16,6 +16,7 @@ export const BORDER_REACH:Record<string, {x:number, y:number}> = {
     burst: {x: 0.092, y: 0.092},
     abstract: {x: 0.04, y: 0.228},
     straight: {x: 0.014, y: 0.106},
+    signal: {x: 0.006, y: 0.14},
     logic_squares: {x: 0.01, y: 0.128},
     logic: {x: 0.04, y: 0.246},
     path: {x: 0.05, y: 0.084},
@@ -26,7 +27,6 @@ export const BORDER_REACH:Record<string, {x:number, y:number}> = {
     flowerpanels: {x: 0.128, y: 0.128},
     stamp: {x: 0.062, y: 0.062},
     fish: {x: 0.074, y: 0.088},
-    scoop: {x: 0.006, y: 0.14},
     bands: {x: 0.08, y: 0.098},
     bubbles: {x: 0.09, y: 0.086},
 }
