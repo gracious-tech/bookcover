@@ -893,52 +893,118 @@
 
 
 // Fish: a shoal of little rounded fish swimming clockwise round the area, each at its own size
-// and a slightly different angle and distance from the edge, with a few bubbles in each corner.
-// Each side fits as many fish as it holds, evenly spaced between the corners. The jitter is
-// pseudo-random but fixed, so a border always comes out the same. Each fish is one even-odd
-// curve, so its eye is a real hole. Sized from the shorter side, in thousandths of it
+// and a slightly different angle and distance from the edge, with one fish in each corner turning
+// it on the diagonal. Each side fits as many fish as it holds, evenly spaced between the corners. The jitter is
+// pseudo-random but fixed, so a border always comes out the same. About half the fish have their
+// head parted from their body by a real semicircular gap; the rest are whole. Each eye is a real
+// hole (an even-odd curve). Sized from the shorter side, in thousandths of it
 #let border_fish(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
     let k = calc.min(area.width, area.height) * scale / 1000
     let (w, h) = (area.width / k, area.height / k)
     let lane = 51        // The fish's centres' distance in from the edge
-    let corner = 110     // The stretch at each end of a side left to the bubbles
+    let corner = 110     // The stretch at each end of a side left to the corner fish
     let step = 123       // Ideal spacing between fish
+    let corner_fish = 75 // The corner fish's centre's distance in from both edges, in from the
+                         // sides' lane so the shoal rounds the corner
 
     // A fixed pseudo-random number in [0, 1) for fish `i`, draw `j`
     let rand(i, j) = calc.fract(calc.abs(calc.sin(i * 12.9898 + j * 78.233)) * 43758.5453)
 
-    // A fish's outline, facing +x and centred on the origin, `len` long: (start, cubic segments)
-    // for the body and forked tail, then its eye as a circle of four cubics
-    let body = (
-        (0.5, 0),
-        ((0.42, -0.3), (-0.05, -0.34), (-0.24, -0.04)),
-        ((-0.34, -0.16), (-0.46, -0.26), (-0.5, -0.24)),
-        ((-0.46, -0.1), (-0.42, -0.04), (-0.42, 0)),
-        ((-0.42, 0.04), (-0.46, 0.1), (-0.5, 0.24)),
-        ((-0.46, 0.26), (-0.34, 0.16), (-0.24, 0.04)),
-        ((-0.05, 0.34), (0.42, 0.3), (0.5, 0)),
-    )
-    let (ex, ey, er) = (0.27, -0.05, 0.055)
-    let kappa = 0.5523 * er  // Control distance for a quarter circle
-    let eye = (
-        (ex + er, ey),
-        ((ex + er, ey + kappa), (ex + kappa, ey + er), (ex, ey + er)),
-        ((ex - kappa, ey + er), (ex - er, ey + kappa), (ex - er, ey)),
-        ((ex - er, ey - kappa), (ex - kappa, ey - er), (ex, ey - er)),
-        ((ex + kappa, ey - er), (ex + er, ey - kappa), (ex + er, ey)),
-    )
+    // Cubic geometry on (x, y) points. A cubic is its four points; a path is (start, cubics
+    // after it), each cubic as its last three points
+    let lerp(a, b, t) = (a.at(0) + (b.at(0) - a.at(0)) * t, a.at(1) + (b.at(1) - a.at(1)) * t)
+    // A cubic split at `t` into the parts before and after
+    let split(seg, t) = {
+        let (p0, p1, p2, p3) = seg
+        let (a, b, c) = (lerp(p0, p1, t), lerp(p1, p2, t), lerp(p2, p3, t))
+        let (d, e) = (lerp(a, b, t), lerp(b, c, t))
+        let m = lerp(d, e, t)
+        ((p0, a, d, m), (m, e, c, p3))
+    }
+    // Where along a cubic it crosses a circle, by bisection (it must cross exactly once)
+    let crossing(seg, centre, r) = {
+        let inside(t) = {
+            let p = split(seg, t).first().last()
+            calc.pow(p.at(0) - centre.at(0), 2) + calc.pow(p.at(1) - centre.at(1), 2) < r * r
+        }
+        let (lo, hi, start) = (0.0, 1.0, inside(0))
+        for _ in range(30) {
+            let mid = (lo + hi) / 2
+            if inside(mid) == start { lo = mid } else { hi = mid }
+        }
+        (lo + hi) / 2
+    }
+    let angle_of(p, centre) = calc.atan2(p.at(0) - centre.at(0), p.at(1) - centre.at(1))
+    // A circular arc from angle `a0` to `a1` as cubics of at most a quarter turn each
+    let arc(centre, r, a0, a1) = {
+        let n = calc.max(1, calc.ceil(calc.abs((a1 - a0) / 90deg)))
+        let step = (a1 - a0) / n
+        let h = 4 / 3 * calc.tan(step / 4) * r  // Control distance along each end's tangent
+        let on(a) = (centre.at(0) + r * calc.cos(a), centre.at(1) + r * calc.sin(a))
+        range(n).map(i => {
+            let (b0, b1) = (a0 + step * i, a0 + step * (i + 1))
+            let (p, q) = (on(b0), on(b1))
+            ((p.at(0) - h * calc.sin(b0), p.at(1) + h * calc.cos(b0)),
+                (q.at(0) + h * calc.sin(b1), q.at(1) - h * calc.cos(b1)), q)
+        })
+    }
 
-    // One fish `len` long centred at (x, y), facing angle `a`
-    let fish(x, y, a, len) = {
+    // A fish facing +x and centred on the origin, in units of its length: its back from nose to
+    // tail, the forked tail, its belly from tail to nose
+    let back = ((0.5, 0), (0.44, -0.25), (-0.05, -0.29), (-0.24, -0.035))
+    let tail = (
+        ((-0.31, -0.13), (-0.4, -0.2), (-0.44, -0.19)),
+        ((-0.41, -0.09), (-0.38, -0.035), (-0.38, 0)),
+        ((-0.38, 0.035), (-0.41, 0.09), (-0.44, 0.19)),
+        ((-0.4, 0.2), (-0.31, 0.13), (-0.24, 0.035)),
+    )
+    let belly = ((-0.24, 0.035), (-0.05, 0.29), (0.44, 0.25), (0.5, 0))
+    // The head is cut from the body by a semicircular gap round `gill`, bulging towards the tail
+    let (gill, gill_r, gap) = ((0.4, 0), 0.24, 0.045)
+
+    // The head: inside the gap, from where it meets the back, round the nose, back along the
+    // gap's inner edge
+    let r = gill_r - gap / 2
+    let (head_back, _) = split(back, crossing(back, gill, r))
+    let (_, head_belly) = split(belly, crossing(belly, gill, r))
+    let (p1, p2) = (head_back.last(), head_belly.first())
+    let head = (p1,
+        (head_back.at(2), head_back.at(1), head_back.at(0)),
+        (head_belly.at(2), head_belly.at(1), head_belly.at(0)),
+        ..arc(gill, r, angle_of(p2, gill), angle_of(p1, gill) + 360deg))
+    // The body and tail: outside the gap, from the back round the tail to the belly, back along
+    // the gap's outer edge
+    let r = gill_r + gap / 2
+    let (_, body_back) = split(back, crossing(back, gill, r))
+    let (body_belly, _) = split(belly, crossing(belly, gill, r))
+    let (q1, q2) = (body_back.first(), body_belly.last())
+    let body = (q1, body_back.slice(1), ..tail, body_belly.slice(1),
+        ..arc(gill, r, angle_of(q2, gill), angle_of(q1, gill) + 360deg))
+    // A whole fish, for those drawn without the gap
+    let whole = (back.first(), back.slice(1), ..tail, belly.slice(1))
+    // The eye, a hole in the head
+    let (ex, ey, er) = (0.31, -0.045, 0.045)
+    let eye = ((ex + er, ey),) + arc((ex, ey), er, 0deg, 360deg)
+
+    // One fish `len` long centred at (x, y), facing angle `a`, with or without its head parted
+    // from its body. `mirror` flips it top to bottom, keeping its eye uppermost when it swims
+    // leftwards, as it would otherwise look upside down
+    let fish(x, y, a, len, parted, mirror) = {
         let (c, s) = (calc.cos(a), calc.sin(a))
-        let at(p) = ((x + (p.at(0) * c - p.at(1) * s) * len) * k,
-            (y + (p.at(0) * s + p.at(1) * c) * len) * k)
+        let m = if mirror { -1 } else { 1 }
+        let at(p) = ((x + (p.at(0) * c - m * p.at(1) * s) * len) * k,
+            (y + (p.at(0) * s + m * p.at(1) * c) * len) * k)
         // Closed straight: Typst's default smooth close would bulge a lobe out of the nose
         let path(pts) = (curve.move(at(pts.first())),
             ..pts.slice(1).map(((c1, c2, e)) => curve.cubic(at(c1), at(c2), at(e))),
             curve.close(mode: "straight"))
-        place(top + left, curve(fill: color, fill-rule: "even-odd", ..path(body), ..path(eye)))
+        if parted {
+            place(top + left, curve(fill: color, fill-rule: "even-odd", ..path(head), ..path(eye)))
+            place(top + left, curve(fill: color, ..path(body)))
+        } else {
+            place(top + left, curve(fill: color, fill-rule: "even-odd", ..path(whole), ..path(eye)))
+        }
     }
 
     // Each side, clockwise from the top: its start, direction and length between the corners,
@@ -949,27 +1015,31 @@
         ((w - corner, h - lane), (-1, 0), w - 2 * corner, (0, -1)),
         ((lane, h - corner), (0, -1), h - 2 * corner, (1, 0)),
     )
+    // Where each fish swims, in order round the area as (x, y, angle, mirrored): the fish turning
+    // the corner before each side, square on the diagonal, then the side's fish
+    let swims = ()
     let i = 0
     for ((sx, sy), (ux, uy), len, (nx, ny)) in sides {
+        let back = corner - corner_fish  // From the side's start back to the corner fish
+        let a = calc.atan2(ux + uy, uy - ux)  // Halfway between the last side's way and this one's
+        swims.push((sx - ux * back + nx * (corner_fish - lane),
+            sy - uy * back + ny * (corner_fish - lane), a, calc.cos(a) < 0))
         let n = calc.max(1, int(calc.round(len / step)))
         for j in range(n) {
             let along = len * (j + 0.5) / n
             let off = (rand(i, 1) - 0.5) * 18
             let a = calc.atan2(ux, uy) + (rand(i, 2) - 0.5) * 60deg
-            fish(sx + ux * along + nx * off, sy + uy * along + ny * off, a, 60 + rand(i, 3) * 34)
+            swims.push((sx + ux * along + nx * off, sy + uy * along + ny * off, a, ux < 0))
             i += 1
         }
     }
-
-    // Bubbles in each corner
-    let pen = (paint: color, thickness: 4.5 * k)
-    let bubbles = box(width: 90 * k, height: 90 * k, {
-        for (x, y, r) in ((32, 32, 15), (68, 17, 8.5), (17, 70, 6), (57, 56, 4.5)) {
-            place(top + left, dx: (x - r) * k, dy: (y - r) * k,
-                circle(radius: r * k, stroke: pen))
-        }
-    })
-    four_corners(bubbles)
+    let last = ()  // Whether recent fish were parted, so no more than two in a row match
+    for (f, (x, y, a, mirror)) in swims.enumerate() {
+        let parted = rand(f, 4) < 0.5
+        if last.len() >= 2 and last.slice(-2).all(p => p == parted) { parted = not parted }
+        last.push(parted)
+        fish(x, y, a, 54 + rand(f, 3) * 30, parted, mirror)
+    }
 })))
 
 
