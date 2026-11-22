@@ -248,21 +248,24 @@
 // and every gap between parallel bars two cells, inside a plain one-cell border line two cells
 // away from it. Each corner's outer line steps inward around a small ring and runs a short way
 // along each side. An arm hangs off it on each side: a loop, then a long bar ending in a foot. A
-// second ring sits free on the diagonal. The cell is 8.858 300ths of a third of the shorter side
+// second ring sits free on the diagonal. The cell is 8.858 300ths of a third of the shorter side.
+// The bars are drawn thinner than a cell, each at the start of its cell, so the grid's spacing
+// holds and the outermost line still sits on the edge
 #let border_logic(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
     let w = area.width
     let h = area.height
     let g = calc.min(w, h) * scale / 3 * 8.858 / 300  // One grid cell
+    let t = 0.6 * g  // Bar weight
 
-    // Border line round the whole area, the corner pieces inset two cells inside it
-    outline_rect(w, h, 0pt, g, color)
+    // Border line round the whole area, the corner pieces three cells inside it
+    outline_rect(w, h, 0pt, t, color)
     let inset = 3 * g
 
     // A bar along row `r` from column `c0` to `c1`, inclusive, and its counterpart down column
-    // `c` from row `r0` to `r1`
-    let hbar(r, c0, c1) = bar(c0 * g, r * g, (c1 - c0 + 1) * g, g, color)
-    let vbar(c, r0, r1) = bar(c * g, r0 * g, g, (r1 - r0 + 1) * g, color)
+    // `c` from row `r0` to `r1`. Each ends a bar's width into its last cell, so bars meet square
+    let hbar(r, c0, c1) = bar(c0 * g, r * g, (c1 - c0) * g + t, t, color)
+    let vbar(c, r0, r1) = bar(c * g, r0 * g, t, (r1 - r0) * g + t, color)
     // A square ring of bars from cell (`c`, `r`) to (`c` + 3, `r` + 3)
     let ring(c, r) = {
         hbar(r, c, c + 3)
@@ -305,9 +308,11 @@
     let w = area.width
     let h = area.height
     let g = calc.min(w, h) * scale / 3 * 8.858 / 300  // One grid cell, as in logic
+    let t = 0.6 * g  // Bar weight, as in logic
 
-    // A filled rectangle `cw` × `ch` cells at cell (`c`, `r`)
-    let cells(c, r, cw, ch) = bar(c * g, r * g, cw * g, ch * g, color)
+    // A bar `cw` × `ch` cells (one of them 1) at cell (`c`, `r`), a bar's width thick and ending a
+    // bar's width into its last cell, as in logic
+    let cells(c, r, cw, ch) = bar(c * g, r * g, (cw - 1) * g + t, (ch - 1) * g + t, color)
     // A square ring of one-cell bars from cell (`c`, `r`) to (`c` + 3, `r` + 3)
     let ring(c, r) = {
         cells(c, r, 4, 1)
@@ -328,10 +333,10 @@
     four_corners(corner)
 
     // Outer line between the corners' steps
-    bar(6 * g, 0pt, w - 12 * g, g, color)
-    bar(6 * g, h - g, w - 12 * g, g, color)
-    bar(0pt, 6 * g, g, h - 12 * g, color)
-    bar(w - g, 6 * g, g, h - 12 * g, color)
+    bar(6 * g, 0pt, w - 12 * g, t, color)
+    bar(6 * g, h - t, w - 12 * g, t, color)
+    bar(0pt, 6 * g, t, h - 12 * g, color)
+    bar(w - t, 6 * g, t, h - 12 * g, color)
 })))
 
 
@@ -489,13 +494,13 @@
 // Deco: four evenly spaced lines all the way round, a maze of straight lines in each corner, and
 // a twist in the middle of each side where the band's two ribbons (its outer and inner pair of
 // lines) swap sides round an eye and swap back. Sized from the area's shorter side: the 4 lines
-// span 3 grid squares of a 34-square side, each a quarter of a square thick
+// span 3 grid squares of a 34-square side, each a sixth of a square thick
 #let border_deco(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
     let w = area.width
     let h = area.height
     let g = calc.min(w, h) * scale / 34  // The spacing between neighbouring lines
-    let t = g / 4                // Line weight
+    let t = g / 6                // Line weight
     let stroke = (paint: color, thickness: t, cap: "butt", join: "miter")
 
     // A grid line's centre, `k` lines in from the area's edge (0 the outermost)
@@ -597,8 +602,8 @@
 
 // Meander: a band of Greek keys all the way round, between a double line on its outer side and
 // a single line on its inner side, with a square spiral in a box at each corner. The band is 8
-// grid squares deep (lines on grid lines 0, 1, 7 and 8, the keys between), every line half a
-// square thick, on a grid of 125 squares to the shorter side. The keys repeat every 6 squares;
+// grid squares deep (lines on grid lines 0, 1, 7 and 8, the keys between), every line a third of
+// a square thick, on a grid of 125 squares to the shorter side. The keys repeat every 6 squares;
 // each side fits as many as it holds and spreads what's left evenly between them, so the keys
 // themselves are never stretched
 #let border_meander(color: black, scale: 1) = place(top + left,
@@ -606,7 +611,7 @@
     let w = area.width
     let h = area.height
     let q = calc.min(w, h) * scale / 125  // One grid square
-    let t = q / 2                         // Line weight
+    let t = q / 3                         // Line weight
     let stroke = (paint: color, thickness: t, cap: "square", join: "miter")
 
     // A grid line's centre, `k` squares in from the area's edge
@@ -703,7 +708,7 @@
 // each corner and a long cell along each side. Each cell holds a solid block, the same gap in
 // from the lines and its neighbours all round, with its motif cut out: a cross of buds in the
 // corners and a garland along the sides (rosettes, each with a sprig of three pairs of leaves
-// either side). Then a burst in each of the band's inner corners. The motifs are parts of other
+// either side). The motifs are parts of other
 // borders' artworks (short's cross and sprigs, simple's rosettes), merged into cut-outs by
 // .bin/gen_border_cutouts. Each side fits as many garland motifs as it holds and spreads what's
 // left into the gaps between them, so they're never stretched. Sized from the shorter side (m),
@@ -767,11 +772,6 @@
     for x in (t + g, w - d + t + g) {
         place(dx: x, dy: d + g, rotate(90deg, reflow: true, side))
     }
-
-    // burst's corner inside each of the band's corners, a small gap from it
-    let inset = d + 0.02 * m
-    place(dx: inset, dy: inset, box(width: w - 2 * inset, height: h - 2 * inset,
-        four_corners(image(recoloured_svg("burst", color), width: 0.26 * m, height: 0.26 * m))))
 })))
 
 
@@ -893,20 +893,22 @@
 
 
 // Fish: a shoal of little rounded fish swimming clockwise round the area, each at its own size
-// and a slightly different angle and distance from the edge, with one fish in each corner turning
-// it on the diagonal. Each side fits as many fish as it holds, evenly spaced between the corners. The jitter is
-// pseudo-random but fixed, so a border always comes out the same. About half the fish have their
+// and a slightly different angle, each pushed out to just inside the edge and then a little way
+// back in, with one fish in each corner turning it on the diagonal. Each side fits as many fish as
+// it holds, evenly spaced between the corners. The jitter is pseudo-random but fixed, so a border
+// always comes out the same. About half the fish have their
 // head parted from their body by a real semicircular gap; the rest are whole. Each eye is a real
 // hole (an even-odd curve). Sized from the shorter side, in thousandths of it
 #let border_fish(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
     let k = calc.min(area.width, area.height) * scale / 1000
     let (w, h) = (area.width / k, area.height / k)
-    let lane = 51        // The fish's centres' distance in from the edge
+    let edge = 4         // The least gap between a fish and the edge
+    let scatter = 14     // Up to how much further in each side fish swims
     let corner = 110     // The stretch at each end of a side left to the corner fish
     let step = 123       // Ideal spacing between fish
-    let corner_fish = 75 // The corner fish's centre's distance in from both edges, in from the
-                         // sides' lane so the shoal rounds the corner
+    let corner_fish = 64 // The corner fish's centre's distance in from both edges, further in
+                         // than the side fish so the shoal rounds the corner
 
     // A fixed pseudo-random number in [0, 1) for fish `i`, draw `j`
     let rand(i, j) = calc.fract(calc.abs(calc.sin(i * 12.9898 + j * 78.233)) * 43758.5453)
@@ -1007,38 +1009,50 @@
         }
     }
 
-    // Each side, clockwise from the top: its start, direction and length between the corners,
-    // and the inward normal
+    // How far a fish `len` long, facing `a`, reaches from its centre in direction (`ox`, `oy`):
+    // the furthest of its outline's points and control points, which bound its curves
+    let outline = (..back, ..tail.join(), ..belly)
+    let reach(a, len, mirror, ox, oy) = {
+        let (c, s, m) = (calc.cos(a), calc.sin(a), if mirror { -1 } else { 1 })
+        len * calc.max(..outline.map(((px, py)) =>
+            (px * c - m * py * s) * ox + (px * s + m * py * c) * oy))
+    }
+
+    // Each side, clockwise from the top: its start on the edge, direction and length between the
+    // corners, and the inward normal
     let sides = (
-        ((corner, lane), (1, 0), w - 2 * corner, (0, 1)),
-        ((w - lane, corner), (0, 1), h - 2 * corner, (-1, 0)),
-        ((w - corner, h - lane), (-1, 0), w - 2 * corner, (0, -1)),
-        ((lane, h - corner), (0, -1), h - 2 * corner, (1, 0)),
+        ((corner, 0), (1, 0), w - 2 * corner, (0, 1)),
+        ((w, corner), (0, 1), h - 2 * corner, (-1, 0)),
+        ((w - corner, h), (-1, 0), w - 2 * corner, (0, -1)),
+        ((0, h - corner), (0, -1), h - 2 * corner, (1, 0)),
     )
-    // Where each fish swims, in order round the area as (x, y, angle, mirrored): the fish turning
-    // the corner before each side, square on the diagonal, then the side's fish
+    // Where each fish swims, in order round the area as (x, y, angle, length, mirrored): the fish
+    // turning the corner before each side, square on the diagonal, then the side's fish
     let swims = ()
     let i = 0
     for ((sx, sy), (ux, uy), len, (nx, ny)) in sides {
         let back = corner - corner_fish  // From the side's start back to the corner fish
         let a = calc.atan2(ux + uy, uy - ux)  // Halfway between the last side's way and this one's
-        swims.push((sx - ux * back + nx * (corner_fish - lane),
-            sy - uy * back + ny * (corner_fish - lane), a, calc.cos(a) < 0))
+        swims.push((sx - ux * back + nx * corner_fish, sy - uy * back + ny * corner_fish, a,
+            54 + rand(swims.len(), 3) * 30, calc.cos(a) < 0))
         let n = calc.max(1, int(calc.round(len / step)))
         for j in range(n) {
             let along = len * (j + 0.5) / n
-            let off = (rand(i, 1) - 0.5) * 18
             let a = calc.atan2(ux, uy) + (rand(i, 2) - 0.5) * 60deg
-            swims.push((sx + ux * along + nx * off, sy + uy * along + ny * off, a, ux < 0))
+            let fl = 54 + rand(swims.len(), 3) * 30
+            // In from the edge by as far as the fish reaches out towards it, plus the gap and
+            // its scatter
+            let off = edge + reach(a, fl, ux < 0, -nx, -ny) + rand(i, 1) * scatter
+            swims.push((sx + ux * along + nx * off, sy + uy * along + ny * off, a, fl, ux < 0))
             i += 1
         }
     }
     let last = ()  // Whether recent fish were parted, so no more than two in a row match
-    for (f, (x, y, a, mirror)) in swims.enumerate() {
+    for (f, (x, y, a, fl, mirror)) in swims.enumerate() {
         let parted = rand(f, 4) < 0.5
         if last.len() >= 2 and last.slice(-2).all(p => p == parted) { parted = not parted }
         last.push(parted)
-        fish(x, y, a, 54 + rand(f, 3) * 30, parted, mirror)
+        fish(x, y, a, fl, parted, mirror)
     }
 })))
 
@@ -1156,15 +1170,15 @@
 })))
 
 
-// Bands: three fine concentric bands rounding each corner. The middle one runs all the way round;
-// the outer one runs on a little way along each edge from the corner and the inner one less, both
-// ending round. Sized from the shorter side, in thousandths of it
-#let border_bands(color: black, scale: 1) = place(top + left,
+// Rounded corners: three fine, closely spaced concentric bands rounding each corner. The middle
+// one runs all the way round; the outer one runs on a little way along each edge from the corner
+// and the inner one less, both ending round. Sized from the shorter side, in thousandths of it
+#let border_rounded_corners(color: black, scale: 1) = place(top + left,
         layout(area => block(width: area.width, height: area.height, {
     let (w, h) = (area.width, area.height)
     let k = calc.min(w, h) * scale / 1000
     let t = 6 * k             // Line weight
-    let step = 34 * k         // Between neighbouring bands' centres
+    let step = 24 * k         // Between neighbouring bands' centres
     let outer = 119 * k       // The outer band's corner radius; each band in is one step tighter
     let stroke = (paint: color, thickness: t, cap: "round", join: "round")
 
@@ -1204,6 +1218,7 @@
     abstract: border_abstract,
     straight: border_straight,
     signal: border_signal,
+    rounded_corners: border_rounded_corners,
     logic_squares: border_logic_squares,
     logic: border_logic,
     path: border_path,
@@ -1214,7 +1229,6 @@
     flowerpanels: border_flowerpanels,
     stamp: border_stamp,
     fish: border_fish,
-    bands: border_bands,
     bubbles: border_bubbles,
 )
 
