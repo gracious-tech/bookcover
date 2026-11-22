@@ -973,6 +973,85 @@
 })))
 
 
+// How far a quarter circle's cubic control points sit along its tangents, per unit of radius
+#let kappa = 0.5523
+
+
+// Scoop: a fine line all the way round with each corner scooped out as a quarter circle, and three
+// rings nested in each scoop like a rainbow. The rings and the scoop all share one centre (the
+// corner, on the line's centre) and are evenly spaced, and each ring runs on square to the area's
+// edge, flush with the line's outer edge. Every line is the same weight. Sized from the shorter
+// side, in thousandths of it
+#let border_scoop(color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let (w, h) = (area.width, area.height)
+    let k = calc.min(w, h) * scale / 1000
+    let t = 6 * k              // Line weight
+    let c = t / 2              // The lines' centre, in from the edge; the rings' centre is (c, c)
+    let radii = (38, 70, 102).map(r => r * k)
+    let s = 134 * k            // The scoop's radius, one more ring's step out
+    let stroke = (paint: color, thickness: t, cap: "butt", join: "miter")
+
+    // The line round the area, clockwise from the top side's start, each scoop curving inwards
+    // round its corner's centre
+    place(top + left, curve(stroke: stroke,
+        curve.move((c + s, c)),
+        curve.line((w - c - s, c)),
+        curve.cubic((w - c - s, c + kappa * s), (w - c - kappa * s, c + s), (w - c, c + s)),
+        curve.line((w - c, h - c - s)),
+        curve.cubic((w - c - kappa * s, h - c - s), (w - c - s, h - c - kappa * s), (w - c - s, h - c)),
+        curve.line((c + s, h - c)),
+        curve.cubic((c + s, h - c - kappa * s), (c + kappa * s, h - c - s), (c, h - c - s)),
+        curve.line((c, c + s)),
+        curve.cubic((c + kappa * s, c + s), (c + s, c + kappa * s), (c + s, c)),
+        curve.close(mode: "straight"),
+    ))
+
+    // One corner's rings, drawn for the top-left: each from the left edge round to the top edge
+    four_corners(box(width: c + s, height: c + s, for r in radii {
+        place(top + left, curve(stroke: stroke,
+            curve.move((0pt, c + r)),
+            curve.line((c, c + r)),
+            curve.cubic((c + kappa * r, c + r), (c + r, c + kappa * r), (c + r, c)),
+            curve.line((c + r, 0pt)),
+        ))
+    }))
+})))
+
+
+// Bands: three fine concentric bands rounding each corner. The middle one runs all the way round;
+// the outer one runs on a little way along each edge from the corner and the inner one less, both
+// ending round. Sized from the shorter side, in thousandths of it
+#let border_bands(color: black, scale: 1) = place(top + left,
+        layout(area => block(width: area.width, height: area.height, {
+    let (w, h) = (area.width, area.height)
+    let k = calc.min(w, h) * scale / 1000
+    let t = 6 * k             // Line weight
+    let step = 34 * k         // Between neighbouring bands' centres
+    let outer = 119 * k       // The outer band's corner radius; each band in is one step tighter
+    let stroke = (paint: color, thickness: t, cap: "round", join: "round")
+
+    // The middle band, all the way round (a rect's stroke is centred on its edge)
+    let o = step + t / 2
+    place(top + left, dx: o, dy: o, rect(width: w - 2 * o, height: h - 2 * o,
+        radius: outer - step, stroke: stroke))
+
+    // The outer and inner bands' corners, drawn for the top-left: (band, how far it runs on from
+    // the end of its curve along each edge)
+    four_corners(box(width: outer + 153 * k, height: outer + 153 * k,
+        for (i, run) in ((0, 153 * k), (2, 85 * k)) {
+            let x = i * step + t / 2  // The band's centre, in from both edges
+            let r = outer - i * step
+            place(top + left, curve(stroke: stroke,
+                curve.move((x, x + r + run)),
+                curve.line((x, x + r)),
+                curve.cubic((x, x + r - kappa * r), (x + r - kappa * r, x), (x + r, x)),
+                curve.line((x + r + run, x)),
+            ))
+        }))
+})))
+
+
 // Every border by id, in the order they're offered
 #let borders = (
     line: border_line,
@@ -997,6 +1076,8 @@
     flowerpanels: border_flowerpanels,
     stamp: border_stamp,
     fish: border_fish,
+    scoop: border_scoop,
+    bands: border_bands,
 )
 
 
