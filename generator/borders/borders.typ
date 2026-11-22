@@ -80,12 +80,17 @@
 
 // A corner artwork mirrored into each corner with nothing joining them, its width a third of the
 // shorter side times `size`. `aspect` is the artwork's height over its width, for one that isn't
-// square
-#let corner_only_border(name, size: 1, aspect: 1, color: black, scale: 1) = place(top + left,
-        layout(area => block(width: area.width, height: area.height, {
-    let s = calc.min(area.width, area.height) * scale / 3 * size
-    four_corners(image(recoloured_svg(name, color), width: s, height: s * aspect))
-})))
+// square. `outset` (a share of the shorter side) pushes the artworks out past the area's edges,
+// for one whose outermost tips are only small details and would otherwise sit too far in
+#let corner_only_border(name, size: 1, aspect: 1, outset: 0, color: black, scale: 1) = place(
+        top + left, layout(area => {
+    let m = calc.min(area.width, area.height) * scale
+    let s = m / 3 * size
+    let o = m * outset
+    place(top + left, dx: -o, dy: -o, block(width: area.width + 2 * o,
+        height: area.height + 2 * o,
+        four_corners(image(recoloured_svg(name, color), width: s, height: s * aspect))))
+}))
 
 
 // Subtle: a light flourish in each corner
@@ -229,9 +234,10 @@
     (881, 218, 10), (891, 210.5, 10), color: color, scale: scale)
 
 
-// Vine: a vine curling out of each corner, its square at 35% of the shorter side
-#let border_vine(color: black, scale: 1) = corner_only_border("vine", size: 1.05, color: color,
-    scale: scale)
+// Vine: a vine curling out of each corner, its square at 35% of the shorter side, pushed out a
+// little so only its outermost leaf tips pass the area's edges and its stem sits near them
+#let border_vine(color: black, scale: 1) = corner_only_border("vine", size: 1.05, outset: 0.018,
+    color: color, scale: scale)
 
 
 // Abstract: bordered with a double-weight line, the pattern at its old size
