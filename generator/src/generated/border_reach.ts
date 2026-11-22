@@ -25,7 +25,7 @@ export const BORDER_REACH:Record<string, {x:number, y:number}> = {
     panels: {x: 0.2, y: 0.2},
     flowerpanels: {x: 0.128, y: 0.128},
     stamp: {x: 0.062, y: 0.062},
-    fish: {x: 0.082, y: 0.074},
+    fish: {x: 0.082, y: 0.072},
     scoop: {x: 0.006, y: 0.14},
     bands: {x: 0.08, y: 0.098},
 }

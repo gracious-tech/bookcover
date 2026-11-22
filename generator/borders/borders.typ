@@ -956,7 +956,7 @@
             let along = len * (j + 0.5) / n
             let off = (rand(i, 1) - 0.5) * 18
             let a = calc.atan2(ux, uy) + (rand(i, 2) - 0.5) * 60deg
-            fish(sx + ux * along + nx * off, sy + uy * along + ny * off, a, 72 + rand(i, 3) * 22)
+            fish(sx + ux * along + nx * off, sy + uy * along + ny * off, a, 60 + rand(i, 3) * 34)
             i += 1
         }
     }
