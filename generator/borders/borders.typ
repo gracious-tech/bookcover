@@ -200,26 +200,32 @@
 
 
 // A corner pattern (one of the SVG artworks) at a third of the shorter side, its arms continued as
-// straight lines to the next corner. `vb` is the pattern's viewBox size. `top_arm` is (where the line starts along the
-// edge, its centre's distance from the edge, its thickness) for the horizontal arm, in viewBox
-// units, and `side_arm` the same for the vertical one
-#let joined_corner_border(name, vb, top_arm, side_arm, color: black, scale: 1) = place(top + left,
-        layout(area => block(width: area.width, height: area.height, {
-    let w = area.width
-    let h = area.height
-    let u = calc.min(w, h) * scale / 3 / vb
-    four_corners(image(recoloured_svg(name, color), width: vb * u, height: vb * u))
+// straight lines to the next corner. `vb` is the pattern's viewBox size. `top_arm` is (where the
+// line starts along the edge, its centre's distance from the edge, its thickness) for the
+// horizontal arm, in viewBox units, and `side_arm` the same for the vertical one. `outset` (a
+// share of the shorter side) pushes the whole border out past the area's edges, as in
+// corner_only_border
+#let joined_corner_border(name, vb, top_arm, side_arm, outset: 0, color: black, scale: 1) = place(
+        top + left, layout(area => {
+    let m = calc.min(area.width, area.height) * scale
+    let o = m * outset
+    let w = area.width + 2 * o
+    let h = area.height + 2 * o
+    let u = m / 3 / vb
+    place(top + left, dx: -o, dy: -o, block(width: w, height: h, {
+        four_corners(image(recoloured_svg(name, color), width: vb * u, height: vb * u))
 
-    // Lines along the top and bottom, then down both sides
-    let (start, centre, t) = top_arm.map(v => v * u)
-    for y in (centre - t / 2, h - centre - t / 2) {
-        bar(start, y, w - 2 * start, t, color)
-    }
-    let (start, centre, t) = side_arm.map(v => v * u)
-    for x in (centre - t / 2, w - centre - t / 2) {
-        bar(x, start, t, h - 2 * start, color)
-    }
-})))
+        // Lines along the top and bottom, then down both sides
+        let (start, centre, t) = top_arm.map(v => v * u)
+        for y in (centre - t / 2, h - centre - t / 2) {
+            bar(start, y, w - 2 * start, t, color)
+        }
+        let (start, centre, t) = side_arm.map(v => v * u)
+        for x in (centre - t / 2, w - centre - t / 2) {
+            bar(x, start, t, h - 2 * start, color)
+        }
+    }))
+}))
 
 
 // Simple: corners whose arms each end in a spike tapering to a point, and a line running from
@@ -229,9 +235,9 @@
 
 
 // Short: leafy corners, a line a little heavier than the stem running from each arm's
-// end ball to the next corner's, so the balls sit on it like beads
+// end ball to the next corner's, so the balls sit on it like beads. Pushed out a little, as vine
 #let border_short(color: black, scale: 1) = joined_corner_border("short", 1200,
-    (881, 218, 10), (891, 210.5, 10), color: color, scale: scale)
+    (881, 218, 10), (891, 210.5, 10), outset: 0.018, color: color, scale: scale)
 
 
 // Vine: a vine curling out of each corner, its square at 35% of the shorter side, pushed out a

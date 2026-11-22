@@ -10,7 +10,7 @@ export const BORDER_REACH:Record<string, {x:number, y:number}> = {
     twist: {x: 0.044, y: 0.078},
     scroll: {x: 0.05, y: 0.108},
     simple: {x: 0.08, y: 0.08},
-    short: {x: 0.082, y: 0.086},
+    short: {x: 0.064, y: 0.068},
     vine: {x: 0.086, y: 0.086},
     flowers: {x: 0.148, y: 0.124},
     burst: {x: 0.092, y: 0.092},
