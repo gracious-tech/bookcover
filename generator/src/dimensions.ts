@@ -68,3 +68,27 @@ export function resolve_dimensions(schema:DimensionInputs):GetDimensionsResult {
     }
     return service.get_dimensions(dims_args)
 }
+
+
+/**
+ * Lay a cover's faces apart for printing them as separate pages (generate()'s `pdf_pages`): a
+ * spine twice the bleed wide takes the place of any real one, empty of spine content, so each
+ * face can carry its own artwork out into its half of the gap. pdf_pages cuts each page a bleed
+ * past its face, which then lands mid-gap, giving each page an inner bleed of its own art rather
+ * than the other face's. A cover without bleed needs no gap, and the back face (which everything
+ * else, barcode included, is measured from) stays where it was.
+ */
+export function faces_apart(dims:GetDimensionsResult):GetDimensionsResult {
+    const gap = dims.cover_bleed.times(2)
+    const shift = gap.minus(dims.cover_spine)
+    return {
+        ...dims,
+        cover_spine: gap,
+        cover_trim_width: dims.cover_trim_width.plus(shift),
+        cover_total_width: dims.cover_total_width.plus(shift),
+        cover_region_spine: {...dims.cover_region_spine, w: gap},
+        cover_region_front: {...dims.cover_region_front, x: dims.cover_region_front.x.plus(shift)},
+        cover_has_spine: false,
+        cover_has_spine_text: false,
+    }
+}

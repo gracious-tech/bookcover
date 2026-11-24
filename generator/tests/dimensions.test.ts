@@ -1,7 +1,7 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {resolve_dimensions} from '../src/dimensions.js'
+import {resolve_dimensions, faces_apart} from '../src/dimensions.js'
 import {make_dims, make_form} from './helpers.js'
 
 
@@ -123,5 +123,42 @@ describe('DimensionInputs and FormState', () => {
     it('reads size_id in preset mode and ignores the stale custom trim alongside it', () => {
         const form = make_form({size_id: 'us_trade', custom_trim_width: 999, custom_trim_height: 999})
         expect(resolve_dimensions(form).cover_face_width.toNumber()).toBeCloseTo(152.4, 4)
+    })
+})
+
+
+describe('faces_apart', () => {
+
+    it('replaces the spine with an empty gap twice the bleed wide', () => {
+        const dims = make_dims()
+        const apart = faces_apart(dims)
+        const bleed = dims.cover_bleed.toNumber()
+        expect(apart.cover_spine.toNumber()).toBeCloseTo(bleed * 2, 6)
+        expect(apart.cover_region_spine.w.toNumber()).toBeCloseTo(bleed * 2, 6)
+        expect(apart.cover_has_spine).toBe(false)
+        expect(apart.cover_has_spine_text).toBe(false)
+    })
+
+    it('moves only the front, by the change in spine width, and widens the cover to match', () => {
+        const dims = make_dims()
+        const apart = faces_apart(dims)
+        const shift = dims.cover_bleed.toNumber() * 2 - dims.cover_spine.toNumber()
+        expect(apart.cover_region_front.x.toNumber())
+            .toBeCloseTo(dims.cover_region_front.x.toNumber() + shift, 6)
+        expect(apart.cover_total_width.toNumber())
+            .toBeCloseTo(dims.cover_total_width.toNumber() + shift, 6)
+        expect(apart.cover_trim_width.toNumber())
+            .toBeCloseTo(dims.cover_trim_width.toNumber() + shift, 6)
+        expect(apart.cover_region_back).toEqual(dims.cover_region_back)
+        expect(apart.cover_region_barcode).toEqual(dims.cover_region_barcode)
+        expect(apart.cover_face_width).toEqual(dims.cover_face_width)
+    })
+
+    it('leaves a cover without bleed or spine as it was', () => {
+        const dims = resolve_dimensions({service_id: 'custom', size_id: 'a5', binding_type: 'paperback',
+            custom_unit: 'mm', custom_bleed: 0, custom_spine: 0})
+        const apart = faces_apart(dims)
+        expect(apart.cover_total_width.toNumber()).toBeCloseTo(dims.cover_total_width.toNumber(), 6)
+        expect(apart.cover_region_front).toEqual(dims.cover_region_front)
     })
 })

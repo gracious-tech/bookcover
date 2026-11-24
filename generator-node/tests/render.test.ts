@@ -17,7 +17,7 @@ import {PDFDocument} from 'pdf-lib'
 
 import {generate} from '../src/index.js'
 import {resolve_dimensions, calculate_pixel_crop_regions, build, build_schema, cover_schema,
-    make_blank_form_values, BORDER_IDS} from 'bookcover-core'
+    make_blank_form_values, BORDER_IDS, faces_apart} from 'bookcover-core'
 
 const exec_file = promisify(execFile)
 
@@ -353,13 +353,15 @@ describe.skipIf(!have_typst || !have_fonts)('splitting a rendered cover', () => 
             const pdf = await PDFDocument.load(
                 await fs.readFile((await render('pages.pdf', {pdf_pages: true})).output_path))
             const [front, back] = pdf.getPages().map(page => page.getMediaBox())
-            // The sample cover has a spine, which gets no page of its own
+            // The sample cover has a spine, which gets no page of its own: the faces are cut from
+            // the layout with them apart (see faces_apart)
             expect(dims.cover_has_spine).toBe(true)
             expect(pdf.getPageCount()).toBe(2)
             const bleed = dims.cover_bleed.toNumber()
             expect(bleed).toBeGreaterThan(0)
-            for (const [box, region] of [[front, dims.cover_region_front],
-                    [back, dims.cover_region_back]] as const) {
+            const apart = faces_apart(dims)
+            for (const [box, region] of [[front, apart.cover_region_front],
+                    [back, apart.cover_region_back]] as const) {
                 expect(box?.x).toBeCloseTo(to_pt(region.x.toNumber() - bleed), 0)
                 expect(box?.y).toBeCloseTo(0, 0)
                 expect(box?.width).toBeCloseTo(to_pt(region.w.toNumber() + bleed * 2), 0)
@@ -579,6 +581,80 @@ async function column_extents(file:string, schema:Record<string, unknown>, ppi:n
 const RED:[number, number, number] = [255, 0, 0]
 const BLUE:[number, number, number] = [0, 0, 255]
 const GREEN:[number, number, number] = [0, 255, 0]
+
+
+describe.skipIf(!have_typst || !have_fonts)('laying the faces apart for separate pages', () => {
+
+    const PPI = 100
+
+    // The sample cover with a red picture on a white background and nothing else drawn, its faces
+    // laid apart as for pages (see faces_apart). Its spine colour and text would show in the gap
+    // if anything still drew them there
+    const apart_schema = (coverage:string, edge = 'straight', align = 'left') => ({...SCHEMA,
+        bg_color: 'hsl(0deg, 0%, 100%)', title1: '', title2: '', subtitle: '', author: '',
+        blurb: '', isbn: undefined, bg_image_coverage: coverage, bg_image_edge: edge,
+        bg_image_edge_lines: true, title_alignment: align})
+
+    // Render the faces-apart layout build() gives pages straight to a PNG
+    async function render_apart(schema:Record<string, unknown>, name:string)
+            :Promise<{data:Buffer, width:number}> {
+        const png = await sharp({create: {width: 60, height: 40, channels: 3,
+            background: {r: 255, g: 0, b: 0}}}).png().toBuffer()
+        const {files} = await build(cover_schema.parse(schema),
+            {data: new Uint8Array(png), ext: '.png'}, undefined, undefined, undefined, null, true)
+        const dir = path.join(work_dir, name)
+        await fs.mkdir(dir, {recursive: true})
+        for (const [file, bytes] of files)
+            await fs.writeFile(path.join(dir, file), bytes)
+        const out = path.join(dir, 'cover.png')
+        await exec_file(TYPST_PATH, ['compile', '--ignore-system-fonts', '--ppi', String(PPI),
+            path.join(dir, 'cover.typ'), out])
+        const {data, info} = await sharp(out).removeAlpha().raw().toBuffer({resolveWithObject: true})
+        return {data, width: info.width}
+    }
+
+    // Whether every pixel down a column between two heights (fractions of the cover's) is red
+    // or white, the column given in mm from the cover's left
+    const column_is = (image:{data:Buffer, width:number}, x_mm:number, colour:'red'|'white',
+            from:number, to:number, height:number) => {
+        const x = Math.round(x_mm / 25.4 * PPI)
+        for (let y = Math.round(height * from); y < Math.round(height * to); y++) {
+            const i = (y * image.width + x) * 3
+            const [r, g, b] = [image.data[i]!, image.data[i + 1]!, image.data[i + 2]!]
+            const ok = colour === 'red' ? r > 240 && g < 15 && b < 15 : r > 240 && g > 240 && b > 240
+            if (!ok)
+                return false
+        }
+        return true
+    }
+
+    const CASES = [['front', 'straight', 'left'], ['front_partial', 'straight', 'left'],
+        ['front_partial', 'slant', 'left'], ['front_partial', 'slant', 'right'],
+        ['front_partial', 'wave', 'left'], ['front_partial', 'wave', 'right']] as const
+    for (const [coverage, edge, align] of CASES) {
+        it(`gives each page its own face's artwork as inner bleed (${coverage}, ${edge} edge,`
+                + ` ${align} title)`, {timeout: RENDER_TIMEOUT}, async () => {
+            const schema = apart_schema(coverage, edge, align)
+            const dims = faces_apart(resolve_dimensions(schema))
+            const image = await render_apart(schema, `apart_${coverage}_${edge}_${align}`)
+            const height = Math.round(dims.cover_total_height.toNumber() / 25.4 * PPI)
+            const bleed = dims.cover_bleed.toNumber()
+            const front_x = dims.cover_region_front.x.toNumber()
+            const back_end = dims.cover_region_back.x.plus(dims.cover_region_back.w).toNumber()
+            // Low on the cover, where every picture style reaches: the front page's inner bleed
+            // (just left of its face) is picture, the back page's (just right of its own) is the
+            // background, a pixel in from each side of the strip
+            const low = [0.75, 0.95] as const
+            expect(column_is(image, front_x - bleed + 0.5, 'red', ...low, height)).toBe(true)
+            expect(column_is(image, front_x - 0.5, 'red', ...low, height)).toBe(true)
+            expect(column_is(image, back_end + 0.5, 'white', 0, 1, height)).toBe(true)
+            expect(column_is(image, back_end + bleed - 0.5, 'white', 0, 1, height)).toBe(true)
+            // A front-only picture runs the whole height of its inner bleed
+            if (coverage === 'front')
+                expect(column_is(image, front_x - bleed + 0.5, 'red', 0, 1, height)).toBe(true)
+        })
+    }
+})
 
 
 describe.skipIf(!have_typst || !have_fonts)('fitting the title', () => {

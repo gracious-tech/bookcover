@@ -94,7 +94,8 @@ export interface GenerateOptions {
     // Whether to split the result into front/back/spine panels
     split?:boolean
     // For PDF output: return the front and back as two pages (no spine), each with bleed all
-    // round, instead of the wraparound — for printing them separately
+    // round, instead of the wraparound — for printing them separately. The faces are laid apart
+    // first (see faces_apart), so each page's inner bleed carries its own face's artwork
     pdf_pages?:boolean
     // Raw TTF bytes for user-uploaded custom fonts
     custom_fonts?:Uint8Array[]
@@ -585,8 +586,9 @@ export class CoverGenerator {
 
         // Build all typst files in memory (templates default to the version baked into
         // bookcover-core — see its generated/templates_data.ts)
-        const {files, dims} = await build(
-            parsed, image_input, frame_image, frame_blob, undefined, image_regions)
+        // Pages printed apart get their faces laid apart first (see faces_apart in bookcover-core)
+        const {files, dims} = await build(parsed, image_input, frame_image, frame_blob, undefined,
+            image_regions, !!options.pdf_pages && format === 'pdf')
         this.load_files(files)
 
         // Compile to the requested format. iOS Safari/WebKit's WASM call stack inside a Worker

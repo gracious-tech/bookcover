@@ -14,10 +14,10 @@ function mm_to_pt(mm:number):number {
 }
 
 /**
- * Turn a one-page wraparound cover PDF into two pages: the front, then the back. Any spine is left
- * out, as there's nothing to print it on once the faces are apart. Each page keeps the cover's
- * bleed on every side, as each is trimmed on its own (on the inner side that bleed is the spine's
- * or the other face's artwork). Both pages share one copy of the source page's content and
+ * Turn a one-page wraparound cover PDF into two pages: the front, then the back. Each page keeps
+ * the cover's bleed on every side, as each is trimmed on its own. Rendered with its faces apart
+ * (see faces_apart), as generate() does for pages, each inner bleed falls in the gap, where only
+ * that face's own artwork reaches. Both pages share one copy of the source page's content and
  * resources, each just boxed to its own face. `dims` must be in mm, as resolve_dimensions()
  * returns them.
  */

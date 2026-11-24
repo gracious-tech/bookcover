@@ -2,7 +2,7 @@
 // Public API for the paper cover generator
 
 import {cover_schema, is_framed_coverage, gradient_allowed} from './schema.js'
-import {resolve_dimensions} from './dimensions.js'
+import {resolve_dimensions, faces_apart} from './dimensions.js'
 import type {GetDimensionsResult} from './dimensions.js'
 import type {CoverSchema} from './schema.js'
 import {default_spine_title, warn_unknown} from './utils.js'
@@ -89,7 +89,7 @@ export interface BuildResult {
 // Re-export lower-level functions needed by generator-node and generator-web
 export {cover_schema, calculate_font_sizes, resolve_colors, darken_hsl, auto_pattern_color}
 export {resolve_font_families, resolve_font_configs} from './design.js'
-export {resolve_dimensions} from './dimensions.js'
+export {resolve_dimensions, faces_apart} from './dimensions.js'
 export type {GetDimensionsResult, DimensionInputs} from './dimensions.js'
 export {calculate_crop_regions, calculate_pixel_crop_regions,
     split_svg, split_png, split_pdf} from './split.js'
@@ -159,6 +159,9 @@ function wrap_blurb_cjk(
  * color fields the schema left unset (see design.ts) — this function does no image decoding
  * itself (stays pure/no I/O); generator-node/generator-web compute image_regions (via
  * the builtin lookups or a live analyze_pixel_regions decode) and pass it in.
+ *
+ * pages lays the faces apart for printing them as separate pages (see faces_apart), which the
+ * returned dimensions then describe.
  */
 export async function build(
     schema:CoverSchema,
@@ -167,6 +170,7 @@ export async function build(
     frame_data?:Blob,
     templates:Templates = DEFAULT_TEMPLATES,
     image_regions?:ImageRegions | null,
+    pages = false,
 ):Promise<BuildResult> {
 
     // Resolve spine text — undefined means derive from titles/author; '' means explicitly empty
@@ -183,7 +187,7 @@ export async function build(
     }
 
     // Get cover dimensions from printing-services
-    const dims = resolve_dimensions(schema)
+    const dims = pages ? faces_apart(resolve_dimensions(schema)) : resolve_dimensions(schema)
 
     const colors = resolve_colors(schema_resolved, image_regions)
     const configs = resolve_font_configs(schema_resolved)
@@ -313,7 +317,7 @@ export async function build(
         font_title1_family_arr, font_title2_family_arr, font_title3_family_arr,
         font_subtitle_family_arr, font_author_family_arr, font_blurb_family_arr,
         font_spine_title_family_arr, font_spine_author_family_arr,
-        font_sizes, processed_image, icon_main, icon_spine, pattern_file,
+        font_sizes, processed_image, icon_main, icon_spine, pattern_file, pages,
     )
     return {files, dims}
 }

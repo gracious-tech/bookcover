@@ -53,6 +53,7 @@ export function build_cover_files(
     icon_main?:ImageInput,
     icon_spine?:ImageInput,
     pattern?:ImageInput,
+    faces_apart = false,
 ):Map<string, Uint8Array> {
     const files = new Map<string, Uint8Array>()
 
@@ -94,6 +95,7 @@ export function build_cover_files(
         font_spine_title_family, font_spine_author_family,
         font_sizes, image_filename, image?.is_vector ?? false,
         has_barcode, icon_main !== undefined, pattern !== undefined, pattern?.aspect_ratio,
+        faces_apart,
     )
     files.set('_data.typ', encoder.encode(data_content))
 

@@ -109,6 +109,11 @@
 #let has_drawn_edge = has_shaped_edge or (has_image and image_coverage == "front_partial"
     and image_edge_lines)
 
+// How far front artwork that reaches the spine edge carries on past it: into the gap when the
+// faces are laid apart to be printed as pages (see faces_apart), else nowhere, as in a wraparound
+// the spine or back face is there
+#let inner_bleed = if faces_apart { bleed } else { 0mm }
+
 // A wave point in face coordinates (mirrored when asked)
 #let wave_point(p) = {
     let x = if image_edge_mirrored { 1 - p.at(0) } else { p.at(0) }
@@ -144,23 +149,26 @@
     calc.min(edge_y_at(0mm), edge_y_at(face_width))
 } else { none }
 
-// The whole face below the edge pushed down by dy, out into the bleed on the right and bottom,
-// in face coordinates shifted up by y0 (so it can sit in a box that starts lower). The edge
-// carries on past the right trim edge the way it was heading there
+// The whole face below the edge pushed down by dy, out into the bleed on the right and bottom
+// (and the spine side's inner_bleed), in face coordinates shifted up by y0 and right by
+// inner_bleed (so it can sit in a box that starts lower and that far left of the face). The edge
+// carries on past each trim edge the way it was heading there
 #let below_edge(dy, y0: 0mm, fill: none) = {
-    let shift((x, y)) = (x, y + dy - y0)
+    let shift((x, y)) = (x + inner_bleed, y + dy - y0)
     let bottom = face_height + bleed - y0
     let segments = if image_edge in ("straight", "slant") {
         let left = edge_y_at(0mm)
         let right = edge_y_at(face_width)
         let past = right + (right - left) * (bleed / face_width)
-        (curve.move(shift((0mm, left))), curve.line(shift((face_width + bleed, past))))
+        let before = left - (right - left) * (inner_bleed / face_width)
+        (curve.move(shift((-inner_bleed, before))), curve.line(shift((face_width + bleed, past))))
     } else {
         // Drawn left to right whichever way it faces
         let pts = WAVE_POINTS.map(wave_point)
         if image_edge_mirrored { pts = pts.rev() }
         (
-            curve.move(shift(pts.at(0))),
+            curve.move(shift((-inner_bleed, pts.at(0).at(1)))),
+            curve.line(shift(pts.at(0))),
             curve.cubic(shift(pts.at(1)), shift(pts.at(2)), shift(pts.at(3))),
             curve.line(shift((face_width + bleed, pts.at(3).at(1)))),
         )
@@ -168,7 +176,7 @@
     // Closed straight up the spine side: a smooth close (Typst's default) would bow out across the
     // spine following the wave's first control point
     curve(fill: fill, stroke: none, ..segments,
-        curve.line((face_width + bleed, bottom)), curve.line((0mm, bottom)),
+        curve.line((inner_bleed + face_width + bleed, bottom)), curve.line((0mm, bottom)),
         curve.close(mode: "straight"))
 }
 
@@ -178,15 +186,16 @@
 #let draw_shaped_picture() = {
     let offset = 0mm
     for (band_color, thickness) in EDGE_LINES {
-        place(top + left, dx: front_x, dy: bleed, below_edge(offset, fill: band_color))
+        place(top + left, dx: front_x - inner_bleed, dy: bleed,
+            below_edge(offset, fill: band_color))
         offset += face_width * thickness
     }
     let pic_top = edge_top + offset
-    let w = face_width + bleed
+    let w = face_width + bleed + inner_bleed
     let h = face_height + bleed - pic_top
     let picture = tiling(size: (w, h), relative: "parent",
         image(image_filename, width: w, height: h, fit: if image_is_vector { "stretch" } else { "cover" }))
-    place(top + left, dx: front_x, dy: bleed + pic_top,
+    place(top + left, dx: front_x - inner_bleed, dy: bleed + pic_top,
         box(width: w, height: h, place(below_edge(offset, y0: pic_top, fill: picture))))
 }
 
@@ -245,12 +254,12 @@
         draw_shaped_picture()
     } else if image_coverage == "front_partial" {
         // Lower 2/3: image starts a third of the way down the face and runs out into the bleed on
-        // the right and bottom, so trimming can't leave a sliver of background there
-        let w = face_width + bleed
+        // the right and bottom (and inner_bleed), so trimming can't leave a sliver of background
+        let w = face_width + bleed + inner_bleed
         let h = face_height * (2 / 3) + bleed
         place(
             top + left,
-            dx: front_x,
+            dx: front_x - inner_bleed,
             dy: bleed + face_height / 3,
             image(
                 image_filename,
@@ -260,14 +269,14 @@
             ),
         )
     } else {
-        // Front only: image covers the front panel including all bleed margins
+        // Front only: image covers the front panel including all bleed margins (and inner_bleed)
         place(
             top + left,
-            dx: front_x,
+            dx: front_x - inner_bleed,
             dy: 0mm,
             image(
                 image_filename,
-                width: face_width + bleed,
+                width: face_width + bleed + inner_bleed,
                 height: total_height,
                 fit: if image_is_vector { "stretch" } else { "cover" },
             ),

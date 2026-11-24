@@ -715,7 +715,12 @@ Full contract in that file's header.
   printing the faces separately, `generate()`'s `pdf_pages` option instead makes the PDF itself
   a front page and a back page, each with bleed all round and no spine (`split_pdf_pages()`) —
   what the Parts tab's Front & Back PDF downloads (its Save Images keeps the spine), and what
-  hosts use for covers printed as separate sheets.
+  hosts use for covers printed as separate sheets. Those are rendered with the faces apart
+  (`faces_apart()`, `build()`'s `pages`): an empty spine twice the bleed wide replaces any real
+  one, and front pictures that reach the spine edge (front-only, lower two-thirds, shaped edge)
+  carry on into it by a bleed (`inner_bleed` in `cover.typ`). So each page's inner bleed is its
+  own face's artwork, never the other face's, as it would be cut from a wraparound. Anything
+  new drawn to a face's spine edge needs the same.
 - **Text direction (RTL)**: derived from content, never stored. `text_dir()` (`generator/src/
   utils.ts`) applies the Unicode first-strong rule (as HTML `dir="auto"`); `data_file.ts` emits
   a `*_dir` binding per field (per line for the subtitle) that `cover.typ` passes to `text(dir:)`,

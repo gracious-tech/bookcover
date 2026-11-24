@@ -60,7 +60,8 @@ export interface GenerateOptions {
     // Whether to split the result into front/back/spine panels
     split?:boolean
     // For PDF output: write the front and back as two pages (no spine), each with bleed all
-    // round, instead of the wraparound — for printing them separately
+    // round, instead of the wraparound — for printing them separately. The faces are laid apart
+    // first (see faces_apart), so each page's inner bleed carries its own face's artwork
     pdf_pages?:boolean
     // Root of the static assets tree, containing at least docs/ (the typst templates) and
     // fonts/ (default: the repo-local assets/ dir — see the README for how to obtain a copy)
@@ -362,8 +363,9 @@ export async function generate(options:GenerateOptions):Promise<GenerateResult> 
         ? new Blob([await fs.readFile(
             path.join(assets_base, FRAMES_DIR, FRAME_FILES[parsed.bg_image_coverage]))])
         : undefined
+    // Pages printed apart get their faces laid apart first (see faces_apart in bookcover-core)
     const {files, dims} = await build(parsed, image, frame_data && sharp_frame_image, frame_data,
-        undefined, image_regions)
+        undefined, image_regions, !!options.pdf_pages && format === 'pdf')
 
     // Write to a temp directory and compile
     const tmp_dir = path.join(os.tmpdir(), `paper_cover_${crypto.randomUUID()}`)
