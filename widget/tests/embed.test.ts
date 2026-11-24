@@ -578,6 +578,69 @@ describe('background suggestions', () => {
 })
 
 
+describe('host browsing', () => {
+
+    /** An embedded widget past init, with a form attached and a vector background showing */
+    async function start(init:Record<string, unknown> = {bg_browse_label: 'Bible images'}){
+        const loaded = await load()
+        void loaded.wait_for_embed_init()
+        send({type: 'init', ...init})
+        const form = loaded.make_blank_form()
+        form.bg_vector_id = 'boat'
+        loaded.init_embed(form)
+        posted.length = 0
+        return {...loaded, form}
+    }
+
+    it('offers the button only with a non-blank label', async () => {
+        expect((await start()).bg_browse_label.value).toBe('Bible images')
+        expect((await start({})).bg_browse_label.value).toBeNull()
+        expect((await start({bg_browse_label: '  '})).bg_browse_label.value).toBeNull()
+        expect((await start({bg_browse_label: 7})).bg_browse_label.value).toBeNull()
+    })
+
+    it('asks the host and adopts the File it answers with as a user upload', async () => {
+        const {form, request_bg_browse, bg_image_is_user_upload, adopted_bg_suggestion_id} =
+            await start()
+        request_bg_browse()
+        expect(posted).toEqual([{msg: {type: 'bg_browse_requested'}, origin: HOST}])
+        const file = new File([new Uint8Array([7])], 'chosen.jpg')
+        send({type: 'bg_browse_resolved', bg_image: file})
+        expect(form.bg_image).toBe(file)
+        expect(form.bg_image_builtin).toBeNull()
+        expect(form.bg_vector_id).toBeNull()
+        expect(bg_image_is_user_upload.value).toBe(true)
+        expect(adopted_bg_suggestion_id.value).toBeNull()
+    })
+
+    it('leaves the background alone when the user picks nothing', async () => {
+        const {form, request_bg_browse} = await start()
+        request_bg_browse()
+        send({type: 'bg_browse_resolved', bg_image: null})
+        expect(form.bg_image).toBeNull()
+        expect(form.bg_vector_id).toBe('boat')
+    })
+
+    it('applies only the first answer to a request, and none unasked', async () => {
+        const {form, request_bg_browse} = await start()
+        send({type: 'bg_browse_resolved', bg_image: new File([], 'unasked.jpg')})
+        expect(form.bg_image).toBeNull()
+        request_bg_browse()
+        const first = new File([], 'first.jpg')
+        send({type: 'bg_browse_resolved', bg_image: first})
+        send({type: 'bg_browse_resolved', bg_image: new File([], 'second.jpg')})
+        expect(form.bg_image).toBe(first)
+    })
+
+    it('ignores answers from any origin but the init one', async () => {
+        const {form, request_bg_browse} = await start()
+        request_bg_browse()
+        send({type: 'bg_browse_resolved', bg_image: new File([], 'x.jpg')}, 'https://evil.example')
+        expect(form.bg_image).toBeNull()
+    })
+})
+
+
 describe('an init that arrives after the 300ms fallback', () => {
 
     /** Load, let the fallback mount the app with no init yet, and start init_embed on the form

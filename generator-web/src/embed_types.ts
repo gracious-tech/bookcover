@@ -104,6 +104,12 @@ export interface InitMessage {
     // empty leaves the background picker exactly as it is by default. Expect a short list
     // (the number of covers one user has made); entries that aren't {id, url} are dropped
     bg_suggestions?: BgSuggestion[]
+    /** Offer a button that hands picking a background to the host, labelled with this text,
+     *  which the host supplies already localised (e.g. "Bible images"). Typically the host opens
+     *  an image library of its own over the widget. Clicking posts 'bg_browse_requested'; the
+     *  host answers 'bg_browse_resolved' once the user has picked or given up. Absent or empty
+     *  leaves the button out. See HostMessage for how the answer is applied */
+    bg_browse_label?: string
     // UI language as a BCP 47 tag, the way browsers give it ('fr', 'zh-TW', 'pt-PT'). Matched
     // like a browser preference: script first (zh-TW and zh-Hant both get Traditional Chinese),
     // then the language alone (pt-PT gets Brazilian Portuguese). A plain string, not a union,
@@ -140,10 +146,19 @@ export interface InitMessage {
  *  `bg_image: null` means THAT RESOLUTION FAILED. The widget clears the tile's pending state and
  *  shows a quiet inline error, leaving the current background untouched; it never means "clear
  *  the background". A host that never answers is treated the same way after a short timeout, so
- *  not answering is a safe way to decline. */
+ *  not answering is a safe way to decline.
+ *
+ *  'bg_browse_resolved' answers a 'bg_browse_requested'. A File is adopted through the UPLOAD
+ *  path, exactly like a resolved suggestion (no `bg_image_builtin`, byte-for-byte round trip),
+ *  so a host that wants to recognise the image later hashes the bytes it sent. `bg_image: null`
+ *  means the user picked nothing, and leaves the background as it was. Like a suggestion's
+ *  answer it is a RESPONSE: one that arrives when no browse is pending is dropped, and only the
+ *  first answer to a request counts. There's no timeout, since the user may take any time to
+ *  pick, and a host that never answers simply leaves the background alone. */
 export type HostMessage =
     | InitMessage
     | {type: 'bg_suggestion_resolved', id: string, bg_image: File | null}
+    | {type: 'bg_browse_resolved', bg_image: File | null}
 
 /** Widget -> host. `bg_image` and `bg_image_builtin` ride on every data/finished message
  *  (cloning a File is cheap), at most one of them non-null;
@@ -177,6 +192,10 @@ export type HostMessage =
  *  in InitMessage, carrying that suggestion's id verbatim. The host answers with
  *  'bg_suggestion_resolved'.
  *
+ *  'bg_browse_requested' asks the host to let the user pick a background its own way, after
+ *  the user clicked the button InitMessage.bg_browse_label offered. The host answers with
+ *  'bg_browse_resolved'.
+ *
  *  'error' relays an unexpected widget failure, since a cross-origin host can't observe the
  *  iframe's errors itself. It is purely informational — it never stands in for 'cancelled' or
  *  changes what data/finished mean, and the editor carries on (or not) exactly as it would
@@ -196,4 +215,5 @@ export type WidgetMessage =
         bg_image_builtin: string | null, custom_fonts: CustomFont[]}
     | {type: 'cancelled'}
     | {type: 'bg_suggestion_selected', id: string}
+    | {type: 'bg_browse_requested'}
     | {type: 'error', message: string, build: string | null}

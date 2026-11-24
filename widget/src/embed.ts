@@ -127,6 +127,34 @@ function on_suggestion_resolved(id:string, file:File | null):void {
     adopt_bg_image(current_form, {file}, {suggestion: id, user_upload: true})
 }
 
+
+// HOST BROWSING — a button that hands picking a background to the host (its own image library,
+// say). See InitMessage.bg_browse_label in generator-web's embed_types.ts
+
+// The button's label as the host localised it, or null when the host offers no browsing
+export const bg_browse_label = ref<string | null>(null)
+
+// Whether a browse request awaits the host's answer. Only then is an answer applied, and only
+// the first one
+let browse_pending = false
+
+/** Ask the host to let the user pick a background its own way. Asking again while a request is
+ *  pending just asks again: the host answers whichever it is showing */
+export function request_bg_browse():void {
+    browse_pending = true
+    post({type: 'bg_browse_requested'})
+}
+
+/** Apply the host's answer to a browse request. A File is adopted as an upload; null means the
+ *  user picked nothing, so the background is left alone */
+function on_browse_resolved(file:File | null):void {
+    if (!browse_pending)
+        return
+    browse_pending = false
+    if (file && current_form)
+        adopt_bg_image(current_form, {file}, {user_upload: true})
+}
+
 /** Keep only well-formed suggestions — a host sending junk loses those tiles, not the widget */
 function valid_suggestions(value:unknown):BgSuggestion[] {
     if (!Array.isArray(value))
@@ -263,6 +291,8 @@ function on_init(msg:Extract<HostMessage, {type: 'init'}>):void {
     if (msg.custom_fonts) pending_fonts = msg.custom_fonts
     // Suggestions are just offers — they don't seed the form, so embed_seeded ignores them
     bg_suggestions.value = valid_suggestions(msg.bg_suggestions)
+    bg_browse_label.value = typeof msg.bg_browse_label === 'string' && msg.bg_browse_label.trim()
+        ? msg.bg_browse_label.trim() : null
     // Render-only, so it neither seeds the form nor waits for one
     set_typst_substitutions(valid_substitutions(msg.typst_substitutions))
     if (msg.preset || msg.bg_image !== undefined || msg.bg_image_builtin) embed_seeded.value = true
@@ -347,6 +377,8 @@ export function wait_for_embed_init():Promise<void> {
 
             if (msg.type === 'bg_suggestion_resolved')
                 on_suggestion_resolved(msg.id, msg.bg_image)
+            else if (msg.type === 'bg_browse_resolved')
+                on_browse_resolved(msg.bg_image instanceof File ? msg.bg_image : null)
         })
 
         setTimeout(finish, 300)

@@ -28,6 +28,8 @@ interface HostConfig {
     seed_font?:{family:string, style:'serif' | 'sans'}
     // How to answer 'bg_suggestion_selected': with /fixture.jpg, with null, or not at all
     resolve?:'file' | 'null' | 'never'
+    // How to answer 'bg_browse_requested': with /fixture.jpg, or with null (nothing picked)
+    browse?:'file' | 'null'
     // Answer 'ready' only after this long, as a busy host page or slow device would
     init_delay_ms?:number
 }
@@ -90,6 +92,9 @@ window.addEventListener('message', async event => {
             bg_image: await fixture('fixture.jpg', 'image/jpeg')})
     if (msg.type === 'bg_suggestion_selected' && CONFIG.resolve === 'null')
         window.post({type: 'bg_suggestion_resolved', id: msg.id, bg_image: null})
+    if (msg.type === 'bg_browse_requested')
+        window.post({type: 'bg_browse_resolved',
+            bg_image: CONFIG.browse === 'file' ? await fixture('fixture.jpg', 'image/jpeg') : null})
 })
 
 frame.src = WIDGET + '/'
@@ -299,6 +304,36 @@ test('a host that fails a suggestion leaves the background alone and says so', a
     await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
     await frame.getByRole('button', {name: 'Gone book'}).click()
     await expect(frame.getByText('Could not load that image')).toBeVisible()
+    await expect(frame.getByRole('img', {name: 'Current background'})).toHaveCount(0)
+})
+
+test("a host's browse button asks the host, and adopts the image it answers with", async ({page}) => {
+    const frame = await open_host(page, {
+        init: {preset: {title1: 'Browsed'}, bg_browse_label: 'Bible images'},
+        browse: 'file',
+    })
+    const svg = await print_svg(frame)
+    // Offered in the background picker, which it closes
+    await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await expect(frame.getByText('Choose a background', {exact: true})).toBeVisible()
+    await frame.getByRole('button', {name: 'Bible images', exact: true}).click()
+    await expect(frame.getByText('Choose a background', {exact: true})).toHaveCount(0)
+
+    expect(await next_message(page, 'bg_browse_requested')).toEqual({type: 'bg_browse_requested'})
+    await wait_for_new_cover(frame, svg)
+    await expect.poll(async () => (await received(page, 'data')).at(-1)?.msg['bg_image'])
+        .toMatchObject({file: 'fixture.jpg'})
+    expect((await received(page, 'data')).at(-1)!.msg['bg_image_builtin']).toBeNull()
+})
+
+test("a host's browse button that picks nothing leaves the background alone", async ({page}) => {
+    const frame = await open_host(page, {
+        init: {preset: {title1: 'Browsed'}, bg_browse_label: 'Bible images'},
+        browse: 'null',
+    })
+    await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await frame.getByRole('button', {name: 'Bible images', exact: true}).click()
+    await next_message(page, 'bg_browse_requested')
     await expect(frame.getByRole('img', {name: 'Current background'})).toHaveCount(0)
 })
 

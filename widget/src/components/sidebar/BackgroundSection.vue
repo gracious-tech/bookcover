@@ -75,6 +75,10 @@ div(class="flex flex-col gap-1")
     //- preceded by the embed host's own suggestions when it sent any
     SidebarPickerDialog(v-model:open="bg_picker_open" :title="t('background.image_dialog_title')")
         div(class="flex flex-col gap-4")
+            //- The embedding host's own image library, which it opens over the widget
+            div(v-if="bg_browse_label")
+                UButton(type="button" color="neutral" variant="outline" icon="material-symbols:photo-library-outline" @click="browse_host_images") {{ bg_browse_label }}
+
             //- Host-supplied suggestions — images the embedding app offers (typically ones the
             //- user already used on their other covers). The url is a thumbnail source only;
             //- clicking asks the host for the real bytes. See BgSuggestion in embed_types.ts
@@ -606,7 +610,7 @@ import {BACKGROUNDS, PREVIEW_BGS, bg_thumb_url, fetch_bg_preview, adopt_bg_image
     bg_image_is_user_upload, adopted_bg_suggestion_id} from '../../services/backgrounds'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {bg_suggestions, pending_suggestion_id, failed_suggestion_id,
-    select_bg_suggestion} from '../../embed'
+    select_bg_suggestion, bg_browse_label, request_bg_browse} from '../../embed'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {VECTOR_BACKGROUNDS, find_vector_background, get_preview_url as get_vector_preview_url} from '../../services/vector_backgrounds'
 import {gradient_allowed} from 'bookcover-web'
@@ -852,6 +856,13 @@ watch(() => [form.bg_image, form.bg_image_builtin] as const, async ([file, built
             low_res_dialog_open.value = true
     } catch { /* print dimensions not resolvable yet */ }
 })
+
+/** Hand picking to the embedding host, closing the picker so the cover shows once it answers */
+// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
+function browse_host_images(): void {
+    bg_picker_open.value = false
+    request_bg_browse()
+}
 
 /** Apply a built-in background by its filename — no download: the preview fetches its own
  *  preview-sized copy, and only a final export ever needs the original */
