@@ -71,14 +71,15 @@ div(class="flex flex-col gap-1")
         UIcon(:name="dpi_warning_icon" class="w-3.5 h-3.5 shrink-0")
         span {{ dpi_warning_short }}
 
-    //- Picker dialog — Photos and Vector illustrations, big enough to compare many at once,
-    //- preceded by the embed host's own suggestions when it sent any
-    SidebarPickerDialog(v-model:open="bg_picker_open" :title="t('background.image_dialog_title')")
-        div(class="flex flex-col gap-4")
-            //- The embedding host's own image library, which it opens over the widget
-            div(v-if="bg_browse_label")
-                UButton(type="button" color="primary" variant="solid" icon="material-symbols:photo-library-outline" @click="browse_host_images") {{ bg_browse_label }}
-
+    //- Picker dialog — Photos, Illustrations and the Bible collection, in tabs,
+    //- each big enough to compare many at once. Uploading and pasting stay in the sidebar
+    SidebarPickerDialog(
+        v-model:open="bg_picker_open"
+        :title="t('background.image_dialog_title')"
+        :fill="bg_tab === 'collection'"
+    )
+        //- Photos, preceded by the embed host's own suggestions when it sent any
+        div(v-if="bg_tab === 'photos'" class="flex flex-col gap-4")
             //- Host-supplied suggestions — images the embedding app offers (typically ones the
             //- user already used on their other covers). The url is a thumbnail source only;
             //- clicking asks the host for the real bytes. See BgSuggestion in embed_types.ts
@@ -120,9 +121,9 @@ div(class="flex flex-col gap-1")
                     class="text-xs mt-1.5 text-red-600 dark:text-red-400"
                 ) {{ t('background.suggestion_failed') }}
 
-            //- Photos
             div(:class="bg_suggestions.length ? 'pt-3 border-t border-default' : ''")
-                label(class="text-xs font-semibold tracking-[0.02em] mb-1.5 block") {{ t('background.photos_label') }}
+                //- Headed only when it follows the suggestions (the tab names it otherwise)
+                label(v-if="bg_suggestions.length" class="text-xs font-semibold tracking-[0.02em] mb-1.5 block") {{ t('background.photos_label') }}
                 div(class="grid gap-1.5" style="grid-template-columns: repeat(auto-fill, minmax(140px, 1fr))")
                     button(
                         v-for="bg in BACKGROUNDS"
@@ -137,73 +138,85 @@ div(class="flex flex-col gap-1")
                     )
                         img(:src="bg_thumb_url(bg)" class="w-full h-full object-cover block")
 
-            //- Vector illustrations
-            div(class="pt-3 border-t border-default")
-                label(class="text-xs font-semibold tracking-[0.02em] mb-1.5 block") {{ t('background.designs_label') }}
-                p(class="text-xs text-muted mb-3") {{ t('background.vector_color_note') }}
+        //- Vector illustrations
+        div(v-else-if="bg_tab === 'illustrations'")
+            p(class="text-xs text-muted mb-3") {{ t('background.vector_color_note') }}
 
-                //- Duplicate of the background color controls below — colocated here so the
-                //- color can be tuned while watching its effect on the illustrations, without leaving
-                //- the dialog. Gradient is deliberately omitted (vector illustrations don't use it)
-                div(class="flex items-center gap-[12px] mb-3")
-                    label(
-                        class="relative w-[40px] h-[40px] rounded swatch-border cursor-pointer overflow-hidden shrink-0 block"
-                        :style="{background: form.bg_color ?? effective_bg_color}"
+            //- Duplicate of the background color controls below — colocated here so the
+            //- color can be tuned while watching its effect on the illustrations, without leaving
+            //- the dialog. Gradient is deliberately omitted (vector illustrations don't use it)
+            div(class="flex items-center gap-[12px] mb-3")
+                label(
+                    class="relative w-[40px] h-[40px] rounded swatch-border cursor-pointer overflow-hidden shrink-0 block"
+                    :style="{background: form.bg_color ?? effective_bg_color}"
+                )
+                    input(
+                        type="text"
+                        data-coloris
+                        readonly
+                        :value="form.bg_color ?? effective_bg_color"
+                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        @input="on_bg_color_input"
                     )
-                        input(
-                            type="text"
-                            data-coloris
-                            readonly
-                            :value="form.bg_color ?? effective_bg_color"
-                            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                            @input="on_bg_color_input"
+                    span(
+                        v-if="!form.bg_color"
+                        class="absolute inset-0 flex items-center justify-center text-[10px] font-semibold uppercase pointer-events-none"
+                        :style="{color: bg_color_preview_contrast}"
+                    ) {{ t('common.auto') }}
+                div(class="flex flex-col gap-[6px]")
+                    div(v-for="row in primary_swatch_rows" :key="row[0].value" class="flex items-center gap-[6px]")
+                        button(
+                            v-for="swatch in row"
+                            :key="swatch.value"
+                            type="button"
+                            class="w-[24px] h-[24px] rounded-full border-2 p-0 cursor-pointer shrink-0 transition-transform duration-100 hover:scale-[1.15] outline-offset-2 border-[#666666] dark:border-[#999999]"
+                            :class="form.bg_color === swatch.value ? 'outline-2 outline-solid outline-(--ui-text)' : ''"
+                            :style="{background: swatch.display}"
+                            :data-swatch="swatch.value"
+                            @click="form.bg_color = swatch.value"
                         )
-                        span(
-                            v-if="!form.bg_color"
-                            class="absolute inset-0 flex items-center justify-center text-[10px] font-semibold uppercase pointer-events-none"
-                            :style="{color: bg_color_preview_contrast}"
-                        ) {{ t('common.auto') }}
-                    div(class="flex flex-col gap-[6px]")
-                        div(v-for="row in primary_swatch_rows" :key="row[0].value" class="flex items-center gap-[6px]")
-                            button(
-                                v-for="swatch in row"
-                                :key="swatch.value"
-                                type="button"
-                                class="w-[24px] h-[24px] rounded-full border-2 p-0 cursor-pointer shrink-0 transition-transform duration-100 hover:scale-[1.15] outline-offset-2 border-[#666666] dark:border-[#999999]"
-                                :class="form.bg_color === swatch.value ? 'outline-2 outline-solid outline-(--ui-text)' : ''"
-                                :style="{background: swatch.display}"
-                                :data-swatch="swatch.value"
-                                @click="form.bg_color = swatch.value"
-                            )
 
-                div(class="grid gap-1.5" style="grid-template-columns: repeat(3, 1fr)")
-                    button(
-                        v-for="v in VECTOR_BACKGROUNDS"
-                        :key="v.id"
-                        type="button"
-                        class="aspect-2/3 rounded border-2 overflow-hidden cursor-pointer touch-manipulation transition-transform duration-100 hover:scale-[1.05]"
-                        :class="form.bg_vector_id === v.id ? 'border-(--ui-text)' : 'border-transparent'"
-                        :style="{backgroundColor: effective_bg_color, backgroundImage: get_vector_preview_url(v, effective_bg_color), backgroundSize: 'cover', backgroundRepeat: 'no-repeat', backgroundPosition: 'right center'}"
-                        :title="v.name"
-                        :data-vector-id="v.id"
-                        @click="select_vector_bg(v.id)"
-                    )
+            div(class="grid gap-1.5" style="grid-template-columns: repeat(3, 1fr)")
+                button(
+                    v-for="v in VECTOR_BACKGROUNDS"
+                    :key="v.id"
+                    type="button"
+                    class="aspect-2/3 rounded border-2 overflow-hidden cursor-pointer touch-manipulation transition-transform duration-100 hover:scale-[1.05]"
+                    :class="form.bg_vector_id === v.id ? 'border-(--ui-text)' : 'border-transparent'"
+                    :style="{backgroundColor: effective_bg_color, backgroundImage: get_vector_preview_url(v, effective_bg_color), backgroundSize: 'cover', backgroundRepeat: 'no-repeat', backgroundPosition: 'right center'}"
+                    :title="v.name"
+                    :data-vector-id="v.id"
+                    @click="select_vector_bg(v.id)"
+                )
 
-        //- Pinned under the title, stays in view while the grids below scroll — hidden on
-        //- mobile since the dialog is full-screen there and these buttons duplicate the
-        //- always-visible coverage row below the trigger (BackgroundSection.vue's own)
+        //- The Bible collection's chooser, kept loaded while other tabs show so the user's place
+        //- in it survives switching
+        CollectionChooser(v-if="collection_visited" v-show="bg_tab === 'collection'"
+            :settings="bg_collection")
+
+        //- Pinned under the title, stays in view while the grids below scroll. The coverage
+        //- buttons are hidden on mobile since the dialog is full-screen there and they duplicate
+        //- the always-visible coverage row below the trigger (BackgroundSection.vue's own)
         template(#header-extra)
-            CoverageButtons(v-if='has_bg_image && !is_mobile')
+            div(class="flex flex-col gap-3")
+                //- Solid pills across the dialog, so the tabs beyond Photos aren't missed
+                UTabs(v-model="bg_tab" :items="bg_tabs" :content="false" variant="pill" color="primary" class="w-full" :ui="{list: 'bg-(--ui-bg-accented)', trigger: 'data-[state=inactive]:text-(--ui-text) font-semibold'}")
+                CoverageButtons(v-if='has_bg_image && !is_mobile')
 
-        //- Inline with Done, no remove button here (the one outside the dialog covers that)
+        //- Inline with Done. The dialog covers the sidebar's own copies of these messages, and
+        //- the resolution warning is how an image picked here is warned about (see the
+        //- low-resolution check below)
         template(#footer-start)
-            label(class="cursor-pointer")
-                input(type="file" accept=".jpg,.jpeg,.png,.webp" class="sr-only" @change="on_image_change")
-                UButton(as="span" color="neutral" variant="outline" size="sm") {{ t('background.upload_button') }}
-            UButton(v-if="can_paste" type="button" color="neutral" variant="outline" size="sm" @click="on_paste_click") {{ t('background.paste_button') }}
-            //- The dialog covers the sidebar's own copy of this message
-            span(v-if="paste_error" class="text-xs ms-1 text-red-600 dark:text-red-400" role="status") {{ paste_error }}
             span(v-if="bg_image_error" class="text-xs ms-1 text-red-600 dark:text-red-400" role="status") {{ bg_image_error }}
+            button(
+                v-else-if="bg_dpi_warning"
+                type="button"
+                class="text-xs flex items-center gap-1 cursor-pointer hover:underline ms-1 text-start"
+                :class="dpi_warning_class"
+                @click="low_res_dialog_open = true"
+            )
+                UIcon(:name="dpi_warning_icon" class="w-3.5 h-3.5 shrink-0")
+                span {{ dpi_warning_short }}
 
 
 //- Background image coverage — hidden for vector backgrounds (always full-wrap, forced by the generator)
@@ -610,7 +623,7 @@ import {BACKGROUNDS, PREVIEW_BGS, bg_thumb_url, fetch_bg_preview, adopt_bg_image
     bg_image_is_user_upload, adopted_bg_suggestion_id} from '../../services/backgrounds'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {bg_suggestions, pending_suggestion_id, failed_suggestion_id,
-    select_bg_suggestion, bg_browse_label, request_bg_browse} from '../../embed'
+    select_bg_suggestion, bg_collection, failed_collection_key} from '../../embed'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {VECTOR_BACKGROUNDS, find_vector_background, get_preview_url as get_vector_preview_url} from '../../services/vector_backgrounds'
 import {gradient_allowed} from 'bookcover-web'
@@ -630,6 +643,8 @@ import type {ToggleItem} from '../ToggleGroup.vue'
 import SidebarPickerDialog from './SidebarPickerDialog.vue'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import CoverageButtons from './CoverageButtons.vue'
+// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
+import CollectionChooser from './CollectionChooser.vue'
 
 // Inject the shared form state
 const form = inject(FORM_KEY)!
@@ -683,6 +698,36 @@ const PREVIEW_ICONS = computed(() => to_icon_swatches(suggested_icons.slice(0, 4
 const icon_picker_open = ref(false)
 const bg_picker_open = ref(false)
 const pattern_picker_open = ref(false)
+
+// The background picker's tab, kept between openings
+type BgTab = 'photos' | 'illustrations' | 'collection'
+const bg_tab = ref<BgTab>('photos')
+// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
+const bg_tabs = computed(() => [
+    {label: t('background.photos_label'), value: 'photos'},
+    {label: t('background.designs_label'), value: 'illustrations'},
+    {label: t('background.bible_label'), value: 'collection'},
+])
+
+// The first opening starts where the current background came from: an illustration, else the
+// Bible collection when the host says the cover uses one of its images, else photos
+let bg_tab_chosen = false
+watch(bg_picker_open, open => {
+    if (!open || bg_tab_chosen)
+        return
+    bg_tab_chosen = true
+    if (form.bg_vector_id)
+        bg_tab.value = 'illustrations'
+    else if (bg_collection.value?.current && form.bg_image)
+        bg_tab.value = 'collection'
+})
+
+// The collection's chooser loads once its tab is first shown, and then stays loaded
+const collection_visited = ref(false)
+watch(() => bg_picker_open.value && bg_tab.value === 'collection', showing => {
+    if (showing)
+        collection_visited.value = true
+}, {immediate: true})
 
 // Whether a photo background is set — an upload or a built-in
 const has_bg_image = computed(() => !!form.bg_image || !!form.bg_image_builtin)
@@ -802,8 +847,10 @@ function border_class(id:string): string {
 
 // A failed selection shouldn't leave its error sitting there next time the picker is opened
 watch(bg_picker_open, (open) => {
-    if (open)
+    if (open) {
         failed_suggestion_id.value = null
+        failed_collection_key.value = null
+    }
 })
 
 /** Decode a File's intrinsic pixel dimensions */
@@ -816,8 +863,10 @@ async function decode_image_size(file:File):Promise<{width:number, height:number
 
 // Re-read pixel dimensions whenever the image changes, then show the one-time low-res dialog if
 // a newly user-added image doesn't meet the current print size. adopt_bg_image sets the flag
-// for images the user chose themselves (upload, paste, host suggestion) — not for built-in
-// backgrounds, which are known good
+// for images the user chose themselves (upload, paste, host suggestion, Bible image) — not for
+// built-in backgrounds, which are known good. Only an image added from the sidebar (an upload or
+// paste) gets the dialog: one picked in the picker is one of many being tried, so the picker's
+// footer warns instead, without interrupting
 watch(() => [form.bg_image, form.bg_image_builtin] as const, async ([file, builtin]) => {
     const check_dialog = bg_image_is_user_upload.value
     bg_image_is_user_upload.value = false
@@ -849,20 +898,13 @@ watch(() => [form.bg_image, form.bg_image_builtin] as const, async ([file, built
     if (form.bg_image !== file)
         return
     bg_image_px.value = size
-    if (!check_dialog)
+    if (!check_dialog || bg_picker_open.value)
         return
     try {
         if (check_bg_image_dpi(form, size.width, size.height))
             low_res_dialog_open.value = true
     } catch { /* print dimensions not resolvable yet */ }
 })
-
-/** Hand picking to the embedding host, closing the picker so the cover shows once it answers */
-// @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
-function browse_host_images(): void {
-    bg_picker_open.value = false
-    request_bg_browse()
-}
 
 /** Apply a built-in background by its filename — no download: the preview fetches its own
  *  preview-sized copy, and only a final export ever needs the original */

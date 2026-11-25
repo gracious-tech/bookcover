@@ -41,6 +41,7 @@ test('a PDF export renders a built-in photo from its original, not the preview c
     await open_widget(page)
     const before = await print_svg(page)
     await page.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await page.getByRole('tab', {name: 'Photos'}).click()
     await page.locator('[data-bg-builtin="beach.jpg"]').click()
     await page.getByRole('button', {name: 'Done', exact: true}).click()
     await wait_for_new_cover(page, before)

@@ -35,7 +35,8 @@ Teleport(to=".sidebar-panel" defer)
                 div(v-if="$slots['header-extra']" class="px-4 pb-3")
                     slot(name="header-extra")
 
-            div(class="flex-1 overflow-y-auto px-3 pt-3 pb-16")
+            //- A filling body hands its whole height to the content (which scrolls itself, if at all)
+            div(:class="fill ? 'flex-1 min-h-0 p-3' : 'flex-1 overflow-y-auto px-3 pt-3 pb-16'")
                 slot
 
             div(class="shrink-0 border-t border-(--ui-border) p-3 flex items-center justify-between gap-2")
@@ -54,7 +55,7 @@ import {ref, watch, onUnmounted} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {is_inside_coloris_popup} from '../../coloris'
 
-const props = defineProps<{open:boolean, title:string}>()
+const props = defineProps<{open:boolean, title:string, fill?:boolean}>()
 const emit = defineEmits<{(e:'update:open', val:boolean):void}>()
 
 const {t} = useI18n()
@@ -65,9 +66,15 @@ function close():void {
     emit('update:open', false)
 }
 
+/** Whether a modal is open over the picker (the low-resolution details, say). Its clicks and
+ *  Escape are its own, including the click on its backdrop that dismisses it */
+function modal_over_picker():boolean {
+    return !!document.querySelector('[role="dialog"][data-state="open"]')
+}
+
 /** Escape key closes the dialog while it's open */
 function on_keydown(e:KeyboardEvent):void {
-    if (e.key === 'Escape') close()
+    if (e.key === 'Escape' && !modal_over_picker()) close()
 }
 
 // Clicks outside the panel close it, including clicks outside the sidebar itself (e.g. the
@@ -78,6 +85,7 @@ function on_keydown(e:KeyboardEvent):void {
 function on_pointerdown(e:PointerEvent):void {
     if (!panel_el.value || panel_el.value.contains(e.target as Node)) return
     if (is_inside_coloris_popup(e.target)) return
+    if (modal_over_picker()) return
     close()
 }
 

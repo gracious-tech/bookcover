@@ -578,10 +578,12 @@ describe('background suggestions', () => {
 })
 
 
-describe('host browsing', () => {
+describe('image collection', () => {
+
+    const CHOOSER = {url: 'https://images.example/chooser/'}
 
     /** An embedded widget past init, with a form attached and a vector background showing */
-    async function start(init:Record<string, unknown> = {bg_browse_label: 'Discover'}){
+    async function start(init:Record<string, unknown> = {bg_collection: CHOOSER}){
         const loaded = await load()
         void loaded.wait_for_embed_init()
         send({type: 'init', ...init})
@@ -592,50 +594,106 @@ describe('host browsing', () => {
         return {...loaded, form}
     }
 
-    it('offers the button only with a non-blank label', async () => {
-        expect((await start()).bg_browse_label.value).toBe('Discover')
-        expect((await start({})).bg_browse_label.value).toBeNull()
-        expect((await start({bg_browse_label: '  '})).bg_browse_label.value).toBeNull()
-        expect((await start({bg_browse_label: 7})).bg_browse_label.value).toBeNull()
+    it('keeps the host\'s well-formed chooser settings, dropping the rest', async () => {
+        expect((await start()).bg_collection.value).toEqual(CHOOSER)
+        const full = {...CHOOSER, passage: 'John 3', current: {collection_id: 'a', image_id: 'b'}}
+        expect((await start({bg_collection: full})).bg_collection.value).toEqual(full)
+        expect((await start({bg_collection: {...CHOOSER, passage: 7, current: {image_id: 'b'}}}))
+            .bg_collection.value).toEqual(CHOOSER)
+        expect((await start({bg_collection: {url: 'javascript:alert(1)'}})).bg_collection.value)
+            .toEqual({})
+        expect((await start({bg_collection: {url: 'not a url'}})).bg_collection.value).toEqual({})
+        expect((await start({})).bg_collection.value).toBeNull()
     })
 
-    it('asks the host and adopts the File it answers with as a user upload', async () => {
-        const {form, request_bg_browse, bg_image_is_user_upload, adopted_bg_suggestion_id} =
-            await start()
-        request_bg_browse()
-        expect(posted).toEqual([{msg: {type: 'bg_browse_requested'}, origin: HOST}])
+    it('fetches a clicked image itself when the host sent no settings', async () => {
+        const fetch = vi.fn(async () => new Response(new Blob([new Uint8Array([1, 2])])))
+        vi.stubGlobal('fetch', fetch)
+        const {form, select_bg_collection_image, pending_collection_key} = await start({})
+        select_bg_collection_image('wildbible', 'mrk_4:39')
+        expect(posted).toEqual([])
+        await vi.waitFor(() => expect(form.bg_image).not.toBeNull())
+        expect(fetch).toHaveBeenCalledWith(
+            'https://collection.images.freely.giving/wildbible/mrk_4:39/full.jpg')
+        expect(form.bg_image?.name).toBe('mrk_4:39.jpg')
+        expect(form.bg_vector_id).toBeNull()
+        expect(pending_collection_key.value).toBeNull()
+    })
+
+    it('refuses ids that could leave their place in the URL, fetching nothing', async () => {
+        const fetch = vi.fn()
+        vi.stubGlobal('fetch', fetch)
+        const {form, select_bg_collection_image, failed_collection_key} = await start({})
+        select_bg_collection_image('..', 'x_1')
+        select_bg_collection_image('wildbible', '../../evil_1')
+        await vi.waitFor(() => expect(failed_collection_key.value).not.toBeNull())
+        expect(fetch).not.toHaveBeenCalled()
+        expect(form.bg_vector_id).toBe('boat')
+    })
+
+    it('asks the host for a clicked image and adopts the File as a user upload', async () => {
+        const {form, select_bg_collection_image, pending_collection_key, bg_image_is_user_upload,
+            adopted_bg_suggestion_id} = await start()
+        select_bg_collection_image('wildbible', 'mrk_4:39')
+        expect(posted).toEqual([{msg: {type: 'bg_collection_selected', collection_id: 'wildbible',
+            image_id: 'mrk_4:39'}, origin: HOST}])
+        expect(pending_collection_key.value).not.toBeNull()
         const file = new File([new Uint8Array([7])], 'chosen.jpg')
-        send({type: 'bg_browse_resolved', bg_image: file})
+        send({type: 'bg_collection_resolved', collection_id: 'wildbible', image_id: 'mrk_4:39',
+            bg_image: file})
         expect(form.bg_image).toBe(file)
         expect(form.bg_image_builtin).toBeNull()
         expect(form.bg_vector_id).toBeNull()
         expect(bg_image_is_user_upload.value).toBe(true)
         expect(adopted_bg_suggestion_id.value).toBeNull()
+        expect(pending_collection_key.value).toBeNull()
     })
 
-    it('leaves the background alone when the user picks nothing', async () => {
-        const {form, request_bg_browse} = await start()
-        request_bg_browse()
-        send({type: 'bg_browse_resolved', bg_image: null})
+    it('applies only the latest click\'s answer, and none unasked', async () => {
+        const {form, select_bg_collection_image} = await start()
+        send({type: 'bg_collection_resolved', collection_id: 'a', image_id: 'x_1',
+            bg_image: new File([], 'unasked.jpg')})
         expect(form.bg_image).toBeNull()
+        select_bg_collection_image('a', 'x_1')
+        select_bg_collection_image('a', 'x_2')
+        send({type: 'bg_collection_resolved', collection_id: 'a', image_id: 'x_1',
+            bg_image: new File([], 'stale.jpg')})
+        expect(form.bg_image).toBeNull()
+        const second = new File([], 'second.jpg')
+        send({type: 'bg_collection_resolved', collection_id: 'a', image_id: 'x_2',
+            bg_image: second})
+        expect(form.bg_image).toBe(second)
+    })
+
+    it('marks the image failed when the host answers null, keeping the background', async () => {
+        const {form, select_bg_collection_image, pending_collection_key, failed_collection_key} =
+            await start()
+        select_bg_collection_image('a', 'x_1')
+        send({type: 'bg_collection_resolved', collection_id: 'a', image_id: 'x_1',
+            bg_image: null})
+        expect(pending_collection_key.value).toBeNull()
+        expect(failed_collection_key.value).not.toBeNull()
         expect(form.bg_vector_id).toBe('boat')
     })
 
-    it('applies only the first answer to a request, and none unasked', async () => {
-        const {form, request_bg_browse} = await start()
-        send({type: 'bg_browse_resolved', bg_image: new File([], 'unasked.jpg')})
+    it('supersedes a pending suggestion, and is superseded by one', async () => {
+        const {form, select_bg_collection_image, select_bg_suggestion} =
+            await start({bg_collection: CHOOSER, bg_suggestions: [{id: 's1', url: 'https://h/1.jpg'}]})
+        select_bg_suggestion('s1')
+        select_bg_collection_image('a', 'x_1')
+        send({type: 'bg_suggestion_resolved', id: 's1', bg_image: new File([], 'suggested.jpg')})
         expect(form.bg_image).toBeNull()
-        request_bg_browse()
-        const first = new File([], 'first.jpg')
-        send({type: 'bg_browse_resolved', bg_image: first})
-        send({type: 'bg_browse_resolved', bg_image: new File([], 'second.jpg')})
-        expect(form.bg_image).toBe(first)
+        select_bg_suggestion('s1')
+        send({type: 'bg_collection_resolved', collection_id: 'a', image_id: 'x_1',
+            bg_image: new File([], 'chosen.jpg')})
+        expect(form.bg_image).toBeNull()
     })
 
     it('ignores answers from any origin but the init one', async () => {
-        const {form, request_bg_browse} = await start()
-        request_bg_browse()
-        send({type: 'bg_browse_resolved', bg_image: new File([], 'x.jpg')}, 'https://evil.example')
+        const {form, select_bg_collection_image} = await start()
+        select_bg_collection_image('a', 'x_1')
+        send({type: 'bg_collection_resolved', collection_id: 'a', image_id: 'x_1',
+            bg_image: new File([], 'x.jpg')}, 'https://evil.example')
         expect(form.bg_image).toBeNull()
     })
 })

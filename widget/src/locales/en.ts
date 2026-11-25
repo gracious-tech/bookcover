@@ -20,6 +20,8 @@ const en = {
         cancel: 'Cancel',
         // generic dialog confirm/dismiss button — sidebar picker dialogs (background/pattern/icon)
         done: 'Done',
+        // button to retry loading something that failed to load
+        try_again: 'Try again',
         generating_preview: 'Generating preview…',
         // ColorSwatch/ColorPicker clear-selection icon button
         clear_color_aria: 'Clear color',
@@ -64,13 +66,21 @@ const en = {
         choose_suggested_aria: 'Choose suggested background',
         // heading for the embedding app's own suggested images, above the built-in photos
         recent_label: 'Recent images',
-        // shown when the embedding app fails to hand over a suggested image
+        // shown when a suggested image from the embedding app, or one picked in the "Bible" tab,
+        // fails to load
         suggestion_failed: 'Could not load that image',
-        // heading for the photos section inside the background image picker dialog
+        // shown in place of the gallery of Bible illustrations (the "Bible" tab of the background
+        // image picker dialog) when it doesn't load, above a "Try again" button
+        collection_load_failed: "The pictures couldn't be loaded. Check your connection and try again.",
+        // tab of the background image picker dialog holding the photos, and their heading when
+        // they follow the embedding app's suggested images
         photos_label: 'Photos',
-        // heading for the drawn (vector) background designs in the same dialog
+        // tab of the same dialog holding the drawn (vector) background designs
         designs_label: 'Illustrations',
-        // shown under the "Illustrations" heading in the background image picker dialog
+        // tab of the same dialog holding a gallery of Bible illustrations (pictures of Bible
+        // scenes) to browse [max 12]
+        bible_label: 'Bible',
+        // shown at the top of the "Illustrations" tab in the background image picker dialog
         vector_color_note: 'Vector illustrations use your chosen background color',
         // title of the background image picker dialog
         image_dialog_title: 'Choose a background',

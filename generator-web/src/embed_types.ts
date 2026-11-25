@@ -59,6 +59,24 @@ export interface BgSuggestion {
     label?: string
 }
 
+/** The background picker always has a "Bible" tab: the Freely image collection's chooser
+ *  (images.freely.giving/chooser), where each image the user clicks is applied at once, so they
+ *  can try one after another without leaving the picker. By default the widget fetches the
+ *  clicked image itself. A host that sends this takes that over: it is asked for each image with
+ *  'bg_collection_selected' and answers with its bytes, so it can recognise the image later (to
+ *  credit it, say). The chooser's ids reach the host unchecked, so it validates them and builds
+ *  the image's URL itself. Malformed fields are dropped */
+export interface BgCollection {
+    // The chooser's address, in place of the production one (a local chooser in development,
+    // say). The widget adds its own ?locale and ?theme, and accepts messages only from this
+    // URL's origin. Must be http(s)
+    url?: string
+    // A passage to start the chooser's search from (e.g. "John 3:16-21")
+    passage?: string
+    // The collection image the cover uses now, highlighted and shown first
+    current?: {collection_id: string, image_id: string} | null
+}
+
 /** Host -> widget, answered to the widget's 'ready' message */
 export interface InitMessage {
     type: 'init'
@@ -104,12 +122,9 @@ export interface InitMessage {
     // empty leaves the background picker exactly as it is by default. Expect a short list
     // (the number of covers one user has made); entries that aren't {id, url} are dropped
     bg_suggestions?: BgSuggestion[]
-    /** Offer a button that hands picking a background to the host, labelled with this text,
-     *  which the host supplies already localised (e.g. "Discover"). Typically the host opens
-     *  an image library of its own over the widget. Clicking posts 'bg_browse_requested'; the
-     *  host answers 'bg_browse_resolved' once the user has picked or given up. Absent or empty
-     *  leaves the button out. See HostMessage for how the answer is applied */
-    bg_browse_label?: string
+    // Take over fetching the images clicked in the background picker's "Bible" tab, and set
+    // where its chooser starts — see BgCollection. Absent, the widget fetches them itself
+    bg_collection?: BgCollection
     // UI language as a BCP 47 tag, the way browsers give it ('fr', 'zh-TW', 'pt-PT'). Matched
     // like a browser preference: script first (zh-TW and zh-Hant both get Traditional Chinese),
     // then the language alone (pt-PT gets Brazilian Portuguese). A plain string, not a union,
@@ -148,17 +163,16 @@ export interface InitMessage {
  *  the background". A host that never answers is treated the same way after a short timeout, so
  *  not answering is a safe way to decline.
  *
- *  'bg_browse_resolved' answers a 'bg_browse_requested'. A File is adopted through the UPLOAD
- *  path, exactly like a resolved suggestion (no `bg_image_builtin`, byte-for-byte round trip),
- *  so a host that wants to recognise the image later hashes the bytes it sent. `bg_image: null`
- *  means the user picked nothing, and leaves the background as it was. Like a suggestion's
- *  answer it is a RESPONSE: one that arrives when no browse is pending is dropped, and only the
- *  first answer to a request counts. There's no timeout, since the user may take any time to
- *  pick, and a host that never answers simply leaves the background alone. */
+ *  'bg_collection_resolved' answers a 'bg_collection_selected' the same way, echoing its ids:
+ *  only the latest selection's answer is applied, null (or no answer in time) means it failed,
+ *  and the File is adopted through the UPLOAD path (no `bg_image_builtin`, byte-for-byte round
+ *  trip), so a host that wants to recognise the image later — to credit it, say — hashes the
+ *  bytes it sent. */
 export type HostMessage =
     | InitMessage
     | {type: 'bg_suggestion_resolved', id: string, bg_image: File | null}
-    | {type: 'bg_browse_resolved', bg_image: File | null}
+    | {type: 'bg_collection_resolved', collection_id: string, image_id: string,
+        bg_image: File | null}
 
 /** Widget -> host. `bg_image` and `bg_image_builtin` ride on every data/finished message
  *  (cloning a File is cheap), at most one of them non-null;
@@ -192,9 +206,9 @@ export type HostMessage =
  *  in InitMessage, carrying that suggestion's id verbatim. The host answers with
  *  'bg_suggestion_resolved'.
  *
- *  'bg_browse_requested' asks the host to let the user pick a background its own way, after
- *  the user clicked the button InitMessage.bg_browse_label offered. The host answers with
- *  'bg_browse_resolved'.
+ *  'bg_collection_selected' asks the host for the image the user clicked in the
+ *  InitMessage.bg_collection chooser, by the ids the chooser gave — untrusted, so check them
+ *  before building a URL from them. The host answers with 'bg_collection_resolved'.
  *
  *  'error' relays an unexpected widget failure, since a cross-origin host can't observe the
  *  iframe's errors itself. It is purely informational — it never stands in for 'cancelled' or
@@ -215,5 +229,5 @@ export type WidgetMessage =
         bg_image_builtin: string | null, custom_fonts: CustomFont[]}
     | {type: 'cancelled'}
     | {type: 'bg_suggestion_selected', id: string}
-    | {type: 'bg_browse_requested'}
+    | {type: 'bg_collection_selected', collection_id: string, image_id: string}
     | {type: 'error', message: string, build: string | null}

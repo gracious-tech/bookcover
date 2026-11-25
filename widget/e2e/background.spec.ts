@@ -8,10 +8,11 @@ import {DEFAULT_DESIGN, watch, open_widget, print_svg, wait_for_new_cover, repo_
 // A built-in photo, by its published filename (the ID — see services/backgrounds.ts)
 const BUILTIN = 'beach.jpg'
 
-/** Open the background picker dialog */
-async function open_bg_picker(page:Page):Promise<void> {
+/** Open the background picker dialog on one of its tabs */
+async function open_bg_picker(page:Page, tab:'Photos' | 'Illustrations'):Promise<void> {
     await page.getByRole('button', {name: 'Choose suggested background'}).first().click()
     await expect(page.getByRole('heading', {name: 'Choose a background'})).toBeVisible()
+    await page.getByRole('tab', {name: tab}).click()
 }
 
 /** Close whichever sidebar picker dialog is open */
@@ -134,7 +135,7 @@ test('picking another vector design loads just that design and renders it', asyn
     const log = watch(page)
     await open_widget(page)
     const before = await print_svg(page)
-    await open_bg_picker(page)
+    await open_bg_picker(page, 'Illustrations')
     const other = page.locator(`[data-vector-id]:not([data-vector-id="${DEFAULT_DESIGN}"])`).first()
     const id = await other.getAttribute('data-vector-id') ?? ''
     await other.click()
@@ -148,7 +149,7 @@ test('a built-in photo renders from its preview copy, never the original', async
     const log = watch(page)
     await open_widget(page)
     const before = await print_svg(page)
-    await open_bg_picker(page)
+    await open_bg_picker(page, 'Photos')
     await page.locator(`[data-bg-builtin="${BUILTIN}"]`).click()
     await close_picker(page)
     await wait_for_new_cover(page, before)
@@ -162,7 +163,7 @@ test('a built-in photo renders from its preview copy, never the original', async
 test('a photo offers coverage positions, and removing it hides them', async ({page}) => {
     await open_widget(page)
     let svg = await print_svg(page)
-    await open_bg_picker(page)
+    await open_bg_picker(page, 'Photos')
     await page.locator(`[data-bg-builtin="${BUILTIN}"]`).click()
     await close_picker(page)
     svg = await wait_for_new_cover(page, svg)
@@ -181,7 +182,7 @@ test('a photo offers coverage positions, and removing it hides them', async ({pa
 test('a two-thirds photo offers a shaped top edge with lines, and only there', async ({page}) => {
     await open_widget(page)
     let svg = await print_svg(page)
-    await open_bg_picker(page)
+    await open_bg_picker(page, 'Photos')
     await page.locator(`[data-bg-builtin="${BUILTIN}"]`).click()
     await close_picker(page)
     svg = await wait_for_new_cover(page, svg)
@@ -221,7 +222,7 @@ test('a two-thirds photo offers a shaped top edge with lines, and only there', a
 test('a featured photo\'s edges can be rounded, painted or torn', async ({page}) => {
     await open_widget(page)
     let svg = await print_svg(page)
-    await open_bg_picker(page)
+    await open_bg_picker(page, 'Photos')
     await page.locator(`[data-bg-builtin="${BUILTIN}"]`).click()
     await close_picker(page)
     svg = await wait_for_new_cover(page, svg)
@@ -429,12 +430,6 @@ test('a Paste the browser refuses points to Ctrl+V instead of failing silently',
     const message = page.getByText("Can't read the clipboard.", {exact: false})
     await expect(message).toBeVisible()
 
-    // The picker dialog covers the sidebar, so its own Paste button says so beside itself
-    await open_bg_picker(page)
-    await page.getByRole('button', {name: 'Paste', exact: true}).last().click()
-    await expect(message.last()).toBeVisible()
-    await close_picker(page)
-
     // Ctrl+V, which needs no permission, still works and clears the message
     await paste_image(page, repo_file(`assets/backgrounds/${BUILTIN}`).toString('base64'))
     await expect(page.getByRole('img', {name: 'Current background'})).toHaveAttribute('src', /^blob:/)
@@ -468,7 +463,7 @@ test('a picker closes on Escape and on a click outside it', async ({page}) => {
 test('the background colour can be set from inside the picker without closing it', async ({page}) => {
     await open_widget(page)
     const before = await print_svg(page)
-    await open_bg_picker(page)
+    await open_bg_picker(page, 'Illustrations')
     const heading = page.getByRole('heading', {name: 'Choose a background'})
     const panel = heading.locator('../../..')
     await panel.locator('input[data-coloris]').click()

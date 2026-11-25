@@ -54,6 +54,7 @@ test('a typst wasm that fails to load says so instead of a cover', async ({page}
 test('shows a thumbnail for every vector background in the picker', async ({page}) => {
     await open_widget(page)
     await page.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await page.getByRole('tab', {name: 'Illustrations'}).click()
     // Only the picker grid's buttons carry data-vector-id
     const thumbnails = page.locator('[data-vector-id]')
     await expect(thumbnails.first()).toBeVisible()

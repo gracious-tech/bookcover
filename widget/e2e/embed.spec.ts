@@ -28,8 +28,9 @@ interface HostConfig {
     seed_font?:{family:string, style:'serif' | 'sans'}
     // How to answer 'bg_suggestion_selected': with /fixture.jpg, with null, or not at all
     resolve?:'file' | 'null' | 'never'
-    // How to answer 'bg_browse_requested': with /fixture.jpg, or with null (nothing picked)
-    browse?:'file' | 'null'
+    // How to answer 'bg_collection_selected': with /fixture.jpg, with the low-resolution
+    // /thumb.jpg, or with null (it failed)
+    collection?:'file' | 'thumb' | 'null'
     // Answer 'ready' only after this long, as a busy host page or slow device would
     init_delay_ms?:number
 }
@@ -92,15 +93,34 @@ window.addEventListener('message', async event => {
             bg_image: await fixture('fixture.jpg', 'image/jpeg')})
     if (msg.type === 'bg_suggestion_selected' && CONFIG.resolve === 'null')
         window.post({type: 'bg_suggestion_resolved', id: msg.id, bg_image: null})
-    if (msg.type === 'bg_browse_requested')
-        window.post({type: 'bg_browse_resolved',
-            bg_image: CONFIG.browse === 'file' ? await fixture('fixture.jpg', 'image/jpeg') : null})
+    if (msg.type === 'bg_collection_selected')
+        window.post({type: 'bg_collection_resolved', collection_id: msg.collection_id,
+            image_id: msg.image_id,
+            bg_image: CONFIG.collection === 'null' ? null : CONFIG.collection === 'thumb'
+                ? await fixture('thumb.jpg', 'image/jpeg') : await fixture('fixture.jpg', 'image/jpeg')})
 })
 
 frame.src = WIDGET + '/'
 document.body.append(frame)
 </script></body></html>`
 }
+
+/** A stand-in for the image collection's chooser, served by the host: it speaks the chooser's
+ *  embed protocol, shows the config it was sent and the URL it was loaded at, and offers one image */
+const CHOOSER_HTML = `<!doctype html>
+<html><head><meta charset="utf-8"><title>Chooser</title></head><body>
+<p id="url"></p><p id="config"></p>
+<button id="pick">Stilling the storm</button>
+<script>
+document.getElementById('url').textContent = location.search
+window.addEventListener('message', event => {
+    if (event.data?.type === 'freely-chooser-config')
+        document.getElementById('config').textContent = 'passage: ' + event.data.passage
+})
+document.getElementById('pick').onclick = () => window.parent.postMessage(
+    {type: 'freely-image-chosen', collection_id: 'wildbible', image_id: 'mrk_4:39'}, '*')
+window.parent.postMessage({type: 'freely-chooser-ready'}, '*')
+</script></body></html>`
 
 /** Serve the fake host and its fixtures, open it, and wait for the embedded cover to render */
 async function open_host(page:Page, config:HostConfig):Promise<FrameLocator> {
@@ -113,6 +133,8 @@ async function open_host(page:Page, config:HostConfig):Promise<FrameLocator> {
         if (path === '/thumb.jpg')
             return route.fulfill({contentType: 'image/jpeg',
                 body: repo_file('assets/backgrounds/thumbnails/beach.jpg')})
+        if (path === '/chooser/')
+            return route.fulfill({contentType: 'text/html', body: CHOOSER_HTML})
         if (path === '/font.ttf')
             return route.fulfill({contentType: 'font/ttf', body: repo_file(SEED_FONT)})
         return route.fulfill({status: 404})
@@ -307,34 +329,93 @@ test('a host that fails a suggestion leaves the background alone and says so', a
     await expect(frame.getByRole('img', {name: 'Current background'})).toHaveCount(0)
 })
 
-test("a host's browse button asks the host, and adopts the image it answers with", async ({page}) => {
+test("a host's image collection is a tab of the picker, and each image clicked there applies at once", async ({page}) => {
     const frame = await open_host(page, {
-        init: {preset: {title1: 'Browsed'}, bg_browse_label: 'Discover'},
-        browse: 'file',
+        init: {preset: {title1: 'Collected'}, bg_collection: {url: `${HOST}/chooser/`,
+            passage: 'Mark 4:35-41'}},
+        collection: 'file',
     })
     const svg = await print_svg(frame)
-    // Offered in the background picker, which it closes
     await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
-    await expect(frame.getByText('Choose a background', {exact: true})).toBeVisible()
-    await frame.getByRole('button', {name: 'Discover', exact: true}).click()
-    await expect(frame.getByText('Choose a background', {exact: true})).toHaveCount(0)
+    await frame.getByRole('tab', {name: 'Bible'}).click()
 
-    expect(await next_message(page, 'bg_browse_requested')).toEqual({type: 'bg_browse_requested'})
+    // The chooser gets the widget's language and the host's passage
+    const chooser = frame.frameLocator('iframe[title="Bible"]')
+    await expect(chooser.locator('#url')).toContainText('locale=en')
+    await expect(chooser.locator('#config')).toHaveText('passage: Mark 4:35-41')
+    await chooser.getByRole('button', {name: 'Stilling the storm'}).click()
+
+    expect(await next_message(page, 'bg_collection_selected')).toEqual(
+        {type: 'bg_collection_selected', collection_id: 'wildbible', image_id: 'mrk_4:39'})
     await wait_for_new_cover(frame, svg)
     await expect.poll(async () => (await received(page, 'data')).at(-1)?.msg['bg_image'])
         .toMatchObject({file: 'fixture.jpg'})
-    expect((await received(page, 'data')).at(-1)!.msg['bg_image_builtin']).toBeNull()
+    // The picker stays open for trying another
+    await expect(frame.getByText('Choose a background', {exact: true})).toBeVisible()
 })
 
-test("a host's browse button that picks nothing leaves the background alone", async ({page}) => {
+test("a host that fails a collection image leaves the background alone and says so", async ({page}) => {
     const frame = await open_host(page, {
-        init: {preset: {title1: 'Browsed'}, bg_browse_label: 'Discover'},
-        browse: 'null',
+        init: {preset: {title1: 'Collected'}, bg_collection: {url: `${HOST}/chooser/`}},
+        collection: 'null',
     })
     await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
-    await frame.getByRole('button', {name: 'Discover', exact: true}).click()
-    await next_message(page, 'bg_browse_requested')
+    await frame.getByRole('tab', {name: 'Bible'}).click()
+    await frame.frameLocator('iframe[title="Bible"]')
+        .getByRole('button', {name: 'Stilling the storm'}).click()
+    await expect(frame.getByText('Could not load that image')).toBeVisible()
     await expect(frame.getByRole('img', {name: 'Current background'})).toHaveCount(0)
+})
+
+test('a low-resolution Bible image is warned about in the picker, without a popup that closes it', async ({page}) => {
+    const frame = await open_host(page, {
+        init: {preset: {title1: 'Collected'}, bg_collection: {url: `${HOST}/chooser/`}},
+        collection: 'thumb',
+    })
+    const heading = frame.getByText('Choose a background', {exact: true})
+    await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await frame.getByRole('tab', {name: 'Bible'}).click()
+    await frame.frameLocator('iframe[title="Bible"]')
+        .getByRole('button', {name: 'Stilling the storm'}).click()
+
+    // The picker's footer says so (the sidebar's copy is behind the picker), and no dialog
+    // interrupts
+    const warning = frame.getByRole('button', {name: 'Very low resolution - should change'}).last()
+    await expect(warning).toBeVisible()
+    await expect(frame.getByText('Very low resolution image')).toHaveCount(0)
+
+    // The details open from the warning, and dismissing them leaves the picker open
+    await warning.click()
+    await expect(frame.getByText('Very low resolution image')).toBeVisible()
+    await frame.getByRole('button', {name: 'Understood'}).click()
+    await expect(frame.getByText('Very low resolution image')).toHaveCount(0)
+    await expect(heading).toBeVisible()
+})
+
+test('without chooser settings from the host, the widget fetches a Bible image itself', async ({page}) => {
+    // The production chooser and collection, stood in for
+    await page.route('https://images.freely.giving/chooser/**', route =>
+        route.fulfill({contentType: 'text/html', body: CHOOSER_HTML}))
+    const fetched:string[] = []
+    await page.route('https://collection.images.freely.giving/**', route => {
+        fetched.push(route.request().url())
+        return route.fulfill({contentType: 'image/jpeg',
+            headers: {'access-control-allow-origin': '*'},
+            body: repo_file('assets/backgrounds/beach.jpg')})
+    })
+    const frame = await open_host(page, {init: {preset: {title1: 'Plain'}}})
+    const svg = await print_svg(frame)
+    await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await expect(frame.getByRole('tab')).toHaveText(['Photos', 'Illustrations', 'Bible'])
+    await frame.getByRole('tab', {name: 'Bible'}).click()
+    await frame.frameLocator('iframe[title="Bible"]')
+        .getByRole('button', {name: 'Stilling the storm'}).click()
+
+    await wait_for_new_cover(frame, svg)
+    expect(fetched).toEqual(['https://collection.images.freely.giving/wildbible/mrk_4:39/full.jpg'])
+    expect(await received(page, 'bg_collection_selected')).toEqual([])
+    await expect.poll(async () => (await received(page, 'data')).at(-1)?.msg['bg_image'])
+        .toMatchObject({file: 'mrk_4:39.jpg'})
 })
 
 test('only the first init is honoured', async ({page}) => {

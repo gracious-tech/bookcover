@@ -7,12 +7,15 @@
 // doc comment for the send policy.
 
 import {ref, watch, toRaw, nextTick} from 'vue'
+import type {Ref} from 'vue'
 import {warn_unknown, make_blank_form_values, upgrade_record} from 'bookcover-web'
-import type {EmbedFormState, HostMessage, WidgetMessage, BgSuggestion} from 'bookcover-web'
+import type {EmbedFormState, HostMessage, WidgetMessage, BgSuggestion, BgCollection}
+    from 'bookcover-web'
 import type {CustomFont} from 'typst-fonts'
 import type {FormState} from './form_state'
 import {add_custom_fonts, custom_font_families} from './fonts'
 import {adopt_bg_image, is_builtin_bg} from './services/backgrounds'
+import {fetch_collection_image} from './services/collection'
 import {debounce} from './svg_utils'
 import {set_error_report_origin} from './error_report'
 import {resolve_initial_locale} from './i18n'
@@ -59,6 +62,89 @@ function post(msg:WidgetMessage):void {
 }
 
 
+// IMAGES FROM THE HOST — background images the widget asks the host for by key, the host
+// answering with the image's bytes: a suggestion (by its id) or an image picked in the host's
+// collection chooser (by its ids). Only the latest request of all is pending, so a slow answer
+// can never overwrite a later choice, and an answer that never comes is a failure
+
+/** One kind of image asked of the host: the key awaiting an answer, the key whose last answer
+ *  failed (for a quiet inline error), and how to ask and to take the answer */
+interface HostImageRequests {
+    pending:Ref<string | null>
+    failed:Ref<string | null>
+    request:(key:string) => void
+    resolve:(key:string, file:File | null) => void
+    // Drop the pending request without marking it failed, as when another kind supersedes it
+    drop:() => void
+}
+
+// Every kind, so a request of one supersedes any other's
+const host_image_kinds:HostImageRequests[] = []
+
+/** Requests of one kind: `ask` posts the host the request for a key, `suggestion` says whether
+ *  the key is a suggestion id (for adopt_bg_image's tile highlight) */
+function host_image_requests(ask:(key:string) => void, timeout_ms:number, suggestion:boolean)
+        :HostImageRequests {
+    const pending = ref<string | null>(null)
+    const failed = ref<string | null>(null)
+    let timer:ReturnType<typeof setTimeout> | null = null
+
+    const clear_timer = ():void => {
+        if (timer !== null) {
+            clearTimeout(timer)
+            timer = null
+        }
+    }
+
+    // An explicit null answer and the timeout are deliberately indistinguishable to the user
+    const fail = ():void => {
+        clear_timer()
+        if (pending.value === null)
+            return
+        failed.value = pending.value
+        pending.value = null
+    }
+
+    const drop = ():void => {
+        clear_timer()
+        pending.value = null
+    }
+
+    const request = (key:string):void => {
+        for (const kind of host_image_kinds)
+            kind.drop()
+        pending.value = key
+        failed.value = null
+        ask(key)
+        timer = setTimeout(fail, timeout_ms)
+    }
+
+    const resolve = (key:string, file:File | null):void => {
+        if (key !== pending.value)
+            return
+        // A null image means this request failed — never "clear the background". An answer with
+        // no form to put it on is treated the same way, though the user can't click an image
+        // before the app has mounted
+        if (!file || !current_form) {
+            fail()
+            return
+        }
+        clear_timer()
+        pending.value = null
+        failed.value = null
+        // Adopted as an upload, not a built-in: bg_image_builtin stays null and the image gets no
+        // published region metadata. user_upload arms the low-resolution check, whose verdict
+        // can differ from the other cover's when this book is a different trim size
+        adopt_bg_image(current_form, {file}, {...(suggestion ? {suggestion: key} : {}),
+            user_upload: true})
+    }
+
+    const kind = {pending, failed, request, resolve, drop}
+    host_image_kinds.push(kind)
+    return kind
+}
+
+
 // BACKGROUND SUGGESTIONS — candidate images the host offers alongside the built-ins. The widget
 // only ever holds {id, url, label}; picking one asks the host to resolve the actual bytes. See
 // BgSuggestion in generator-web's embed_types.ts for the trust boundary
@@ -66,93 +152,74 @@ function post(msg:WidgetMessage):void {
 // Validated suggestions from the init message, in the host's order (empty = feature off)
 export const bg_suggestions = ref<BgSuggestion[]>([])
 
-// Suggestion currently awaiting bytes from the host, or null — at most one at a time
-export const pending_suggestion_id = ref<string | null>(null)
+const suggestion_requests = host_image_requests(
+    id => post({type: 'bg_suggestion_selected', id}), 15 * 1000, true)
 
-// Suggestion whose last resolution failed or timed out, for a quiet inline error on that tile
-export const failed_suggestion_id = ref<string | null>(null)
+// Suggestion awaiting bytes from the host, and the one whose last resolution failed or timed out
+export const pending_suggestion_id = suggestion_requests.pending
+export const failed_suggestion_id = suggestion_requests.failed
 
-// How long to wait for the host to answer before giving up on a selection
-const SUGGESTION_TIMEOUT_MS = 15000
+/** Ask the host for the bytes behind a suggestion the user clicked */
+export const select_bg_suggestion = suggestion_requests.request
 
-let suggestion_timer:ReturnType<typeof setTimeout> | null = null
 
-/** Drop the pending selection and mark its tile failed — shared by an explicit null resolution
- *  and by the timeout, which are deliberately indistinguishable to the user */
-function fail_pending_suggestion():void {
-    if (pending_suggestion_id.value === null)
-        return
-    failed_suggestion_id.value = pending_suggestion_id.value
-    pending_suggestion_id.value = null
-}
+// IMAGE COLLECTION — the Bible illustrations chooser, the background picker's "Bible" tab (see
+// services/collection.ts). An embedding host that sends InitMessage.bg_collection answers each
+// image clicked there (see BgCollection in generator-web's embed_types.ts); otherwise the widget
+// fetches the image itself
 
-/** Clear any armed timeout */
-function clear_suggestion_timer():void {
-    if (suggestion_timer !== null) {
-        clearTimeout(suggestion_timer)
-        suggestion_timer = null
-    }
-}
+// The host's settings for the chooser, validated, or null when the widget fetches images itself
+export const bg_collection = ref<BgCollection | null>(null)
 
-/** Ask the host for the bytes behind a suggestion the user clicked. A second click supersedes
- *  the first: only one id is ever pending, so the earlier answer is dropped when it arrives. */
-export function select_bg_suggestion(id:string):void {
-    clear_suggestion_timer()
-    pending_suggestion_id.value = id
-    failed_suggestion_id.value = null
-    post({type: 'bg_suggestion_selected', id})
-    suggestion_timer = setTimeout(() => {
-        suggestion_timer = null
-        fail_pending_suggestion()
-    }, SUGGESTION_TIMEOUT_MS)
-}
+// A collection image as a request key: its ids, which can't contain a newline
+const collection_key = (collection_id:string, image_id:string):string =>
+    `${collection_id}\n${image_id}`
 
-/** Apply the host's answer to a selection, ignoring anything that isn't the pending one */
-function on_suggestion_resolved(id:string, file:File | null):void {
-    if (id !== pending_suggestion_id.value)
-        return
-    clear_suggestion_timer()
-    // A null image means this resolution failed — never "clear the background". An answer with
-    // no form to put it on is treated the same way, though the user can't click a tile before
-    // the app has mounted
-    if (!file || !current_form) {
-        fail_pending_suggestion()
+// A full-size image can be slow to arrive, so it gets longer than a suggestion
+const collection_requests = host_image_requests(key => {
+    const [collection_id = '', image_id = ''] = key.split('\n')
+    if (bg_collection.value) {
+        post({type: 'bg_collection_selected', collection_id, image_id})
         return
     }
-    pending_suggestion_id.value = null
-    failed_suggestion_id.value = null
-    // Adopted as an upload, not a built-in: bg_image_builtin stays null and the image gets no
-    // published region metadata. user_upload arms the low-resolution check, whose verdict can
-    // differ from the other cover's when this book is a different trim size
-    adopt_bg_image(current_form, {file}, {suggestion: id, user_upload: true})
+    fetch_collection_image(collection_id, image_id).then(
+        file => collection_requests.resolve(key, file),
+        (error:unknown) => {
+            console.warn(error)
+            collection_requests.resolve(key, null)
+        })
+}, 60 * 1000, false)
+
+// Collection image on its way, and the one whose last request failed
+export const pending_collection_key = collection_requests.pending
+export const failed_collection_key = collection_requests.failed
+
+/** Fetch an image the user clicked in the collection chooser, by its ids, and adopt it */
+export function select_bg_collection_image(collection_id:string, image_id:string):void {
+    collection_requests.request(collection_key(collection_id, image_id))
 }
 
-
-// HOST BROWSING — a button that hands picking a background to the host (its own image library,
-// say). See InitMessage.bg_browse_label in generator-web's embed_types.ts
-
-// The button's label as the host localised it, or null when the host offers no browsing
-export const bg_browse_label = ref<string | null>(null)
-
-// Whether a browse request awaits the host's answer. Only then is an answer applied, and only
-// the first one
-let browse_pending = false
-
-/** Ask the host to let the user pick a background its own way. Asking again while a request is
- *  pending just asks again: the host answers whichever it is showing */
-export function request_bg_browse():void {
-    browse_pending = true
-    post({type: 'bg_browse_requested'})
-}
-
-/** Apply the host's answer to a browse request. A File is adopted as an upload; null means the
- *  user picked nothing, so the background is left alone */
-function on_browse_resolved(file:File | null):void {
-    if (!browse_pending)
-        return
-    browse_pending = false
-    if (file && current_form)
-        adopt_bg_image(current_form, {file}, {user_upload: true})
+/** The host's chooser settings, keeping only the well-formed fields (an address must be
+ *  http(s)), or null when it sent none */
+function valid_collection(value:unknown):BgCollection | null {
+    if (!value || typeof value !== 'object')
+        return null
+    const given = value as Partial<BgCollection>
+    let url:URL | null = null
+    try {
+        url = typeof given.url === 'string' ? new URL(given.url) : null
+    }
+    catch {
+        url = null
+    }
+    const current = given.current
+    return {
+        ...(url && ['http:', 'https:'].includes(url.protocol) ? {url: url.toString()} : {}),
+        ...(typeof given.passage === 'string' && given.passage ? {passage: given.passage} : {}),
+        ...(current && typeof current.collection_id === 'string'
+            && typeof current.image_id === 'string'
+            ? {current: {collection_id: current.collection_id, image_id: current.image_id}} : {}),
+    }
 }
 
 /** Keep only well-formed suggestions — a host sending junk loses those tiles, not the widget */
@@ -291,8 +358,7 @@ function on_init(msg:Extract<HostMessage, {type: 'init'}>):void {
     if (msg.custom_fonts) pending_fonts = msg.custom_fonts
     // Suggestions are just offers — they don't seed the form, so embed_seeded ignores them
     bg_suggestions.value = valid_suggestions(msg.bg_suggestions)
-    bg_browse_label.value = typeof msg.bg_browse_label === 'string' && msg.bg_browse_label.trim()
-        ? msg.bg_browse_label.trim() : null
+    bg_collection.value = valid_collection(msg.bg_collection)
     // Render-only, so it neither seeds the form nor waits for one
     set_typst_substitutions(valid_substitutions(msg.typst_substitutions))
     if (msg.preset || msg.bg_image !== undefined || msg.bg_image_builtin) embed_seeded.value = true
@@ -375,10 +441,13 @@ export function wait_for_embed_init():Promise<void> {
             if (!init_received || event.origin !== parent_origin)
                 return
 
+            const file = 'bg_image' in msg && msg.bg_image instanceof File
+                ? msg.bg_image : null
             if (msg.type === 'bg_suggestion_resolved')
-                on_suggestion_resolved(msg.id, msg.bg_image)
-            else if (msg.type === 'bg_browse_resolved')
-                on_browse_resolved(msg.bg_image instanceof File ? msg.bg_image : null)
+                suggestion_requests.resolve(msg.id, file)
+            else if (msg.type === 'bg_collection_resolved')
+                collection_requests.resolve(collection_key(String(msg.collection_id),
+                    String(msg.image_id)), file)
         })
 
         setTimeout(finish, 300)
@@ -389,12 +458,12 @@ export function wait_for_embed_init():Promise<void> {
 /** Apply any preset captured by wait_for_embed_init and start reporting live form changes back
  *  to the parent. Call once from App.vue's setup, after the reactive form is created. */
 export function init_embed(form:FormState):void {
+    // Held for images that arrive after mount — from the host, or a collection image the widget
+    // fetched itself, which it does standalone too. None can arrive before this, since the user
+    // has to click an image to ask for one
+    current_form = form
     if (!embedded)
         return
-
-    // Held for messages that arrive after mount — a suggestion can't be resolved before this,
-    // since the user has to click a tile to ask for one
-    current_form = form
 
     apply_preset(form)
     set_baseline(form)
