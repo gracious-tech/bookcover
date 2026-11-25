@@ -77,7 +77,7 @@ div(class="flex flex-col gap-1")
         div(class="flex flex-col gap-4")
             //- The embedding host's own image library, which it opens over the widget
             div(v-if="bg_browse_label")
-                UButton(type="button" color="neutral" variant="outline" icon="material-symbols:photo-library-outline" @click="browse_host_images") {{ bg_browse_label }}
+                UButton(type="button" color="primary" variant="solid" icon="material-symbols:photo-library-outline" @click="browse_host_images") {{ bg_browse_label }}
 
             //- Host-supplied suggestions — images the embedding app offers (typically ones the
             //- user already used on their other covers). The url is a thumbnail source only;

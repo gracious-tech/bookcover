@@ -581,7 +581,7 @@ describe('background suggestions', () => {
 describe('host browsing', () => {
 
     /** An embedded widget past init, with a form attached and a vector background showing */
-    async function start(init:Record<string, unknown> = {bg_browse_label: 'Bible images'}){
+    async function start(init:Record<string, unknown> = {bg_browse_label: 'Discover'}){
         const loaded = await load()
         void loaded.wait_for_embed_init()
         send({type: 'init', ...init})
@@ -593,7 +593,7 @@ describe('host browsing', () => {
     }
 
     it('offers the button only with a non-blank label', async () => {
-        expect((await start()).bg_browse_label.value).toBe('Bible images')
+        expect((await start()).bg_browse_label.value).toBe('Discover')
         expect((await start({})).bg_browse_label.value).toBeNull()
         expect((await start({bg_browse_label: '  '})).bg_browse_label.value).toBeNull()
         expect((await start({bg_browse_label: 7})).bg_browse_label.value).toBeNull()

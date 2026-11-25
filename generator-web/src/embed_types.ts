@@ -105,7 +105,7 @@ export interface InitMessage {
     // (the number of covers one user has made); entries that aren't {id, url} are dropped
     bg_suggestions?: BgSuggestion[]
     /** Offer a button that hands picking a background to the host, labelled with this text,
-     *  which the host supplies already localised (e.g. "Bible images"). Typically the host opens
+     *  which the host supplies already localised (e.g. "Discover"). Typically the host opens
      *  an image library of its own over the widget. Clicking posts 'bg_browse_requested'; the
      *  host answers 'bg_browse_resolved' once the user has picked or given up. Absent or empty
      *  leaves the button out. See HostMessage for how the answer is applied */
