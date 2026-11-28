@@ -77,6 +77,8 @@ const src = (() => {
     const url = new URL(base_url)
     url.searchParams.set('locale', locale.value)
     url.searchParams.set('theme', is_dark.value ? 'dark' : 'light')
+    if (props.settings?.hide_tags?.length)
+        url.searchParams.set('hide_tags', props.settings.hide_tags.join(','))
     return url.toString()
 })()
 

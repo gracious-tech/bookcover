@@ -75,6 +75,9 @@ export interface BgCollection {
     passage?: string
     // The collection image the cover uses now, highlighted and shown first
     current?: {collection_id: string, image_id: string} | null
+    // Image tags whose images the chooser never shows (its ?hide_tags), e.g. ['god'] for images
+    // of God. Fixed once the tab first loads
+    hide_tags?: string[]
 }
 
 /** Host -> widget, answered to the widget's 'ready' message */

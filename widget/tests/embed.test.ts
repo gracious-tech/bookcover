@@ -596,8 +596,13 @@ describe('image collection', () => {
 
     it('keeps the host\'s well-formed chooser settings, dropping the rest', async () => {
         expect((await start()).bg_collection.value).toEqual(CHOOSER)
-        const full = {...CHOOSER, passage: 'John 3', current: {collection_id: 'a', image_id: 'b'}}
+        const full = {...CHOOSER, passage: 'John 3', current: {collection_id: 'a', image_id: 'b'},
+            hide_tags: ['god']}
         expect((await start({bg_collection: full})).bg_collection.value).toEqual(full)
+        expect((await start({bg_collection: {...CHOOSER, hide_tags: ['god', 7, '']}}))
+            .bg_collection.value).toEqual({...CHOOSER, hide_tags: ['god']})
+        expect((await start({bg_collection: {...CHOOSER, hide_tags: 'god'}})).bg_collection.value)
+            .toEqual(CHOOSER)
         expect((await start({bg_collection: {...CHOOSER, passage: 7, current: {image_id: 'b'}}}))
             .bg_collection.value).toEqual(CHOOSER)
         expect((await start({bg_collection: {url: 'javascript:alert(1)'}})).bg_collection.value)

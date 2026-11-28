@@ -213,12 +213,15 @@ function valid_collection(value:unknown):BgCollection | null {
         url = null
     }
     const current = given.current
+    const hide_tags = Array.isArray(given.hide_tags)
+        ? given.hide_tags.filter((tag):tag is string => typeof tag === 'string' && !!tag) : []
     return {
         ...(url && ['http:', 'https:'].includes(url.protocol) ? {url: url.toString()} : {}),
         ...(typeof given.passage === 'string' && given.passage ? {passage: given.passage} : {}),
         ...(current && typeof current.collection_id === 'string'
             && typeof current.image_id === 'string'
             ? {current: {collection_id: current.collection_id, image_id: current.image_id}} : {}),
+        ...(hide_tags.length ? {hide_tags} : {}),
     }
 }
 
