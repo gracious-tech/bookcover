@@ -1,6 +1,6 @@
 {
     "name": "bookcover-core",
-    "version": "0.30.0",
+    "version": "0.30.1",
     "license": "MIT-0",
     "repository": {
         "type": "git",
@@ -57,7 +57,7 @@
         "pm-to-typst": "^0.1.2",
         "printing-services": "^1.6.0",
         "svgpath": "^2.6.0",
-        "typst-fonts": "^0.1.4",
+        "typst-fonts": "^0.1.5",
         "typst-utils": "^0.2.0",
         "zod": "^4.3.6"
     },
