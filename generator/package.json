@@ -55,7 +55,7 @@
         "chroma-js": "^3.2.0",
         "pdf-lib": "^1.17.1",
         "pm-to-typst": "^0.1.2",
-        "printing-services": "^1.5.1",
+        "printing-services": "^1.6.0",
         "svgpath": "^2.6.0",
         "typst-fonts": "^0.1.4",
         "typst-utils": "^0.2.0",
