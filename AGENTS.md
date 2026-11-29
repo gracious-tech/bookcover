@@ -151,6 +151,9 @@ needs no `RENDER_VERSION` bump. The test suite pins each superseded version's ha
 edited by accident. To drop a design with no replacement, add its id to
 `RETIRED_VECTOR_BACKGROUNDS` in `vector_backgrounds.ts`: it leaves the picker, it stays
 resolvable and its hash stays pinned. Never delete a design's file.
+The one in-place edit allowed is removing fill geometry too thin to print (traced leftovers
+under 0.2pt on a 720pt-wide wrap, which Lulu flags as hairlines): it changes nothing visible, so
+stored covers keep their look and stop failing preflight. Update any pinned hash in the same commit.
 
 `generator/typst/cover.typ` and `_helpers.typ` (the Typst templates) follow the same baked-in
 pattern for the same reason: they're tied to a specific compiled template version, so a shared
