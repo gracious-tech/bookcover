@@ -2,6 +2,9 @@
 node_modules/
 dist/
 
+# Scratch output worth keeping between sessions (logs, venvs, packs)
+/tmp/
+
 /.bin/typst
 /widget/components.d.ts
 /widget/auto-imports.d.ts
