@@ -116,6 +116,7 @@ document.getElementById('url').textContent = location.search
 window.addEventListener('message', event => {
     if (event.data?.type === 'freely-chooser-config')
         document.getElementById('config').textContent = 'passage: ' + event.data.passage
+            + (event.data.current ? ', current: ' + event.data.current.image_id : '')
 })
 document.getElementById('pick').onclick = () => window.parent.postMessage(
     {type: 'freely-image-chosen', collection_id: 'wildbible', image_id: 'mrk_4:39'}, '*')
@@ -332,17 +333,18 @@ test('a host that fails a suggestion leaves the background alone and says so', a
 test("a host's image collection is a tab of the picker, and each image clicked there applies at once", async ({page}) => {
     const frame = await open_host(page, {
         init: {preset: {title1: 'Collected'}, bg_collection: {url: `${HOST}/chooser/`,
-            passage: 'Mark 4:35-41'}},
+            passage: 'Mark 4:35-41', current: {collection_id: 'wildbible', image_id: 'mrk_4:38'}}},
         collection: 'file',
     })
     const svg = await print_svg(frame)
     await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
     await frame.getByRole('tab', {name: 'Bible'}).click()
 
-    // The chooser gets the widget's language and the host's passage
+    // The chooser gets the widget's language, the host's passage and its current image (sent as
+    // plain data, not the reactive settings, which can't be structured-cloned)
     const chooser = frame.frameLocator('iframe[title="Bible"]')
     await expect(chooser.locator('#url')).toContainText('locale=en')
-    await expect(chooser.locator('#config')).toHaveText('passage: Mark 4:35-41')
+    await expect(chooser.locator('#config')).toHaveText('passage: Mark 4:35-41, current: mrk_4:38')
     await chooser.getByRole('button', {name: 'Stilling the storm'}).click()
 
     expect(await next_message(page, 'bg_collection_selected')).toEqual(

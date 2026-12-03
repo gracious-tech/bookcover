@@ -107,10 +107,14 @@ function on_message(event:MessageEvent):void {
         clearTimeout(ready_timer)
         failed.value = false
         ready.value = true
+        // Copied out field by field: the settings are reactive (bg_collection is a deep ref), and
+        // structured clone can't serialize a Vue proxy
+        const current = props.settings?.current
         frame_window.postMessage({
             type: 'freely-chooser-config',
             ...(props.settings?.passage ? {passage: props.settings.passage} : {}),
-            current: props.settings?.current ?? null,
+            current: current
+                ? {collection_id: current.collection_id, image_id: current.image_id} : null,
         }, origin)
     }
     else if (data?.type === 'freely-image-chosen' && typeof data.collection_id === 'string'
