@@ -620,7 +620,7 @@ import {PATTERNS, PREVIEW_PATTERNS, get_preview_url, get_preview_size,
     load_pattern_svgs, BORDER_TILES, find_border_tile, get_border_preview_style} from '../../services/patterns'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {BACKGROUNDS, PREVIEW_BGS, bg_thumb_url, fetch_bg_preview, adopt_bg_image,
-    bg_image_is_user_upload, adopted_bg_suggestion_id} from '../../services/backgrounds'
+    bg_image_is_user_upload, bg_image_is_illustration, adopted_bg_suggestion_id} from '../../services/backgrounds'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {bg_suggestions, pending_suggestion_id, failed_suggestion_id,
     select_bg_suggestion, bg_collection, failed_collection_key} from '../../embed'
@@ -795,7 +795,8 @@ const bg_dpi_warning = computed<BgImageDpiWarning | null>(() => {
     if (!bg_image_px.value)
         return null
     try {
-        return check_bg_image_dpi(form, bg_image_px.value.width, bg_image_px.value.height)
+        return check_bg_image_dpi(form, bg_image_px.value.width, bg_image_px.value.height,
+            bg_image_is_illustration.value)
     } catch {
         return null
     }
@@ -901,7 +902,7 @@ watch(() => [form.bg_image, form.bg_image_builtin] as const, async ([file, built
     if (!check_dialog || bg_picker_open.value)
         return
     try {
-        if (check_bg_image_dpi(form, size.width, size.height))
+        if (check_bg_image_dpi(form, size.width, size.height, bg_image_is_illustration.value))
             low_res_dialog_open.value = true
     } catch { /* print dimensions not resolvable yet */ }
 })

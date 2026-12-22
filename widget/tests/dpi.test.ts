@@ -153,6 +153,13 @@ describe('check_bg_image_dpi', () => {
             expect(warning?.recommended_size).toBe(px_label(form, 300, image))
         })
 
+    it('warns about an illustration only when very low, unlike a photo', () => {
+        const form = make_form({bg_image_coverage: 'front'})
+        expect(check_bg_image_dpi(form, ...px_at(form, 234))?.level).toBe('low')
+        expect(check_bg_image_dpi(form, ...px_at(form, 234), true)).toBeNull()
+        expect(check_bg_image_dpi(form, ...px_at(form, 117), true)?.level).toBe('very_low')
+    })
+
     it('scales with the trim size', () => {
         // The same pixels print fine on a small book and poorly on a large one
         const small = make_form({size_mode: 'custom', custom_unit: 'mm', custom_trim_width: 100,

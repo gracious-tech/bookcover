@@ -12,7 +12,7 @@ const {t} = i18n.global
 
 // Below this effective DPI, print quality is visibly degraded (soft/pixelated)
 const VERY_LOW_DPI = 150
-// Below this, quality is below print-industry standard but often still acceptable
+// Below this, a photo's quality is below print-industry standard but often still acceptable
 const LOW_DPI = 300
 
 export type DpiLevel = 'ok' | 'low' | 'very_low'
@@ -120,16 +120,18 @@ export interface BgImageDpiWarning {
 }
 
 /** Check an uploaded background image's resolution against its current bg_image_coverage
- *  placement. Returns null when it's high enough resolution (no warning needed). When the
+ *  placement. An illustration prints well at less than a photo needs, having little fine detail to
+ *  lose, so it's only warned about when very low. Returns null when it's high enough resolution (no warning needed). When the
  *  current placement is 'full' or 'front' and a front-cover-only crop (the 'feature' box, the
  *  smallest placement) would clear the 150dpi floor, the warning notes that the image may
  *  still work if the user narrows the placement. */
-export function check_bg_image_dpi(form:FormState, px_w:number, px_h:number):BgImageDpiWarning | null {
+export function check_bg_image_dpi(form:FormState, px_w:number, px_h:number, illustration = false)
+        :BgImageDpiWarning | null {
     const dims = compute_cover_dims(form)
     const coverage = form.bg_image_coverage
     const target_mm = position_target_mm(dims, coverage, px_w, px_h, form)
     const level = dpi_level(px_w, px_h, target_mm)
-    if (level === 'ok')
+    if (level === 'ok' || (level === 'low' && illustration))
         return null
 
     const title = level === 'very_low' ? t('dpi_warning.title_very_low') : t('dpi_warning.title_low')

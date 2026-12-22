@@ -630,6 +630,24 @@ describe('image collection', () => {
             'https://collection.images.freely.giving/wildbible/mrk_4:40/4k.jpg')
     })
 
+    it('marks only the collection\'s own images as illustrations', async () => {
+        // One the host restored: a collection image when it names it as the current one
+        const file = new File([new Uint8Array([7])], 'background')
+        const current = {collection_id: 'wildbible', image_id: 'mrk_4:39'}
+        expect((await start({bg_image: file, bg_collection: {...CHOOSER, current}}))
+            .bg_image_is_illustration.value).toBe(true)
+        expect((await start({bg_image: file, bg_collection: {...CHOOSER, current: null}}))
+            .bg_image_is_illustration.value).toBe(false)
+        // One clicked in the chooser, until an upload replaces it
+        const {form, select_bg_collection_image, adopt_bg_image, bg_image_is_illustration} =
+            await start()
+        select_bg_collection_image('a', 'x_1')
+        send({type: 'bg_collection_resolved', collection_id: 'a', image_id: 'x_1', bg_image: file})
+        expect(bg_image_is_illustration.value).toBe(true)
+        adopt_bg_image(form, {file}, {user_upload: true})
+        expect(bg_image_is_illustration.value).toBe(false)
+    })
+
     it('refuses ids that could leave their place in the URL, fetching nothing', async () => {
         const fetch = vi.fn()
         vi.stubGlobal('fetch', fetch)

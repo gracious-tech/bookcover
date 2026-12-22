@@ -234,6 +234,10 @@ export const adopted_bg_suggestion_id = ref<string | null>(null)
  *  user-added image. */
 export const bg_image_is_user_upload = ref(false)
 
+/** Whether the current image is one of the image collection's illustrations, which the resolution
+ *  check holds to a lower standard than a photo (see check_bg_image_dpi) */
+export const bg_image_is_illustration = ref(false)
+
 /** What goes in the background slot: an uploaded image's bytes, or a built-in's ID (no bytes) */
 export type BgImage = {file:File} | {builtin:string}
 
@@ -243,14 +247,16 @@ interface BgImageOrigin {
     suggestion?: string
     // Arms the one-time low-resolution dialog
     user_upload?: boolean
+    // It's from the image collection
+    illustration?: boolean
 }
 
 /** Put an image (or null) in the form's background slot, replacing whatever was there.
  *
  *  The single way the background image is ever set, so that every piece of identity hanging off
  *  it is rewritten together and no caller can leave a stale one behind: the upload's bytes and
- *  the built-in's ID (at most one of them set), the host suggestion id, the user-added flag, and
- *  the vector background (mutually exclusive with a photo). Callers selecting a vector set
+ *  the built-in's ID (at most one of them set), the host suggestion id, the user-added and
+ *  illustration flags, and the vector background (mutually exclusive with a photo). Callers selecting a vector set
  *  form.bg_vector_id after calling this with null.
  *
  *  An uploaded File is stored exactly as given — see the byte-identity contract on
@@ -262,4 +268,5 @@ export function adopt_bg_image(form:FormState, image:BgImage | null,
     form.bg_vector_id = null
     adopted_bg_suggestion_id.value = origin.suggestion ?? null
     bg_image_is_user_upload.value = !!form.bg_image && !!origin.user_upload
+    bg_image_is_illustration.value = !!form.bg_image && !!origin.illustration
 }

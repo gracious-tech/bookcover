@@ -14,7 +14,7 @@ import type {EmbedFormState, HostMessage, WidgetMessage, BgSuggestion, BgCollect
 import type {CustomFont} from 'typst-fonts'
 import type {FormState} from './form_state'
 import {add_custom_fonts, custom_font_families} from './fonts'
-import {adopt_bg_image, is_builtin_bg} from './services/backgrounds'
+import {adopt_bg_image, bg_image_is_illustration, is_builtin_bg} from './services/backgrounds'
 import {fetch_collection_image} from './services/collection'
 import {debounce} from './svg_utils'
 import {set_error_report_origin} from './error_report'
@@ -81,10 +81,10 @@ interface HostImageRequests {
 // Every kind, so a request of one supersedes any other's
 const host_image_kinds:HostImageRequests[] = []
 
-/** Requests of one kind: `ask` posts the host the request for a key, `suggestion` says whether
- *  the key is a suggestion id (for adopt_bg_image's tile highlight) */
-function host_image_requests(ask:(key:string) => void, timeout_ms:number, suggestion:boolean)
-        :HostImageRequests {
+/** Requests of one kind: `ask` posts the host the request for a key, `kind_of` says whether the key
+ *  is a suggestion id (for adopt_bg_image's tile highlight) or a collection illustration's */
+function host_image_requests(ask:(key:string) => void, timeout_ms:number,
+        kind_of:'suggestion' | 'illustration'):HostImageRequests {
     const pending = ref<string | null>(null)
     const failed = ref<string | null>(null)
     let timer:ReturnType<typeof setTimeout> | null = null
@@ -135,8 +135,8 @@ function host_image_requests(ask:(key:string) => void, timeout_ms:number, sugges
         // Adopted as an upload, not a built-in: bg_image_builtin stays null and the image gets no
         // published region metadata. user_upload arms the low-resolution check, whose verdict
         // can differ from the other cover's when this book is a different trim size
-        adopt_bg_image(current_form, {file}, {...(suggestion ? {suggestion: key} : {}),
-            user_upload: true})
+        adopt_bg_image(current_form, {file}, {user_upload: true,
+            ...(kind_of === 'suggestion' ? {suggestion: key} : {illustration: true})})
     }
 
     const kind = {pending, failed, request, resolve, drop}
@@ -153,7 +153,7 @@ function host_image_requests(ask:(key:string) => void, timeout_ms:number, sugges
 export const bg_suggestions = ref<BgSuggestion[]>([])
 
 const suggestion_requests = host_image_requests(
-    id => post({type: 'bg_suggestion_selected', id}), 15 * 1000, true)
+    id => post({type: 'bg_suggestion_selected', id}), 15 * 1000, 'suggestion')
 
 // Suggestion awaiting bytes from the host, and the one whose last resolution failed or timed out
 export const pending_suggestion_id = suggestion_requests.pending
@@ -192,7 +192,7 @@ const collection_requests = host_image_requests(key => {
             console.warn(error)
             collection_requests.resolve(key, null)
         })
-}, 60 * 1000, false)
+}, 60 * 1000, 'illustration')
 
 // Collection image on its way, and the one whose last request failed
 export const pending_collection_key = collection_requests.pending
@@ -344,6 +344,8 @@ function apply_preset(form:FormState):void {
     else if (pending_bg_image !== undefined) {
         form.bg_image = pending_bg_image
         form.bg_image_builtin = null
+        // The host names the collection image its record uses, if it does
+        bg_image_is_illustration.value = !!pending_bg_image && !!bg_collection.value?.current
     }
 
     // Families land in the store synchronously; only preview @font-face registration is async
