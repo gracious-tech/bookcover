@@ -31,6 +31,8 @@ interface HostConfig {
     // How to answer 'bg_collection_selected': with /fixture.jpg, with the low-resolution
     // /thumb.jpg, or with null (it failed)
     collection?:'file' | 'thumb' | 'null'
+    // What to say of the largest copy of that image
+    collection_large?:{url:string, longest_side?:number}
     // Answer 'ready' only after this long, as a busy host page or slow device would
     init_delay_ms?:number
 }
@@ -97,7 +99,8 @@ window.addEventListener('message', async event => {
         window.post({type: 'bg_collection_resolved', collection_id: msg.collection_id,
             image_id: msg.image_id,
             bg_image: CONFIG.collection === 'null' ? null : CONFIG.collection === 'thumb'
-                ? await fixture('thumb.jpg', 'image/jpeg') : await fixture('fixture.jpg', 'image/jpeg')})
+                ? await fixture('thumb.jpg', 'image/jpeg') : await fixture('fixture.jpg', 'image/jpeg'),
+            bg_image_large: CONFIG.collection_large})
 })
 
 frame.src = WIDGET + '/'
@@ -393,6 +396,56 @@ test('a low-resolution Bible image is warned about in the picker, without a popu
     await frame.getByRole('button', {name: 'Understood'}).click()
     await expect(frame.getByText('Very low resolution image')).toHaveCount(0)
     await expect(heading).toBeVisible()
+})
+
+test('a smaller copy is judged by its largest, which is fetched only to export', async ({page}) => {
+    // The host's largest copy, on an origin of its own
+    const large = 'https://images.test/4k.jpg'
+    const fetched:string[] = []
+    await page.route('https://images.test/**', route => {
+        fetched.push(route.request().url())
+        return route.fulfill({contentType: 'image/jpeg',
+            headers: {'access-control-allow-origin': '*'},
+            body: repo_file('assets/backgrounds/beach.jpg')})
+    })
+    const frame = await open_host(page, {
+        init: {preset: {title1: 'Collected'}, bg_collection: {url: `${HOST}/chooser/`}},
+        collection: 'thumb', collection_large: {url: large, longest_side: 3840},
+    })
+    const svg = await print_svg(frame)
+    await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await frame.getByRole('tab', {name: 'Bible'}).click()
+    await frame.frameLocator('iframe[title="Bible"]')
+        .getByRole('button', {name: 'Stilling the storm'}).click()
+    await frame.getByRole('button', {name: 'Done', exact: true}).click()
+    await wait_for_new_cover(frame, svg)
+    await expect(frame.getByRole('button', {name: /low resolution/i})).toHaveCount(0)
+    expect(fetched).toEqual([])
+
+    const download = page.waitForEvent('download')
+    await frame.getByRole('button', {name: 'Export PDF'}).click()
+    await download
+    expect(fetched).toEqual([large])
+})
+
+test('a largest copy of unknown size is measured only when the smaller falls short', async ({page}) => {
+    const fetched:string[] = []
+    await page.route('https://images.test/**', route => {
+        fetched.push(route.request().url())
+        return route.fulfill({contentType: 'image/jpeg',
+            headers: {'access-control-allow-origin': '*'},
+            body: repo_file('assets/backgrounds/beach.jpg')})
+    })
+    const frame = await open_host(page, {
+        init: {preset: {title1: 'Collected'}, bg_collection: {url: `${HOST}/chooser/`}},
+        collection: 'thumb', collection_large: {url: 'https://images.test/full.jpg'},
+    })
+    await frame.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await frame.getByRole('tab', {name: 'Bible'}).click()
+    await frame.frameLocator('iframe[title="Bible"]')
+        .getByRole('button', {name: 'Stilling the storm'}).click()
+    await expect.poll(() => fetched).toEqual(['https://images.test/full.jpg'])
+    await expect(frame.getByRole('button', {name: /low resolution/i})).toHaveCount(0)
 })
 
 test('without chooser settings from the host, the widget fetches a Bible image itself', async ({page}) => {

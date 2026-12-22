@@ -53,10 +53,18 @@ test('a PDF export renders a built-in photo from its original, not the preview c
     expect(log.urls).toContain(original)
 })
 
-test('the Print tab saves the full print SVG', async ({page}) => {
+test('the Print tab saves the full print SVG, from the original background', async ({page}) => {
+    const log = watch(page)
     await open_widget(page)
+    await page.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await page.getByRole('tab', {name: 'Photos'}).click()
+    await page.locator('[data-bg-builtin="beach.jpg"]').click()
+    await page.getByRole('button', {name: 'Done', exact: true}).click()
     await show_tab(page, 'Print')
+    const original = 'https://assets.paper.bible/backgrounds/beach.jpg'
+    expect(log.urls).not.toContain(original)
     const file = await download(page, page.getByRole('button', {name: 'Save Image'}))
+    expect(log.urls).toContain(original)
     expect(file.name).toBe('cover_print.svg')
     expect(file.bytes.toString('utf8')).toMatch(/^<svg\b/)
 })

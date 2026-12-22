@@ -609,27 +609,48 @@ async function export_parts_pdf():Promise<void> {
     }
 }
 
+/** Render the cover as SVG from the background's largest copy, as a PDF export does. The preview's
+ *  own SVGs hold a smaller one */
+async function render_final_svg():Promise<{full:string, split:{front:string, back:string, spine?:string}}> {
+    const schema = build_schema(form)
+    const image_builtin = form.bg_image_builtin ?? undefined
+    const regions = toRaw(image_regions.value)
+    const img = await read_render_image(form, 'final')
+    const result = await generator.value!.generate({
+        schema, image: img, image_builtin, image_regions: regions, format: 'svg', split: true,
+    })
+    if (!result.split)
+        throw new Error('SVG split result missing')
+    return {
+        full: result.data as string,
+        split: result.split as {front:string, back:string, spine?:string},
+    }
+}
+
 /** Zip split SVGs and trigger download */
 async function save_split_svgs():Promise<void> {
-    if (!split_svgs.value) return
+    const {split} = await render_final_svg()
     const enc = new TextEncoder()
     const files:Record<string, Uint8Array> = {
-        'front.svg': enc.encode(split_svgs.value.front),
-        'back.svg': enc.encode(split_svgs.value.back),
+        'front.svg': enc.encode(split.front),
+        'back.svg': enc.encode(split.back),
     }
-    if (split_svgs.value.spine) files['spine.svg'] = enc.encode(split_svgs.value.spine)
+    if (split.spine) files['spine.svg'] = enc.encode(split.spine)
     trigger_download(new Blob([zipSync(files)], {type: 'application/zip'}), 'cover_parts.zip')
 }
 
 /** Download the full print-ready SVG */
-function save_full_svg():void {
-    if (!full_svg.value) return
-    trigger_download(new Blob([full_svg.value], {type: 'image/svg+xml'}), 'cover_print.svg')
+async function save_full_svg():Promise<void> {
+    const {full} = await render_final_svg()
+    trigger_download(new Blob([full], {type: 'image/svg+xml'}), 'cover_print.svg')
 }
 
 /** Dispatch save action based on the current view mode */
 async function save_image():Promise<void> {
+    if (!is_ready.value || is_saving.value)
+        return
     is_saving.value = true
+    export_error.value = null
     revoke_last_url()
     try {
         if (view_mode.value === '3d') {
@@ -641,8 +662,13 @@ async function save_image():Promise<void> {
         } else if (view_mode.value === 'split') {
             await save_split_svgs()
         } else {
-            save_full_svg()
+            await save_full_svg()
         }
+    }
+    catch (err:unknown) {
+        export_error.value = err instanceof Error ? err.message : String(err)
+        console.error(err)
+        report_error(err, 'Image export failed')
     }
     finally {
         is_saving.value = false

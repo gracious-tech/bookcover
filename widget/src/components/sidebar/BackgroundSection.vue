@@ -620,7 +620,8 @@ import {PATTERNS, PREVIEW_PATTERNS, get_preview_url, get_preview_size,
     load_pattern_svgs, BORDER_TILES, find_border_tile, get_border_preview_style} from '../../services/patterns'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {BACKGROUNDS, PREVIEW_BGS, bg_thumb_url, fetch_bg_preview, adopt_bg_image,
-    bg_image_is_user_upload, bg_image_is_illustration, adopted_bg_suggestion_id} from '../../services/backgrounds'
+    bg_image_is_user_upload, bg_image_is_illustration, adopted_bg_suggestion_id, get_large_copy,
+    read_render_image} from '../../services/backgrounds'
 // @ts-ignore TS6133 — used in Pug template; Volar can't trace Pug bindings
 import {bg_suggestions, pending_suggestion_id, failed_suggestion_id,
     select_bg_suggestion, bg_collection, failed_collection_key} from '../../embed'
@@ -786,7 +787,8 @@ const selected_vector_bg = computed(() => (
 const has_active_bg = computed(() => !!bg_image_url.value || !!selected_vector_bg.value)
 
 // Intrinsic pixel dimensions of the current image — a built-in's original's (baked, so nothing
-// is downloaded), or an upload's, decoded async whenever the file changes
+// is downloaded), or an upload's, decoded async whenever the file changes. For one whose File is a
+// smaller copy it's the largest copy's, which is what prints
 const bg_image_px = ref<{width:number, height:number} | null>(null)
 
 // Live resolution warning for the current image against the current print size (full-cover
@@ -898,6 +900,11 @@ watch(() => [form.bg_image, form.bg_image_builtin] as const, async ([file, built
     // Bail if the image changed again while decoding
     if (form.bg_image !== file)
         return
+    const longest_side = get_large_copy(file)?.longest_side
+    if (longest_side) {
+        const scale = longest_side / Math.max(size.width, size.height)
+        size = {width: Math.round(size.width * scale), height: Math.round(size.height * scale)}
+    }
     bg_image_px.value = size
     if (!check_dialog || bg_picker_open.value)
         return
@@ -905,6 +912,28 @@ watch(() => [form.bg_image, form.bg_image_builtin] as const, async ([file, built
         if (check_bg_image_dpi(form, size.width, size.height, bg_image_is_illustration.value))
             low_res_dialog_open.value = true
     } catch { /* print dimensions not resolvable yet */ }
+})
+
+// The image whose largest copy has been measured, or is being
+let measured_large:File | null = null
+
+// When a smaller copy falls short and its largest copy's size isn't known, measure that before
+// letting the warning stand
+watch(bg_dpi_warning, async warning => {
+    const file = form.bg_image
+    const large = file ? get_large_copy(file) : null
+    if (!warning || !file || !large || large.longest_side || measured_large === file)
+        return
+    measured_large = file
+    try {
+        const image = await read_render_image(form, 'final')
+        const size = image ? await decode_image_size(image) : null
+        if (size && form.bg_image === file)
+            bg_image_px.value = size
+    } catch (error) {
+        // The smaller copy's size stands
+        console.warn(error)
+    }
 })
 
 /** Apply a built-in background by its filename — no download: the preview fetches its own

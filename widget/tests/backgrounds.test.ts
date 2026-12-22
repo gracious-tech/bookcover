@@ -10,8 +10,8 @@ import type {FormState} from '../src/form_state'
 // assets.ts reads window.location in dev, which the node test environment doesn't have
 vi.mock('../src/assets', () => ({assets_prefix: 'https://assets.test/'}))
 
-const {adopt_bg_image, read_render_image, fetch_bg_preview, is_builtin_bg, ALL_BACKGROUNDS} =
-    await import('../src/services/backgrounds')
+const {adopt_bg_image, read_render_image, fetch_bg_preview, is_builtin_bg, set_large_copy,
+    ALL_BACKGROUNDS} = await import('../src/services/backgrounds')
 
 // The repo's committed assets tree, which the picker's filenames name
 const assets_dir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets')
@@ -66,6 +66,22 @@ describe('read_render_image', () => {
         expect(await read_render_image(form, 'preview')).toBe(file)
         expect(await read_render_image(form, 'final')).toBe(file)
         expect(fetch_mock).not.toHaveBeenCalled()
+    })
+
+    it('previews a smaller copy as it is, fetching its largest only for final output', async () => {
+        const file = new File([new Uint8Array([1, 2, 3])], 'bg.jpg', {type: 'image/jpeg'})
+        set_large_copy(file, {url: 'https://images.test/4k.jpg'})
+        const form = make_form({bg_image: file})
+        expect(await read_render_image(form, 'preview')).toBe(file)
+        expect(fetch_mock).not.toHaveBeenCalled()
+        const final = await read_render_image(form, 'final')
+        expect(fetch_mock).toHaveBeenCalledExactlyOnceWith('https://images.test/4k.jpg')
+        expect(final).not.toBe(file)
+        expect(final?.name).toBe('bg.jpg')
+        expect(form.bg_image).toBe(file)
+        // Another image is unaffected by it
+        const other = new File([], 'other.jpg')
+        expect(await read_render_image(make_form({bg_image: other}), 'final')).toBe(other)
     })
 
     it('returns undefined rather than null when there is no image', async () => {

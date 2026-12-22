@@ -29,7 +29,7 @@
 
 import {ref} from 'vue'
 import {BG_PREVIEW_DIR} from 'bookcover-web'
-import type {FormState} from 'bookcover-web'
+import type {BgImageLarge, FormState} from 'bookcover-web'
 import {assets_prefix} from '../assets'
 
 /** Backgrounds offered in this app's picker */
@@ -164,8 +164,8 @@ export function bg_url(filename:string):string {
     return `${assets_prefix}backgrounds/${filename}`
 }
 
-/** Fetch a background image and wrap it as a File named for the built-in it's a copy of */
-async function fetch_bg_file(url:string, filename:string):Promise<File> {
+/** Fetch a background image as a File of the given name */
+export async function fetch_bg_file(url:string, filename:string):Promise<File> {
     const res = await fetch(url)
     if (!res.ok)
         throw new Error(`Background "${filename}" failed to load (${res.status})`)
@@ -210,8 +210,23 @@ export function fetch_bg_original(filename:string):Promise<File> {
     return fetch_bg_file(bg_url(filename), filename)
 }
 
-/** The image to render the form's background from: an upload's own File, or for a built-in its
- *  preview-sized copy ('preview') or original ('final'). Undefined when there's no image */
+// Where the largest copy of an image is, for a File that's a smaller copy of it. Kept beside the
+// File rather than in the form, so it can never outlive or be mistaken for another image's
+const large_copies = new WeakMap<File, BgImageLarge>()
+
+/** Note that an image's File is a smaller copy, and where its largest one is */
+export function set_large_copy(file:File, large:BgImageLarge):void {
+    large_copies.set(file, large)
+}
+
+/** Where the largest copy of an image is, or null if its File is the only one */
+export function get_large_copy(file:File):BgImageLarge | null {
+    return large_copies.get(file) ?? null
+}
+
+/** The image to render the form's background from, as the copy previews use ('preview') or the
+ *  largest one ('final'): for a built-in its preview-sized copy or original, and for an upload its
+ *  own File, unless that's a smaller copy. Undefined when there's no image */
 export async function read_render_image(form:FormState,
     use:'preview' | 'final'):Promise<File | undefined> {
     if (form.bg_image_builtin) {
@@ -219,7 +234,9 @@ export async function read_render_image(form:FormState,
             ? fetch_bg_preview(form.bg_image_builtin)
             : fetch_bg_original(form.bg_image_builtin)
     }
-    return form.bg_image ?? undefined
+    const file = form.bg_image ?? undefined
+    const large = file && use === 'final' ? get_large_copy(file) : null
+    return file && large ? fetch_bg_file(large.url, file.name) : file
 }
 
 /** Id of the host-supplied background suggestion currently in the form's image slot, or null.
@@ -260,7 +277,9 @@ interface BgImageOrigin {
  *  form.bg_vector_id after calling this with null.
  *
  *  An uploaded File is stored exactly as given — see the byte-identity contract on
- *  FormState.bg_image in bookcover-core. Never pass a re-encoded or downscaled copy. */
+ *  FormState.bg_image in bookcover-core. Never pass a re-encoded or downscaled copy of the user's
+ *  own image; for an image with copies of several sizes, pass a smaller one and note where the
+ *  largest is with set_large_copy() first. */
 export function adopt_bg_image(form:FormState, image:BgImage | null,
     origin:BgImageOrigin = {}):void {
     form.bg_image = image && 'file' in image ? image.file : null

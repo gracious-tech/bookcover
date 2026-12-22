@@ -53,8 +53,8 @@ export {resolve_dimensions} from 'bookcover-core'
 export type {GetDimensionsResult, DimensionInputs} from 'bookcover-core'
 
 // Embed protocol types for iframing the widget
-export type {InitMessage, HostMessage, WidgetMessage, BgSuggestion, BgCollection}
-    from './embed_types.js'
+export type {InitMessage, HostMessage, WidgetMessage, BgSuggestion, BgCollection,
+    BgImageLarge} from './embed_types.js'
 
 const decoder = new TextDecoder()
 

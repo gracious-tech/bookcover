@@ -611,7 +611,52 @@ describe('image collection', () => {
         expect((await start({})).bg_collection.value).toBeNull()
     })
 
-    it('fetches a clicked image itself when the host sent no settings', async () => {
+    it('fetches only the smaller copy itself when no host is involved', async () => {
+        const fetch = vi.fn(async () => new Response(new Blob([new Uint8Array([1, 2])])))
+        vi.stubGlobal('fetch', fetch)
+        const {init_embed, make_blank_form, select_bg_collection_image, get_large_copy} =
+            await load(true)
+        const form = make_blank_form()
+        init_embed(form)
+        const base = 'https://collection.images.freely.giving/'
+        select_bg_collection_image('wildbible', 'mrk_4:39', true)
+        await vi.waitFor(() => expect(form.bg_image?.name).toBe('mrk_4:39.jpg'))
+        expect(fetch).toHaveBeenCalledExactlyOnceWith(`${base}wildbible/mrk_4:39/decent.jpg`)
+        expect(form.bg_image && get_large_copy(form.bg_image))
+            .toEqual({url: `${base}wildbible/mrk_4:39/4k.jpg`, longest_side: 3840})
+        // A collection without 4K copies has a full-size one, of no known size
+        select_bg_collection_image('other', 'mrk_4:40')
+        await vi.waitFor(() => expect(form.bg_image?.name).toBe('mrk_4:40.jpg'))
+        expect(form.bg_image && get_large_copy(form.bg_image))
+            .toEqual({url: `${base}other/mrk_4:40/full.jpg`})
+    })
+
+    it('notes where the largest copy of an image from the host is, if it says so', async () => {
+        const large = {url: 'https://images.example/4k.jpg', longest_side: 3840}
+        const restored = new File([new Uint8Array([7])], 'background')
+        const {form, select_bg_collection_image, get_large_copy} =
+            await start({bg_collection: CHOOSER, bg_image: restored, bg_image_large: large})
+        expect(form.bg_image).toBe(restored)
+        expect(get_large_copy(restored)).toEqual(large)
+        // Picked in the chooser, with a malformed size, malformed addresses, or none given
+        for (const [given, kept] of [
+            [large, large],
+            [{...large, longest_side: 'big'}, {url: large.url}],
+            [{...large, longest_side: -1}, {url: large.url}],
+            [{url: 'javascript:alert(1)'}, null],
+            [{url: '/4k.jpg'}, null],
+            [undefined, null],
+        ]) {
+            const file = new File([], 'chosen.jpg')
+            select_bg_collection_image('a', 'x_1')
+            send({type: 'bg_collection_resolved', collection_id: 'a', image_id: 'x_1',
+                bg_image: file, bg_image_large: given})
+            expect(form.bg_image).toBe(file)
+            expect(get_large_copy(file)).toEqual(kept)
+        }
+    })
+
+    it('fetches the largest copy itself for a host that sent no settings', async () => {
         const fetch = vi.fn(async () => new Response(new Blob([new Uint8Array([1, 2])])))
         vi.stubGlobal('fetch', fetch)
         const {form, select_bg_collection_image, pending_collection_key} = await start({})

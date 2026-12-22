@@ -9,13 +9,14 @@
 import {ref, watch, toRaw, nextTick} from 'vue'
 import type {Ref} from 'vue'
 import {warn_unknown, make_blank_form_values, upgrade_record} from 'bookcover-web'
-import type {EmbedFormState, HostMessage, WidgetMessage, BgSuggestion, BgCollection}
-    from 'bookcover-web'
+import type {EmbedFormState, HostMessage, WidgetMessage, BgSuggestion, BgCollection,
+    BgImageLarge} from 'bookcover-web'
 import type {CustomFont} from 'typst-fonts'
 import type {FormState} from './form_state'
 import {add_custom_fonts, custom_font_families} from './fonts'
-import {adopt_bg_image, bg_image_is_illustration, is_builtin_bg} from './services/backgrounds'
-import {fetch_collection_image} from './services/collection'
+import {adopt_bg_image, bg_image_is_illustration, fetch_bg_file, is_builtin_bg, set_large_copy}
+    from './services/backgrounds'
+import {collection_image_large, collection_image_preview_url} from './services/collection'
 import {debounce} from './svg_utils'
 import {set_error_report_origin} from './error_report'
 import {resolve_initial_locale} from './i18n'
@@ -179,14 +180,27 @@ const collection_key = (collection_id:string, image_id:string):string =>
 // by ids alone (and knows for itself)
 let collection_has_4k = false
 
-// A full-size image can be slow to arrive, so it gets longer than a suggestion
+/** Fetch a collection image the host isn't supplying: its smaller copy, noting where the largest
+ *  is. A host that sent an init gets the largest itself, since it stores whatever File it's sent
+ *  and knows nothing of there being two */
+async function fetch_collection_image(collection_id:string, image_id:string):Promise<File> {
+    const large = collection_image_large(collection_id, image_id, collection_has_4k)
+    const name = `${image_id}.jpg`
+    if (init_received)
+        return fetch_bg_file(large.url, name)
+    const file = await fetch_bg_file(collection_image_preview_url(collection_id, image_id), name)
+    set_large_copy(file, large)
+    return file
+}
+
+// An image can be slow to arrive, so it gets longer than a suggestion
 const collection_requests = host_image_requests(key => {
     const [collection_id = '', image_id = ''] = key.split('\n')
     if (bg_collection.value) {
         post({type: 'bg_collection_selected', collection_id, image_id})
         return
     }
-    fetch_collection_image(collection_id, image_id, collection_has_4k).then(
+    fetch_collection_image(collection_id, image_id).then(
         file => collection_requests.resolve(key, file),
         (error:unknown) => {
             console.warn(error)
@@ -206,30 +220,55 @@ export function select_bg_collection_image(collection_id:string, image_id:string
     collection_requests.request(collection_key(collection_id, image_id))
 }
 
+/** An address the host gave, normalised, or null unless it's http(s) */
+function valid_url(value:unknown):string | null {
+    try {
+        const url = typeof value === 'string' ? new URL(value) : null
+        return url && ['http:', 'https:'].includes(url.protocol) ? url.toString() : null
+    }
+    catch {
+        return null
+    }
+}
+
 /** The host's chooser settings, keeping only the well-formed fields (an address must be
  *  http(s)), or null when it sent none */
 function valid_collection(value:unknown):BgCollection | null {
     if (!value || typeof value !== 'object')
         return null
     const given = value as Partial<BgCollection>
-    let url:URL | null = null
-    try {
-        url = typeof given.url === 'string' ? new URL(given.url) : null
-    }
-    catch {
-        url = null
-    }
+    const url = valid_url(given.url)
     const current = given.current
     const hide_tags = Array.isArray(given.hide_tags)
         ? given.hide_tags.filter((tag):tag is string => typeof tag === 'string' && !!tag) : []
     return {
-        ...(url && ['http:', 'https:'].includes(url.protocol) ? {url: url.toString()} : {}),
+        ...(url ? {url} : {}),
         ...(typeof given.passage === 'string' && given.passage ? {passage: given.passage} : {}),
         ...(current && typeof current.collection_id === 'string'
             && typeof current.image_id === 'string'
             ? {current: {collection_id: current.collection_id, image_id: current.image_id}} : {}),
         ...(hide_tags.length ? {hide_tags} : {}),
     }
+}
+
+/** Where the host says an image's largest copy is, or null if it didn't or it's malformed (the
+ *  address must be http(s)) */
+function valid_large_copy(value:unknown):BgImageLarge | null {
+    if (!value || typeof value !== 'object')
+        return null
+    const {longest_side} = value as Partial<BgImageLarge>
+    const url = valid_url((value as Partial<BgImageLarge>).url)
+    if (!url)
+        return null
+    return {url, ...(typeof longest_side === 'number' && longest_side > 0
+        && Number.isFinite(longest_side) ? {longest_side} : {})}
+}
+
+/** Note where a host-supplied image's largest copy is, if the host said */
+function note_large_copy(file:unknown, value:unknown):void {
+    const large = valid_large_copy(value)
+    if (file instanceof File && large)
+        set_large_copy(file, large)
 }
 
 /** Keep only well-formed suggestions — a host sending junk loses those tiles, not the widget */
@@ -366,6 +405,7 @@ function on_init(msg:Extract<HostMessage, {type: 'init'}>):void {
     // A host may hold a record saved in an older shape, so the form only ever sees the current one
     if (msg.preset) pending_preset = upgrade_record(msg.preset)
     pending_bg_image = msg.bg_image
+    note_large_copy(msg.bg_image, msg.bg_image_large)
     pending_bg_builtin = msg.bg_image_builtin
     if (msg.custom_fonts) pending_fonts = msg.custom_fonts
     // Suggestions are just offers — they don't seed the form, so embed_seeded ignores them
@@ -457,9 +497,11 @@ export function wait_for_embed_init():Promise<void> {
                 ? msg.bg_image : null
             if (msg.type === 'bg_suggestion_resolved')
                 suggestion_requests.resolve(msg.id, file)
-            else if (msg.type === 'bg_collection_resolved')
+            else if (msg.type === 'bg_collection_resolved') {
+                note_large_copy(file, msg.bg_image_large)
                 collection_requests.resolve(collection_key(String(msg.collection_id),
                     String(msg.image_id)), file)
+            }
         })
 
         setTimeout(finish, 300)

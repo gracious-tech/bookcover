@@ -24,6 +24,8 @@
 // UPLOADED IMAGE BYTES ROUND-TRIP UNMODIFIED. Whatever File the host hands in comes back out
 // byte-for-byte — never re-encoded, resized or stripped of metadata — so a host can hash the
 // bytes to recognise an image it already stores. See FormState.bg_image in bookcover-core.
+// A host may send a smaller copy of an image, for previews, and say where its largest one is
+// (BgImageLarge); it's the smaller one that comes back.
 
 import type {EmbedFormState} from 'bookcover-core'
 import type {CustomFont} from 'typst-fonts'
@@ -80,6 +82,17 @@ export interface BgCollection {
     hide_tags?: string[]
 }
 
+/** Where to find the largest copy of an image whose File is a smaller one, so the editor opens and
+ *  previews quickly. The widget fetches it only for output the user saves from the widget itself
+ *  (a PDF or print image), and otherwise just judges the image's print resolution by it */
+export interface BgImageLarge {
+    // http(s), served with CORS headers that let the widget fetch it
+    url: string
+    // Its longer side in pixels, its shape being the smaller copy's. Without this the widget goes
+    // by the smaller copy's size, fetching this one to measure it if that falls short
+    longest_side?: number
+}
+
 /** Host -> widget, answered to the widget's 'ready' message */
 export interface InitMessage {
     type: 'init'
@@ -88,6 +101,8 @@ export interface InitMessage {
     // Uploaded background image to restore into the editor (File structured-clones as a cheap
     // blob ref). Returned byte-for-byte — see the round-trip guarantee at the top of this file
     bg_image?: File | null
+    // The largest copy of `bg_image`, if that's a smaller one. Ignored if malformed
+    bg_image_large?: BgImageLarge
     // Built-in background to restore, by its published filename — send this INSTEAD of bytes
     // for a built-in (see the top of this file). A name the widget doesn't ship is ignored with
     // a console warning. If both fields are sent, this one wins and the bytes are dropped
@@ -148,8 +163,8 @@ export interface InitMessage {
      *  A marker the user styles only part of (bolding half of it, say) isn't replaced.
      *
      *  If a preview fails to compile with the substitutions, the widget reports it as an
-     *  'error' message and shows the preview without them, raw marker and all; a PDF export
-     *  fails instead. Absent or empty changes nothing. */
+     *  'error' message and shows the preview without them, raw marker and all; a PDF or
+     *  print image export fails instead. Absent or empty changes nothing. */
     typst_substitutions?: Record<string, string>
 }
 
@@ -170,12 +185,12 @@ export interface InitMessage {
  *  only the latest selection's answer is applied, null (or no answer in time) means it failed,
  *  and the File is adopted through the UPLOAD path (no `bg_image_builtin`, byte-for-byte round
  *  trip), so a host that wants to recognise the image later — to credit it, say — hashes the
- *  bytes it sent. */
+ *  bytes it sent. `bg_image_large` is as in InitMessage. */
 export type HostMessage =
     | InitMessage
     | {type: 'bg_suggestion_resolved', id: string, bg_image: File | null}
     | {type: 'bg_collection_resolved', collection_id: string, image_id: string,
-        bg_image: File | null}
+        bg_image: File | null, bg_image_large?: BgImageLarge}
 
 /** Widget -> host. `bg_image` and `bg_image_builtin` ride on every data/finished message
  *  (cloning a File is cheap), at most one of them non-null;

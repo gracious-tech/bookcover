@@ -3,6 +3,8 @@
 // 4K copies, are taken from the chooser: the image's URL is built here, so the chooser can't point
 // the widget anywhere else
 
+import type {BgImageLarge} from 'bookcover-web'
+
 // The chooser's address, unless an embedding host gives its own (BgCollection.url)
 export const COLLECTION_CHOOSER_URL = 'https://images.freely.giving/chooser/'
 
@@ -19,17 +21,27 @@ export function valid_collection_ids(collection_id:string, image_id:string):bool
     return COLLECTION_ID.test(collection_id) && IMAGE_ID.test(image_id)
 }
 
-/** Fetch a collection image's largest copy, since the cover may be printed: the 4K one if its
- *  collection has them, else the full-size one. Throws for ids that couldn't be the collection's
- *  or a failed fetch */
-export async function fetch_collection_image(collection_id:string, image_id:string,
-        has_4k:boolean):Promise<File> {
+// The longer side of every 4K copy, in pixels
+const LONGEST_SIDE_4K = 3840
+
+/** A collection image's URL. Throws for ids that couldn't be the collection's */
+function collection_image_url(collection_id:string, image_id:string, file:string):string {
     if (!valid_collection_ids(collection_id, image_id))
         throw new Error(`Not a collection image: ${collection_id}/${image_id}`)
     // The ids' characters are all safe in a path as they are, as the collection's URLs use them
-    const file = has_4k ? '4k.jpg' : 'full.jpg'
-    const response = await fetch(`${COLLECTION_ENDPOINT}${collection_id}/${image_id}/${file}`)
-    if (!response.ok)
-        throw new Error(`Collection image fetch failed: ${response.status}`)
-    return new File([await response.blob()], `${image_id}.jpg`, {type: 'image/jpeg'})
+    return `${COLLECTION_ENDPOINT}${collection_id}/${image_id}/${file}`
+}
+
+/** Where a collection image's largest copy is: the 4K one if its collection has them, else the
+ *  full-size one, whose size varies */
+export function collection_image_large(collection_id:string, image_id:string,
+        has_4k:boolean):BgImageLarge {
+    return has_4k
+        ? {url: collection_image_url(collection_id, image_id, '4k.jpg'), longest_side: LONGEST_SIDE_4K}
+        : {url: collection_image_url(collection_id, image_id, 'full.jpg')}
+}
+
+/** Where a collection image's smaller copy is, which previews render from */
+export function collection_image_preview_url(collection_id:string, image_id:string):string {
+    return collection_image_url(collection_id, image_id, 'decent.jpg')
 }
