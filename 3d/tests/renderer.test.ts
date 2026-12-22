@@ -497,7 +497,7 @@ describe('composite_photo', () => {
 
 describe('destroy', () => {
 
-    it('frees every texture, buffer and the program', async () => {
+    it('frees every texture, buffer, the program and the context', async () => {
         const {renderer, gl} = await loaded()
         const textures = gl.calls_to('createTexture').map(args => args)
         renderer.destroy()
@@ -505,6 +505,8 @@ describe('destroy', () => {
         expect(gl.calls_to('deleteBuffer')).toHaveLength(gl.calls_to('createBuffer').length)
         const program = gl.calls_to('linkProgram')[0][0] as FakeGlObject
         expect(gl.calls_to('deleteProgram')).toEqual([[program]])
+        // The context itself too, as browsers allow only so many
+        expect(gl.lost).toBe(true)
     })
 
     it('is a no-op before first use, and safe to call twice', async () => {

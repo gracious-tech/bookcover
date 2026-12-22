@@ -88,12 +88,42 @@ test('the Parts tab exports the front and back covers as a two-page PDF', async 
     expect((await PDFDocument.load(file.bytes)).getPageCount()).toBe(2)
 })
 
-test('the 3D tab saves a PNG of the book', async ({page}) => {
+test('the 3D tab saves a large PNG of the book, from the original background', async ({page}) => {
+    const log = watch(page)
     await open_widget(page)
+    const before = await print_svg(page)
+    await page.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await page.getByRole('tab', {name: 'Photos'}).click()
+    await page.locator('[data-bg-builtin="beach.jpg"]').click()
+    await page.getByRole('button', {name: 'Done', exact: true}).click()
+    await wait_for_new_cover(page, before)
+    await show_tab(page, '3D')
+    const original = 'https://assets.paper.bible/backgrounds/beach.jpg'
+    expect(log.urls).not.toContain(original)
     const file = await download(page, page.getByRole('button', {name: 'Save 3D Image'}))
     expect(file.name).toBe('cover_3d.png')
     expect(starts_with(file.bytes, MAGIC.png)).toBe(true)
+    expect(log.urls).toContain(original)
+    // The size in its header, whatever the window's
+    expect(Math.max(file.bytes.readUInt32BE(16), file.bytes.readUInt32BE(20))).toBe(3000)
     expect(file.bytes.length).toBeGreaterThan(10_000)
+})
+
+test('the 3D tab saves the view as shown when it can\'t be drawn large', async ({page}) => {
+    await page.route('https://assets.paper.bible/backgrounds/beach.jpg', route => route.abort())
+    await open_widget(page)
+    const before = await print_svg(page)
+    await page.getByRole('button', {name: 'Choose suggested background'}).first().click()
+    await page.getByRole('tab', {name: 'Photos'}).click()
+    await page.locator('[data-bg-builtin="beach.jpg"]').click()
+    await page.getByRole('button', {name: 'Done', exact: true}).click()
+    await wait_for_new_cover(page, before)
+    await show_tab(page, '3D')
+    const file = await download(page, page.getByRole('button', {name: 'Save 3D Image'}))
+    expect(starts_with(file.bytes, MAGIC.png)).toBe(true)
+    const canvas = page.locator('canvas#preview-canvas')
+    expect(file.bytes.readUInt32BE(20))
+        .toBe(await canvas.evaluate((el:HTMLCanvasElement) => el.height))
 })
 
 test('the Mockup tab saves a PNG of the photo composite', async ({page}) => {

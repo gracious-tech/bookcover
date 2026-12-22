@@ -30,7 +30,7 @@ div(ref="container_el" class="absolute inset-0 flex items-center justify-center 
 
 import {ref, watch, onMounted, onUnmounted} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {Book3DRenderer} from 'bookcover-3d-web'
+import {Book3DRenderer} from 'bookcover-3d-web'
 
 const props = defineProps<{
     has_preview:boolean
@@ -253,6 +253,30 @@ async function get_blob():Promise<Blob | null> {
     })
 }
 
-defineExpose({set_renderer, get_renderer, get_blob})
+// The longer side of a saved 3D image, in pixels: sharp in print and on large screens, and within
+// what phones can draw
+const SAVED_SIZE = 3000
+
+/** Draw the book (as the arguments to load it with) as it's seen when this is called, but at
+ *  SAVED_SIZE whatever the size of the window, and return it as a PNG blob. Drawn by a renderer of
+ *  its own, so the one on screen is undisturbed */
+async function get_large_blob(book:Promise<Parameters<Book3DRenderer['load']>>):Promise<Blob> {
+    const {width, height} = renderer!.canvas
+    const [az, el, zoom] = [current_az, current_el, current_zoom * BASE_ZOOM]
+    const scale = Math.max(1, SAVED_SIZE / Math.max(width, height))
+    const args = await book
+    const large = new Book3DRenderer(Math.round(width * scale), Math.round(height * scale))
+    try {
+        await large.load(...args)
+        large.render(az, el, zoom)
+        // .slice() produces Uint8Array<ArrayBuffer> (not ArrayBufferLike), satisfying BlobPart
+        return new Blob([(await large.to_png()).slice()], {type: 'image/png'})
+    }
+    finally {
+        large.destroy()
+    }
+}
+
+defineExpose({set_renderer, get_renderer, get_blob, get_large_blob})
 
 </script>

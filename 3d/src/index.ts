@@ -465,7 +465,8 @@ export class Book3DRenderer {
         return createImageBitmap(comp)
     }
 
-    /** Free all WebGL resources */
+    /** Free all WebGL resources, for good: the canvas's context is released too, since a browser
+     *  allows only so many and drops the oldest page-wide, which could be one still showing */
     destroy():void {
         if (!this._gl_state)
             return
@@ -479,6 +480,7 @@ export class Book3DRenderer {
             gl.deleteBuffer(f.ibo)
         }
         gl.deleteProgram(this._gl_state.prog)
+        gl.getExtension('WEBGL_lose_context')?.loseContext()
         this._gl_state = null
         this._faces    = []
         this._textures = []

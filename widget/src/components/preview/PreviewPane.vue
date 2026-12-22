@@ -403,6 +403,18 @@ async function load_renderer({svgs, cover_type, depth_mm}:RendererArgs):Promise<
 }
 
 
+/** How the renderer should build the book from its panels */
+function book_shape(dims:ReturnType<typeof compute_cover_dims>, svgs:{spine?:string})
+        :Pick<RendererArgs, 'cover_type' | 'depth_mm'> {
+    return {
+        // For custom service with no spine, treat as stitch (faces meet)
+        cover_type: form.service_id === 'custom' && dims.cover_spine.toNumber() === 0
+            ? 'paperback_stitch' : form.binding_type as CoverType,
+        // For bindings with no spine SVG, pass book depth in mm to the renderer
+        depth_mm: !svgs.spine ? dims.depth.toNumber() : undefined,
+    }
+}
+
 // Whether another generation was requested while one was in progress
 let regenerate_queued = false
 
@@ -499,11 +511,6 @@ async function run_generate():Promise<void> {
         if (!result.split)
             throw new Error('[3D preview] SVG split result missing')
 
-        // For custom service with no spine, treat as stitch (faces meet)
-        const cover_type = (form.service_id === 'custom' && dims.cover_spine.toNumber() === 0)
-            ? 'paperback_stitch' as CoverType
-            : form.binding_type as CoverType
-
         // Store SVGs for the split and full views
         const split = result.split as {front:string, back:string, spine?:string}
         const svgs = {
@@ -514,8 +521,7 @@ async function run_generate():Promise<void> {
         split_svgs.value = svgs
         full_svg.value = result.data as string
 
-        // For bindings with no spine SVG, pass book depth in mm to the renderer
-        const depth_mm = !svgs.spine ? dims.depth.toNumber() : undefined
+        const {cover_type, depth_mm} = book_shape(dims, svgs)
 
         // Only load renderer immediately if on a view that needs it; otherwise defer
         if (view_mode.value === '3d' || view_mode.value === 'photo') {
@@ -645,6 +651,25 @@ async function save_full_svg():Promise<void> {
     trigger_download(new Blob([full], {type: 'image/svg+xml'}), 'cover_print.svg')
 }
 
+/** Download the 3D view, drawn large from the background's largest copy */
+async function save_3d():Promise<void> {
+    let blob:Blob | null | undefined
+    try {
+        const dims = compute_cover_dims(form)
+        blob = await preview_3d_ref.value?.get_large_blob(render_final_svg().then(({split}) => {
+            const {cover_type, depth_mm} = book_shape(dims, split)
+            return [split, cover_type, depth_mm]
+        }))
+    }
+    catch (err:unknown) {
+        // A device may lack the memory for it, or be offline, so save the view as it's shown
+        console.error(err)
+        report_error(err, 'Large 3D image failed, so the on-screen one was saved')
+        blob = await preview_3d_ref.value?.get_blob()
+    }
+    if (blob) trigger_download(blob, 'cover_3d.png')
+}
+
 /** Dispatch save action based on the current view mode */
 async function save_image():Promise<void> {
     if (!is_ready.value || is_saving.value)
@@ -654,8 +679,7 @@ async function save_image():Promise<void> {
     revoke_last_url()
     try {
         if (view_mode.value === '3d') {
-            const blob = await preview_3d_ref.value?.get_blob()
-            if (blob) trigger_download(blob, 'cover_3d.png')
+            await save_3d()
         } else if (view_mode.value === 'photo') {
             const blob = await preview_photo_ref.value?.get_blob()
             if (blob) trigger_download(blob, 'cover_mockup.png')
