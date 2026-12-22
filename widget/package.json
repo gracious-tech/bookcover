@@ -19,7 +19,7 @@
         "bookcover-web": "^0.30.2",
         "fflate": "^0.8.3",
         "pm-to-typst": "^0.1.2",
-        "printing-services": "^1.6.0",
+        "printing-services": "^1.7.0",
         "typst-fonts": "^0.1.5",
         "typst-utils": "^0.2.0",
         "vue": "^3.5.31",
