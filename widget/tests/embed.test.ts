@@ -623,6 +623,11 @@ describe('image collection', () => {
         expect(form.bg_image?.name).toBe('mrk_4:39.jpg')
         expect(form.bg_vector_id).toBeNull()
         expect(pending_collection_key.value).toBeNull()
+        // The 4K copy where the collection has them
+        select_bg_collection_image('wildbible', 'mrk_4:40', true)
+        await vi.waitFor(() => expect(form.bg_image?.name).toBe('mrk_4:40.jpg'))
+        expect(fetch).toHaveBeenLastCalledWith(
+            'https://collection.images.freely.giving/wildbible/mrk_4:40/4k.jpg')
     })
 
     it('refuses ids that could leave their place in the URL, fetching nothing', async () => {

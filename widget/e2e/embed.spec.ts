@@ -119,7 +119,8 @@ window.addEventListener('message', event => {
             + (event.data.current ? ', current: ' + event.data.current.image_id : '')
 })
 document.getElementById('pick').onclick = () => window.parent.postMessage(
-    {type: 'freely-image-chosen', collection_id: 'wildbible', image_id: 'mrk_4:39'}, '*')
+    {type: 'freely-image-chosen', collection_id: 'wildbible', image_id: 'mrk_4:39',
+        collection: {title: 'Wild Bible', has_4k: true}}, '*')
 window.parent.postMessage({type: 'freely-chooser-ready'}, '*')
 </script></body></html>`
 
@@ -414,7 +415,7 @@ test('without chooser settings from the host, the widget fetches a Bible image i
         .getByRole('button', {name: 'Stilling the storm'}).click()
 
     await wait_for_new_cover(frame, svg)
-    expect(fetched).toEqual(['https://collection.images.freely.giving/wildbible/mrk_4:39/full.jpg'])
+    expect(fetched).toEqual(['https://collection.images.freely.giving/wildbible/mrk_4:39/4k.jpg'])
     expect(await received(page, 'bg_collection_selected')).toEqual([])
     await expect.poll(async () => (await received(page, 'data')).at(-1)?.msg['bg_image'])
         .toMatchObject({file: 'mrk_4:39.jpg'})

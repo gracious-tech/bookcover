@@ -175,6 +175,10 @@ export const bg_collection = ref<BgCollection | null>(null)
 const collection_key = (collection_id:string, image_id:string):string =>
     `${collection_id}\n${image_id}`
 
+// Whether the last clicked image's collection has 4K copies. Not part of its key, as a host answers
+// by ids alone (and knows for itself)
+let collection_has_4k = false
+
 // A full-size image can be slow to arrive, so it gets longer than a suggestion
 const collection_requests = host_image_requests(key => {
     const [collection_id = '', image_id = ''] = key.split('\n')
@@ -182,7 +186,7 @@ const collection_requests = host_image_requests(key => {
         post({type: 'bg_collection_selected', collection_id, image_id})
         return
     }
-    fetch_collection_image(collection_id, image_id).then(
+    fetch_collection_image(collection_id, image_id, collection_has_4k).then(
         file => collection_requests.resolve(key, file),
         (error:unknown) => {
             console.warn(error)
@@ -194,8 +198,11 @@ const collection_requests = host_image_requests(key => {
 export const pending_collection_key = collection_requests.pending
 export const failed_collection_key = collection_requests.failed
 
-/** Fetch an image the user clicked in the collection chooser, by its ids, and adopt it */
-export function select_bg_collection_image(collection_id:string, image_id:string):void {
+/** Fetch an image the user clicked in the collection chooser, by its ids, and adopt it. `has_4k` is
+ *  whether its collection has 4K copies */
+export function select_bg_collection_image(collection_id:string, image_id:string,
+        has_4k = false):void {
+    collection_has_4k = has_4k
     collection_requests.request(collection_key(collection_id, image_id))
 }
 

@@ -102,7 +102,8 @@ function on_message(event:MessageEvent):void {
     const frame_window = frame.value?.contentWindow
     if (event.origin !== origin || !frame_window || event.source !== frame_window)
         return
-    const data = event.data as {type?:unknown, collection_id?:unknown, image_id?:unknown} | null
+    const data = event.data as {type?:unknown, collection_id?:unknown, image_id?:unknown,
+        collection?:{has_4k?:unknown} | null} | null
     if (data?.type === 'freely-chooser-ready') {
         clearTimeout(ready_timer)
         failed.value = false
@@ -119,7 +120,8 @@ function on_message(event:MessageEvent):void {
     }
     else if (data?.type === 'freely-image-chosen' && typeof data.collection_id === 'string'
             && typeof data.image_id === 'string') {
-        select_bg_collection_image(data.collection_id, data.image_id)
+        select_bg_collection_image(data.collection_id, data.image_id,
+            data.collection?.has_4k === true)
     }
 }
 
