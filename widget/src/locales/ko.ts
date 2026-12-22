@@ -233,6 +233,19 @@ const ko:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: '스프링 제본',
+            },
+            ink: {
+                bw: '흑백',
+                color: '컬러',
+            },
+            paper: {
+                white: '백색 - 20 lb',
+                white_denser: '백색 - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: '책등 제목',

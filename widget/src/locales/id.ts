@@ -234,6 +234,19 @@ const id:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Jilid spiral',
+            },
+            ink: {
+                bw: 'Hitam putih',
+                color: 'Berwarna',
+            },
+            paper: {
+                white: 'Putih - 20 lb',
+                white_denser: 'Putih - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Judul di punggung buku',

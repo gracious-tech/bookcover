@@ -233,6 +233,19 @@ const th:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'สันห่วงพลาสติก',
+            },
+            ink: {
+                bw: 'ขาวดำ',
+                color: 'สี',
+            },
+            paper: {
+                white: 'สีขาว - 20 lb',
+                white_denser: 'สีขาว - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'ชื่อเรื่องบนสันปก',

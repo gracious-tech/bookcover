@@ -234,6 +234,19 @@ const pt_br:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Espiral',
+            },
+            ink: {
+                bw: 'Preto e branco',
+                color: 'Colorido',
+            },
+            paper: {
+                white: 'Branco - 20 lb',
+                white_denser: 'Branco - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Título na lombada',

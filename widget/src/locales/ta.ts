@@ -236,6 +236,19 @@ const ta:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'ஸ்பைரல் பைண்டிங்',
+            },
+            ink: {
+                bw: 'கருப்பு-வெள்ளை',
+                color: 'வண்ணம்',
+            },
+            paper: {
+                white: 'வெள்ளை - 20 lb',
+                white_denser: 'வெள்ளை - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'முதுகில் தலைப்பு',

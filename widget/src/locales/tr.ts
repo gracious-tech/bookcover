@@ -233,6 +233,19 @@ const tr:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Spiral cilt',
+            },
+            ink: {
+                bw: 'Siyah beyaz',
+                color: 'Renkli',
+            },
+            paper: {
+                white: 'Beyaz - 20 lb',
+                white_denser: 'Beyaz - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Sırt başlığı',

@@ -234,6 +234,19 @@ const ru:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'На пластиковой пружине',
+            },
+            ink: {
+                bw: 'Чёрно-белая',
+                color: 'Цветная',
+            },
+            paper: {
+                white: 'Белая - 20 lb',
+                white_denser: 'Белая - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Название на корешке',

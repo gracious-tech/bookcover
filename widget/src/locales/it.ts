@@ -234,6 +234,19 @@ const it:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Spirale',
+            },
+            ink: {
+                bw: 'Bianco e nero',
+                color: 'Colore',
+            },
+            paper: {
+                white: 'Bianca - 20 lb',
+                white_denser: 'Bianca - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Titolo sul dorso',

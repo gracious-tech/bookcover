@@ -323,6 +323,19 @@ const en = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Spiral Bound',
+            },
+            ink: {
+                bw: 'Black & White',
+                color: 'Color',
+            },
+            paper: {
+                white: 'White - 20 lb',
+                white_denser: 'White - 24 lb',
+            },
+        },
     },
     advanced: {
         // text printed along the book's spine

@@ -235,6 +235,19 @@ const te:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'స్పైరల్ బైండింగ్',
+            },
+            ink: {
+                bw: 'నలుపు-తెలుపు',
+                color: 'రంగుల',
+            },
+            paper: {
+                white: 'తెలుపు - 20 lb',
+                white_denser: 'తెలుపు - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'వెన్నుపై శీర్షిక',

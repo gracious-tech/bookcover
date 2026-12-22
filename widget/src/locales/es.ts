@@ -234,6 +234,19 @@ const es:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Espiral',
+            },
+            ink: {
+                bw: 'Blanco y negro',
+                color: 'Color',
+            },
+            paper: {
+                white: 'Blanco - 20 lb',
+                white_denser: 'Blanco - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Título del lomo',

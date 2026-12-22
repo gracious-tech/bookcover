@@ -235,6 +235,19 @@ const ur:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'اسپائرل بائنڈنگ',
+            },
+            ink: {
+                bw: 'سیاہ و سفید',
+                color: 'رنگین',
+            },
+            paper: {
+                white: 'سفید - 20 lb',
+                white_denser: 'سفید - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'پشت پر عنوان',

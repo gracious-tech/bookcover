@@ -235,6 +235,19 @@ const zh_hant:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: '螺旋裝',
+            },
+            ink: {
+                bw: '黑白',
+                color: '彩色',
+            },
+            paper: {
+                white: '白色 - 20 lb',
+                white_denser: '白色 - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: '書背書名',

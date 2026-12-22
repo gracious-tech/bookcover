@@ -235,6 +235,19 @@ const ar:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'تجليد حلزوني',
+            },
+            ink: {
+                bw: 'أبيض وأسود',
+                color: 'ملوّن',
+            },
+            paper: {
+                white: 'أبيض - 20 lb',
+                white_denser: 'أبيض - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'عنوان الكعب',

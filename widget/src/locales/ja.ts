@@ -233,6 +233,19 @@ const ja:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'スパイラル綴じ',
+            },
+            ink: {
+                bw: '白黒',
+                color: 'カラー',
+            },
+            paper: {
+                white: 'ホワイト - 20 lb',
+                white_denser: 'ホワイト - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: '背表紙のタイトル',

@@ -235,6 +235,19 @@ const hi:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'स्पाइरल बाइंडिंग',
+            },
+            ink: {
+                bw: 'ब्लैक एंड व्हाइट',
+                color: 'रंगीन',
+            },
+            paper: {
+                white: 'सफ़ेद - 20 lb',
+                white_denser: 'सफ़ेद - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'स्पाइन पर शीर्षक',

@@ -234,6 +234,19 @@ const fa:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'فنری',
+            },
+            ink: {
+                bw: 'سیاه‌وسفید',
+                color: 'رنگی',
+            },
+            paper: {
+                white: 'سفید - 20 lb',
+                white_denser: 'سفید - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'عنوان روی عطف',

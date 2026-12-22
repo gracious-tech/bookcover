@@ -232,6 +232,19 @@ const vi:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Đóng lò xo',
+            },
+            ink: {
+                bw: 'Đen trắng',
+                color: 'Màu',
+            },
+            paper: {
+                white: 'Trắng - 20 lb',
+                white_denser: 'Trắng - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Tiêu đề gáy sách',

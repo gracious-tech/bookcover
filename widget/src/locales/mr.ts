@@ -235,6 +235,19 @@ const mr:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'स्पायरल बाइंडिंग',
+            },
+            ink: {
+                bw: 'कृष्णधवल',
+                color: 'रंगीत',
+            },
+            paper: {
+                white: 'पांढरा - 20 lb',
+                white_denser: 'पांढरा - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'कण्यावरील शीर्षक',

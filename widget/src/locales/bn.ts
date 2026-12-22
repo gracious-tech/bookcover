@@ -235,6 +235,19 @@ const bn:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'স্পাইরাল বাইন্ডিং',
+            },
+            ink: {
+                bw: 'সাদাকালো',
+                color: 'রঙিন',
+            },
+            paper: {
+                white: 'সাদা - 20 lb',
+                white_denser: 'সাদা - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'স্পাইনের শিরোনাম',

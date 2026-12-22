@@ -235,6 +235,19 @@ const fr:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Reliure spirale',
+            },
+            ink: {
+                bw: 'Noir et blanc',
+                color: 'Couleur',
+            },
+            paper: {
+                white: 'Blanc - 20 lb',
+                white_denser: 'Blanc - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Titre au dos',

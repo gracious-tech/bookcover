@@ -235,6 +235,19 @@ const de:Messages = {
                 white_coated: '128gsm Sovereign Silk',
             },
         },
+        cooper_family: {
+            binding: {
+                paperback_coil: 'Spiralbindung',
+            },
+            ink: {
+                bw: 'Schwarz-Weiß',
+                color: 'Farbe',
+            },
+            paper: {
+                white: 'Weiß - 20 lb',
+                white_denser: 'Weiß - 24 lb',
+            },
+        },
     },
     advanced: {
         spine_title_label: 'Titel auf dem Buchrücken',
