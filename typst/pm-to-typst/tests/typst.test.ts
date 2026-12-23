@@ -85,7 +85,19 @@ describe('block nodes', () => {
 
     it('renders a horizontal rule and a hard break', () => {
         expect(pm_to_typst(doc(node('horizontalRule')))).toBe('#line(length: 100%);')
-        expect(pm_to_typst(doc(para(text('a'), node('hardBreak'), text('b'))))).toBe('a\\\nb')
+        expect(pm_to_typst(doc(para(text('a'), node('hardBreak'), text('b')))))
+            .toBe('a#linebreak();b')
+    })
+
+    it('never ends on a backslash after a trailing hard break, which would escape what follows', () => {
+        expect(pm_to_typst(doc(para(text('a'), node('hardBreak'))))).toBe('a#linebreak();')
+    })
+
+    it('keeps a hard break within its heading or list item', () => {
+        const content = [text('a'), node('hardBreak'), text('b')]
+        expect(pm_to_typst(doc(node('heading', ...content)))).toBe('= a#linebreak();b')
+        expect(pm_to_typst(doc(node('bulletList', node('listItem', para(...content))))))
+            .toBe('- a#linebreak();b')
     })
 
     it('renders a code block raw, taking its text unescaped', () => {

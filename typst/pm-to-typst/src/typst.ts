@@ -77,8 +77,11 @@ export const typst_renderer:Renderer = {
         // Thematic break
         horizontalRule: () => embed('line(length: 100%)'),
 
-        // Inline hard line break
-        hardBreak: () => '\\\n',
+        // Inline hard line break. Not Typst's `\` shorthand, which needs whitespace after it: at
+        // the end of the document that gets trimmed, leaving a `\` that escapes whatever the
+        // caller puts next (e.g. a closing bracket). Its newline would also end a heading or list
+        // item early
+        hardBreak: () => embed('linebreak()'),
 
         // Fenced code block renders as a Typst raw block (content taken unescaped)
         codeBlock: node => embed(`raw(block: true, "${escape_typst_str(collect_text(node))}")`),

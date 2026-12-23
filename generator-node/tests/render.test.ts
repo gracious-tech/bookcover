@@ -225,6 +225,28 @@ describe.skipIf(!have_typst || !have_fonts)('blurb text straight after an embedd
 })
 
 
+describe.skipIf(!have_typst || !have_fonts)('a blurb with a line break', () => {
+
+    const BREAK = {type: 'hardBreak'}
+    const ONE = {type: 'text', text: 'One'}
+
+    // The blurb goes straight into brackets, so a break it ends on mustn't disturb the closing one
+    const CASES = {
+        'between words': [ONE, BREAK, ONE],
+        'at the end': [ONE, BREAK],
+        'and nothing else': [BREAK],
+    }
+
+    for (const [name, content] of Object.entries(CASES)) {
+        it(`renders one ${name}`, {timeout: RENDER_TIMEOUT}, async () => {
+            const schema = schema_with_blurb({type: 'doc', content: [{type: 'paragraph', content}]})
+            const result = await render(`break_${name.replaceAll(' ', '_')}.pdf`, {schema})
+            expect((await fs.stat(result.output_path)).size).toBeGreaterThan(1000)
+        })
+    }
+})
+
+
 // The host's replacement as a host like Paper Bible writes it: one #[…]; block with blank lines,
 // a direction of its own and escaped content (see BuildSchemaOptions.typst_substitutions)
 const SUBSTITUTION = '#[#set text(dir: ltr)\nCopyright \\(c\\) 2026 _Host_\n\nLicensed 版权所有\n];'

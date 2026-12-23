@@ -67,7 +67,7 @@ const typst = pm_to_typst(editor.getJSON())
 | `orderedList` / `listItem` | `+ ` markers |
 | `blockquote` | `#quote[...];` |
 | `horizontalRule` | `#line(length: 100%);` |
-| `hardBreak` | `\` line break |
+| `hardBreak` | `#linebreak();` |
 | `codeBlock` | `#raw(block: true, "...");` |
 
 | ProseMirror mark | Typst output |
