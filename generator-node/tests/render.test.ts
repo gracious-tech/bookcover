@@ -279,6 +279,32 @@ function drawn_counts(svg:string):{text:number, images:number} {
 }
 
 
+describe.skipIf(!have_typst || !have_fonts)('blurb spacing', () => {
+
+    const BLURBS = {
+        'the lines of one paragraph': blurb_doc(['A deep dive into great software. '.repeat(12)]),
+        'one-line paragraphs': {type: 'doc', content: ['One', 'Two', 'Three'].flatMap(
+            text => blurb_doc([text]).content)},
+    }
+
+    for (const [name, blurb] of Object.entries(BLURBS)) {
+        it(`spreads out ${name}`, {timeout: RENDER_TIMEOUT}, async () => {
+            const heights = []
+            for (const blurb_spacing of [0.5, 1, 2]) {
+                const schema = {...schema_with_blurb(blurb), blurb_spacing,
+                    blurb_color: 'hsl(0deg, 100%, 50%)', bg_color: 'hsl(0deg, 0%, 100%)'}
+                const result = await render(`${name.replaceAll(' ', '_')}_${blurb_spacing}.png`,
+                    {format: 'png', ppi: 100, schema})
+                heights.push((await colour_bounds(result.output_path, schema, RED, 100, 'back'))
+                    .height)
+            }
+            expect(heights[1]).toBeGreaterThan(heights[0] * 1.2)
+            expect(heights[2]).toBeGreaterThan(heights[1] * 1.2)
+        })
+    }
+})
+
+
 describe.skipIf(!have_typst || !have_fonts)('an icon stacked with the front text', () => {
 
     // The front's position boxes are laid out twice, drawing the icon then the text, with
@@ -534,15 +560,16 @@ describe.skipIf(!have_typst || !have_fonts)('failure handling', () => {
 })
 
 
-/** Bounds of the pixels close to a pure colour in a rendered PNG, within the front panel */
+/** Bounds of the pixels close to a pure colour in a rendered PNG, within the front or back panel */
 async function colour_bounds(file:string, schema:Record<string, unknown>, rgb:[number, number, number],
-    ppi:number):Promise<{top:number, bottom:number, height:number}> {
-    const front = calculate_pixel_crop_regions(resolve_dimensions(schema), ppi)
-        .find(region => region.label === 'front')!
+    ppi:number, label:'front' | 'back' = 'front',
+):Promise<{top:number, bottom:number, height:number}> {
+    const face = calculate_pixel_crop_regions(resolve_dimensions(schema), ppi)
+        .find(region => region.label === label)!
     const {data, info} = await sharp(file).removeAlpha().raw().toBuffer({resolveWithObject: true})
     let [top, bottom] = [Infinity, -1]
-    for (let y = front.y; y < front.y + front.height; y++) {
-        for (let x = front.x; x < front.x + front.width; x++) {
+    for (let y = face.y; y < face.y + face.height; y++) {
+        for (let x = face.x; x < face.x + face.width; x++) {
             const i = (y * info.width + x) * 3
             if (rgb.every((value, c) => Math.abs(data[i + c] - value) < 20)) {
                 top = Math.min(top, y)

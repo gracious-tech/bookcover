@@ -122,7 +122,7 @@ export interface CoverSchema {
     blurb_alignment?:'center'|'left'|'right'|'justified'
     blurb_padding?:number
     blurb_width?:number  // Percent of face_width, clamped to back content width
-    blurb_spacing?:number  // Line spacing multiplier (1 = default typst leading)
+    blurb_spacing?:number  // Multiplier for the gaps between lines and paragraphs
 
     // spine_title/spine_author stay optional: undefined = derive from titles/author;
     // '' = explicitly empty spine text (different from unset)

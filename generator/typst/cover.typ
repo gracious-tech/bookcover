@@ -339,7 +339,9 @@
 #if has_blurb {
     let blurb_content = {
         set par(justify: true) if blurb_justify
-        set par(leading: 1em * blurb_spacing)
+        // The gap between paragraphs scales too (from Typst's default of 1.2em), or the setting
+        // would do nothing for a blurb of one-line paragraphs
+        set par(leading: 1em * blurb_spacing, spacing: 1.2em * blurb_spacing)
         // Compact heading styles for a small blurb box — size and leading are hardcoded
         // independent of blurb_spacing, since headings rarely wrap and need tight leading
         show heading.where(level: 1): it => {
